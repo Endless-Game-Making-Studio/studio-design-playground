@@ -17,13 +17,19 @@ async function openEditorWithDrawer(page: Page) {
   await expect(panel(page).getByRole('button', { name: /Animation/, expanded: true })).toBeVisible()
 }
 
-test('with the animation drawer open on a 1280×800 window, Add in Layers still adds a layer', async ({ page }) => {
+test('with the animation drawer open on a 1280×800 window, Layers can be scrolled to and used', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await openEditorWithDrawer(page)
 
-  await panel(page).getByRole('button', { name: 'Add', exact: true }).first().click()
+  // The wheel, not a scroll from script: a column that clips instead of
+  // scrolling can still be moved by script, but not by the artist.
+  await panel(page).getByRole('heading', { name: 'Colour' }).hover()
+  await page.mouse.wheel(0, 2000)
 
-  // A column that clips instead of scrolling leaves these under the drawer.
+  const add = panel(page).getByRole('button', { name: 'Add', exact: true }).first()
+  await expect(add).toBeInViewport()
+  await add.click()
+
   await expect(panel(page).getByRole('button', { name: 'Rename Layer 2', exact: true })).toBeInViewport()
   await expect(panel(page).getByRole('button', { name: 'Rename Layer 1', exact: true })).toBeInViewport()
 })
