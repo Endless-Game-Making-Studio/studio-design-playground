@@ -189,7 +189,8 @@ const language = computed({
                   {{ project.canvasSize }}
                 </span>
                 <span class="min-w-0 truncate font-jersey text-[20px] leading-none">{{ project.name }}</span>
-                <span class="ml-auto shrink-0 text-[13px] text-tb-muted tabular-nums">
+                <!-- On a narrow screen the date gives way before the name does. -->
+                <span class="ml-auto min-w-0 shrink-[4] truncate text-[13px] text-tb-muted tabular-nums">
                   {{ project.canvasSize }}×{{ project.canvasSize }} · {{ editedAgo(project.updatedAt) }}
                 </span>
                 <UBadge
