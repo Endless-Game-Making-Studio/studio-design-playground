@@ -25,13 +25,13 @@ onMounted(() => {
   nameInput.value?.inputRef?.select()
 })
 
+// The hint is drawn by the size card, not as the radio's description, so the
+// card can hold the picture, the size and the hint in one piece.
 const sizeItems = computed<RadioGroupItem[]>(() =>
-  CANVAS_SIZES.map(value => ({
-    value,
-    label: `${value}×${value}`,
-    description: t(`pixelStitch.projects.sizeHint.${value}`)
-  }))
+  CANVAS_SIZES.map(value => ({ value, label: `${value}×${value}` }))
 )
+
+const sizeOf = (item: RadioGroupItem) => Number((item as RadioGroupItem & { value: number }).value)
 
 function create() {
   if (!nameValid.value) return
@@ -54,6 +54,14 @@ function editedAgo(timestamp: number) {
 
 const isOpen = (id: string) => projects.openIds.value.includes(id)
 
+// ─── Look ───────────────────────────────────────────────────────────────────
+
+// Panels keep a solid ink edge in Figma; only controls take the dotted one.
+const panel = 'stitch rounded-[6px] border-2 border-solid border-tb-ink bg-tb-panel shadow-[0_3px_0_var(--tb-shadow)] [--tb-stitch-color:var(--tb-stitch-light)]'
+const fieldLabel = 'text-[13px] font-medium text-tb-ink'
+// The small grey tags: the project count and "Open".
+const tag = 'rounded-[4px] bg-tb-track py-0.5 font-semibold text-tb-ink ring-0'
+
 // ─── Desktop only: language and version ─────────────────────────────────────
 
 // The web keeps its language control in the account menu, and its version is
@@ -74,158 +82,164 @@ const language = computed({
 </script>
 
 <template>
-  <div class="min-h-0 grow overflow-y-auto bg-muted px-4 py-10 sm:px-6">
-    <div class="mx-auto flex max-w-[760px] flex-col gap-7">
-      <!-- UPageCard, the platform's card primitive (DESIGN.md), already
-           rounded-3xl from app.config. -->
-      <UPageCard
-        :ui="{ container: 'p-5 sm:p-8' }"
-        aria-labelledby="pixel-stitch-new-project"
-      >
-        <template #body>
-          <h1 id="pixel-stitch-new-project" class="font-heading text-2xl font-bold text-highlighted">
-            {{ t('pixelStitch.projects.newTitle') }}
-          </h1>
-          <p class="mt-1.5 text-muted">{{ t('pixelStitch.projects.newSubtitle') }}</p>
-
-          <form class="mt-6 flex flex-col gap-6" @submit.prevent="create">
-            <UFormField
-              :label="t('pixelStitch.projects.nameLabel')"
-              :hint="`${name.length}/${PROJECT_NAME_MAX}`"
-              :ui="{ label: 'font-semibold text-highlighted', hint: 'tabular-nums' }"
-            >
-              <UInput
-                ref="nameInput"
-                v-model="name"
-                :maxlength="PROJECT_NAME_MAX"
-                size="xl"
-                class="w-full"
-                autocomplete="off"
-                data-testid="project-name"
-              />
-            </UFormField>
-
-            <URadioGroup
-              v-model="size"
-              :items="sizeItems"
-              :legend="t('pixelStitch.projects.sizeLabel')"
-              variant="card"
-              indicator="hidden"
-              orientation="horizontal"
-              :ui="{
-                legend: 'mb-2 font-semibold text-highlighted',
-                fieldset: 'grid grid-cols-2 gap-3 sm:grid-cols-4',
-                // The checked border comes from the card variant; the tint is
-                // added on top so the choice reads from across the screen.
-                item: 'relative cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-2.5 pt-4 pb-3.5 text-center transition-shadow duration-250 ease-out hover:shadow-xl motion-reduce:transition-none has-data-[state=checked]:bg-primary/10',
-                wrapper: 'flex flex-col items-center gap-1',
-                label: 'font-heading text-base font-bold text-highlighted tabular-nums',
-                description: 'text-xs text-muted'
-              }"
-            >
-              <template #label="{ item }">
-                <PixelStitchSizePreview :size="Number((item as RadioGroupItem & { value: number }).value)" class="mb-1 size-16 rounded-lg bg-elevated" />
-                <span>{{ (item as RadioGroupItem & { label: string }).label }}</span>
-                <UBadge
-                  v-if="(item as RadioGroupItem & { value: number }).value === DEFAULT_CANVAS_SIZE"
-                  :label="t('pixelStitch.projects.sizeDefault')"
-                  color="primary"
-                  variant="soft"
-                  size="sm"
-                  class="absolute top-2 right-2 rounded-full"
-                />
-              </template>
-            </URadioGroup>
-
-            <div class="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
-              <p class="max-w-[380px] text-xs text-dimmed">{{ t('pixelStitch.projects.sizeLater') }}</p>
-              <!-- The one primary action on this screen. Large and bold, which is
-                   the stopgap DESIGN.md names for white on the brand orange. -->
-              <UButton
-                type="submit"
-                :label="t('pixelStitch.projects.create')"
-                icon="lucide:plus"
-                color="primary"
-                size="xl"
-                :disabled="!nameValid"
-                class="justify-center rounded-full px-6 font-heading text-[17px] font-bold"
-              />
-            </div>
-          </form>
-        </template>
-      </UPageCard>
-
-      <section :aria-label="t('pixelStitch.projects.listTitle')">
-        <SectionTitle :title="t('pixelStitch.projects.listTitle')">
-          <template #trailing>
-            <UBadge :label="String(projects.projects.value.length)" color="neutral" variant="soft" class="rounded-full tabular-nums" />
-          </template>
-        </SectionTitle>
-
-        <UPageCard :ui="{ container: 'p-1.5 sm:p-1.5' }">
+  <!-- The knit ground stays put while the column scrolls over it. -->
+  <ThreadbareStage class="grow">
+    <div class="min-h-0 grow overflow-y-auto px-4 py-10 sm:px-6">
+      <div class="mx-auto flex max-w-[760px] flex-col gap-10">
+        <!-- UPageCard, the platform's card primitive (DESIGN.md), drawn as a
+             Threadbare panel: solid ink edge, hard shadow, the light stitch. -->
+        <UPageCard
+          variant="naked"
+          :ui="{ root: panel, container: 'p-5 sm:p-8' }"
+          aria-labelledby="pixel-stitch-new-project"
+        >
           <template #body>
-            <ul v-if="projects.recentProjects.value.length" class="flex flex-col gap-0.5" data-testid="project-list">
-              <li
-                v-for="project in projects.recentProjects.value"
-                :key="project.id"
-                class="flex items-center gap-2 rounded-2xl pr-2 transition-colors hover:bg-muted"
+            <h1 id="pixel-stitch-new-project" class="font-jersey text-[32px] leading-none font-normal text-tb-ink">
+              {{ t('pixelStitch.projects.newTitle') }}
+            </h1>
+            <p class="mt-1.5 text-sm text-tb-muted">{{ t('pixelStitch.projects.newSubtitle') }}</p>
+
+            <form class="mt-6 flex flex-col gap-6" @submit.prevent="create">
+              <UFormField
+                :label="t('pixelStitch.projects.nameLabel')"
+                :hint="`${name.length}/${PROJECT_NAME_MAX}`"
+                :ui="{ label: fieldLabel, hint: 'text-xs text-tb-muted tabular-nums', container: 'mt-2' }"
               >
-                <UButton
-                  color="neutral"
-                  variant="ghost"
-                  class="min-w-0 grow gap-3.5 rounded-2xl px-3 py-2.5 text-left hover:bg-transparent"
-                  :aria-label="t(isOpen(project.id) ? 'pixelStitch.projects.switchTo' : 'pixelStitch.projects.open', { name: project.name })"
-                  @click="projects.open(project.id)"
-                >
-                  <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-elevated font-heading text-xs font-bold tabular-nums text-muted">
-                    {{ project.canvasSize }}
-                  </span>
-                  <span class="min-w-0 grow">
-                    <span class="block truncate font-semibold text-highlighted">{{ project.name }}</span>
-                    <span class="block text-xs tabular-nums text-dimmed">
-                      {{ project.canvasSize }}×{{ project.canvasSize }} · {{ editedAgo(project.updatedAt) }}
-                    </span>
-                  </span>
-                  <UBadge
-                    v-if="isOpen(project.id)"
-                    :label="t('pixelStitch.projects.openBadge')"
-                    color="primary"
-                    variant="soft"
-                    size="sm"
-                    class="shrink-0 rounded-full"
-                  />
-                </UButton>
-                <HoldToConfirm
-                  :label="t('pixelStitch.projects.delete', { name: project.name })"
-                  @confirm="projects.remove(project.id)"
+                <UInput
+                  ref="nameInput"
+                  v-model="name"
+                  :maxlength="PROJECT_NAME_MAX"
+                  class="w-full"
+                  autocomplete="off"
+                  data-testid="project-name"
                 />
-              </li>
-            </ul>
-            <UEmpty
-              v-else
-              icon="lucide:layers"
-              :description="t('pixelStitch.projects.empty')"
-              variant="naked"
-            />
+              </UFormField>
+
+              <URadioGroup
+                v-model="size"
+                :items="sizeItems"
+                :legend="t('pixelStitch.projects.sizeLabel')"
+                variant="card"
+                indicator="hidden"
+                orientation="horizontal"
+                :ui="{
+                  legend: `mb-2 ${fieldLabel}`,
+                  fieldset: 'grid grid-cols-2 gap-3 sm:grid-cols-4',
+                  // The size card draws the whole item; the radio item keeps
+                  // only the focus ring, since its hidden radio holds focus.
+                  item: 'cursor-pointer rounded-[6px] border-0 p-0 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tb-focus',
+                  wrapper: 'w-full',
+                  label: 'block'
+                }"
+              >
+                <template #label="{ item }">
+                  <ThreadbareSizeCard
+                    :label="String(item.label)"
+                    :hint="t(`pixelStitch.projects.sizeHint.${sizeOf(item)}`)"
+                    :badge="sizeOf(item) === DEFAULT_CANVAS_SIZE ? t('pixelStitch.projects.sizeDefault') : undefined"
+                    :selected="sizeOf(item) === size"
+                  >
+                    <template #preview>
+                      <PixelStitchSizePreview :size="sizeOf(item)" class="size-14" />
+                    </template>
+                  </ThreadbareSizeCard>
+                </template>
+              </URadioGroup>
+
+              <div class="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
+                <p class="max-w-[380px] text-xs text-tb-muted">{{ t('pixelStitch.projects.sizeLater') }}</p>
+                <!-- The one primary action on this screen: the tool colour. -->
+                <UButton
+                  type="submit"
+                  :label="t('pixelStitch.projects.create')"
+                  icon="lucide:plus"
+                  color="primary"
+                  :disabled="!nameValid"
+                  class="justify-center"
+                />
+              </div>
+            </form>
           </template>
         </UPageCard>
-      </section>
 
-      <footer v-if="isDesktop" class="flex flex-wrap items-center justify-between gap-4">
-        <UFormField
-          :label="t('pixelStitch.desktop.language')"
-          orientation="horizontal"
-          :ui="{ root: 'items-center gap-3', label: 'font-semibold text-highlighted' }"
-        >
-          <USelect
-            v-model="language"
-            :items="languageItems"
-            icon="lucide:languages"
-            class="w-44"
-          />
-        </UFormField>
-        <p class="text-xs text-dimmed tabular-nums">{{ t('pixelStitch.desktop.version', { version: appVersion }) }}</p>
-      </footer>
+        <section :aria-label="t('pixelStitch.projects.listTitle')" class="flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="font-jersey text-[32px] leading-none font-normal text-tb-ink">
+              {{ t('pixelStitch.projects.listTitle') }}
+            </h2>
+            <UBadge :label="String(projects.projects.value.length)" color="neutral" variant="soft" :class="tag" class="px-2 text-xs" />
+          </div>
+
+          <ul v-if="projects.recentProjects.value.length" class="flex flex-col gap-2" data-testid="project-list">
+            <!-- The same row as a layer. The open button stretches over the
+                 whole row; the delete button comes later in the row, so it
+                 stays on top of that and keeps its own clicks. -->
+            <ThreadbareListRow
+              v-for="project in projects.recentProjects.value"
+              :key="project.id"
+              as="li"
+            >
+              <button
+                type="button"
+                class="flex min-w-0 grow items-center gap-2.5 text-left outline-none after:absolute after:inset-[-2px] after:rounded-[6px] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-tb-focus focus-visible:after:outline-solid"
+                :aria-label="t(isOpen(project.id) ? 'pixelStitch.projects.switchTo' : 'pixelStitch.projects.open', { name: project.name })"
+                @click="projects.open(project.id)"
+              >
+                <span class="grid size-7 shrink-0 place-items-center rounded-[3px] border border-tb-divider bg-tb-panel text-[10px] font-semibold text-tb-muted tabular-nums">
+                  {{ project.canvasSize }}
+                </span>
+                <span class="min-w-0 truncate font-jersey text-[20px] leading-none">{{ project.name }}</span>
+                <span class="ml-auto shrink-0 text-[13px] text-tb-muted tabular-nums">
+                  {{ project.canvasSize }}×{{ project.canvasSize }} · {{ editedAgo(project.updatedAt) }}
+                </span>
+                <UBadge
+                  v-if="isOpen(project.id)"
+                  :label="t('pixelStitch.projects.openBadge')"
+                  color="neutral"
+                  variant="soft"
+                  :class="tag"
+                  class="shrink-0 px-1.5 text-[10px]"
+                />
+              </button>
+              <template #trailing>
+                <HoldToConfirm
+                  :label="t('pixelStitch.projects.delete', { name: project.name })"
+                  class="text-tb-ink"
+                  @confirm="projects.remove(project.id)"
+                />
+              </template>
+            </ThreadbareListRow>
+          </ul>
+          <!-- Not drawn in Figma: the same panel as above around the message
+               it had before. -->
+          <UPageCard v-else variant="naked" :ui="{ root: panel, container: 'p-1.5 sm:p-1.5' }">
+            <template #body>
+              <UEmpty
+                icon="lucide:layers"
+                :description="t('pixelStitch.projects.empty')"
+                variant="naked"
+                :ui="{ description: 'text-sm text-tb-muted' }"
+              />
+            </template>
+          </UPageCard>
+        </section>
+
+        <footer v-if="isDesktop" class="flex flex-wrap items-center justify-between gap-4">
+          <UFormField
+            :label="t('pixelStitch.desktop.language')"
+            orientation="horizontal"
+            :ui="{ root: 'items-center gap-3', label: fieldLabel }"
+          >
+            <USelect
+              v-model="language"
+              :items="languageItems"
+              icon="lucide:languages"
+              class="w-44"
+            />
+          </UFormField>
+          <p class="text-xs text-tb-muted tabular-nums">{{ t('pixelStitch.desktop.version', { version: appVersion }) }}</p>
+        </footer>
+      </div>
     </div>
-  </div>
+  </ThreadbareStage>
 </template>
