@@ -76,6 +76,33 @@ function onSquareClick(slot: number, color: string | null) {
   else editor.keepColor(slot, editor.currentColor.value)
 }
 
+// The ten squares are one Tab stop, like the palette: the square holding the
+// colour in hand, or wherever Left and Right last went.
+const keptRowRef = ref<HTMLElement | null>(null)
+const selectedSquare = computed(() => editor.keptColors.value.findIndex(isCurrent))
+const activeSquare = ref(Math.max(0, selectedSquare.value))
+watch(selectedSquare, (slot) => {
+  if (slot !== -1) activeSquare.value = slot
+})
+
+function moveSquare(event: KeyboardEvent, slot: number) {
+  // The board takes a held Space for panning on the window; stopping it here
+  // lets Space press the square like any button.
+  if (event.code === 'Space') return event.stopPropagation()
+  const last = editor.keptColors.value.length - 1
+  const targets: Record<string, number> = {
+    ArrowLeft: Math.max(0, slot - 1),
+    ArrowRight: Math.min(last, slot + 1),
+    Home: 0,
+    End: last
+  }
+  const next = targets[event.key]
+  if (next === undefined) return
+  event.preventDefault()
+  activeSquare.value = next
+  keptRowRef.value?.querySelectorAll<HTMLElement>('button')[next]?.focus()
+}
+
 // ─── Eyedropper ─────────────────────────────────────────────────────────────
 
 const eyedropperActive = computed(() => editor.currentTool.value === 'eyedropper')
@@ -147,7 +174,7 @@ function toggleEyedropper() {
       @select="color => (editor.currentColor.value = color)"
     />
 
-    <div role="group" :aria-label="t('pixelStitch.color.kept')" class="flex justify-between gap-0.5">
+    <div ref="keptRowRef" role="toolbar" :aria-label="t('pixelStitch.color.kept')" class="flex justify-between gap-0.5">
       <UTooltip
         v-for="(color, slot) in editor.keptColors.value"
         :key="slot"
@@ -158,6 +185,9 @@ function toggleEyedropper() {
           :selected="isCurrent(color)"
           :drop-target="dropSlot === slot"
           :aria-label="color ?? t('pixelStitch.color.emptySquare')"
+          :tabindex="slot === activeSquare ? 0 : -1"
+          @focus="activeSquare = slot"
+          @keydown="moveSquare($event, slot)"
           @click="onSquareClick(slot, color)"
           @dragover="onDragOver($event, slot)"
           @dragleave="onDragLeave(slot)"
