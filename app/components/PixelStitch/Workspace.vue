@@ -292,37 +292,40 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
          whatever the buttons beside it measure. -->
     <ThreadbarePanel edge="bottom" class="relative z-10 grid h-[63px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-4">
       <div class="flex">
-        <div class="flex h-[34px] items-center gap-0.5 rounded-md border border-default bg-default px-1">
+        <UFieldGroup>
           <UButton
             :label="t('pixelStitch.toolbar.undo')"
-            icon="lucide:undo"
+            icon="lucide:undo-2"
             color="neutral"
             variant="ghost"
+            size="sm"
             :disabled="!editor.canUndo.value"
-            class="h-[26px] gap-1.5 rounded px-1.5 text-[13px]"
+            class="tb:min-w-[86px] tb:justify-center"
             @click="editor.undo()"
           />
           <UButton
             :label="t('pixelStitch.toolbar.redo')"
-            icon="lucide:redo"
+            icon="lucide:redo-2"
             color="neutral"
             variant="ghost"
+            size="sm"
             :disabled="!editor.canRedo.value"
-            class="h-[26px] gap-1.5 rounded px-1.5 text-[13px]"
+            class="tb:min-w-[86px] tb:justify-center"
             @click="editor.redo()"
           />
-        </div>
+        </UFieldGroup>
       </div>
 
-      <div class="flex h-[34px] items-center gap-0.5 rounded-md border border-default bg-default px-1">
+      <UFieldGroup>
         <UTooltip :text="t('pixelStitch.canvas.zoomOut')">
           <UButton
             icon="lucide:minus"
             color="neutral"
             variant="ghost"
+            size="sm"
             :aria-label="t('pixelStitch.canvas.zoomOut')"
             :disabled="editor.zoom.value <= MIN_ZOOM"
-            class="size-[26px] justify-center rounded"
+            class="tb:w-6"
             @click="stepZoom(-1)"
           />
         </UTooltip>
@@ -332,8 +335,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           <UButton
             color="neutral"
             variant="ghost"
+            size="sm"
             trailing-icon="lucide:chevron-down"
-            class="h-[26px] gap-1 rounded px-1.5 text-[13px] tabular-nums"
+            class="tb:min-w-24 tb:justify-center tb:gap-1 tabular-nums"
             :aria-label="t('pixelStitch.canvas.zoomPresets')"
           >
             {{ Math.round(editor.zoom.value * 100) }}%
@@ -344,13 +348,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
             icon="lucide:plus"
             color="neutral"
             variant="ghost"
+            size="sm"
             :aria-label="t('pixelStitch.canvas.zoomIn')"
             :disabled="editor.zoom.value >= MAX_ZOOM"
-            class="size-[26px] justify-center rounded"
+            class="tb:w-6"
             @click="stepZoom(1)"
           />
         </UTooltip>
-      </div>
+      </UFieldGroup>
 
       <div class="flex items-center justify-end gap-2.5">
         <!-- Both menus drop from the bar, anchored to the button that opened
@@ -405,7 +410,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
            so only the stack scrolls. -->
       <ThreadbarePanel as="aside" edge="left" class="flex w-[328px] shrink-0 flex-col overflow-hidden">
         <div class="shrink-0"><PixelStitchColorPicker /></div>
-        <USeparator />
+        <USeparator size="sm" />
         <PixelStitchLayerPanel />
       </ThreadbarePanel>
     </div>

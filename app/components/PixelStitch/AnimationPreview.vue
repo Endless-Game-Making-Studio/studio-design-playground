@@ -29,12 +29,14 @@ onMounted(() => nextTick(draw))
 </script>
 
 <template>
-  <div class="grid min-h-0 w-[104px] place-items-center rounded-lg ring-1 ring-default">
+  <!-- A solid ink edge like the board's own, not a control's outline: this is
+       the drawing, not something to press. -->
+  <div class="grid min-h-0 w-[104px] place-items-center overflow-hidden rounded-[6px] border-2 border-tb-ink bg-tb-panel">
     <canvas
       ref="canvasRef"
       :width="PREVIEW_SIZE"
       :height="PREVIEW_SIZE"
-      class="aspect-square max-h-full rounded-md"
+      class="aspect-square max-h-full"
       :style="{ imageRendering: 'pixelated' }"
       :aria-label="$t('pixelStitch.preview.title')"
     />

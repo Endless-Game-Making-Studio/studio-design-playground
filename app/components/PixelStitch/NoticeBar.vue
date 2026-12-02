@@ -11,8 +11,8 @@ import { usePixelStitchContext } from '~/composables/usePixelStitchContext'
 const editor = usePixelStitchContext()
 
 const INK = {
-  success: 'text-muted',
-  info: 'text-muted',
+  success: 'text-tb-muted',
+  info: 'text-tb-muted',
   error: 'text-error'
 } as const
 
@@ -35,7 +35,7 @@ const ICON = {
         :animate="{ opacity: 1, y: 0 }"
         :exit="{ opacity: 0, y: -4 }"
         :transition="{ duration: 0.18 }"
-        class="flex items-center gap-1.5 text-xs"
+        class="flex items-center gap-1.5 text-[13px]"
         :class="INK[editor.notice.value.color]"
       >
         <Icon :name="ICON[editor.notice.value.color]" class="size-3.5" />

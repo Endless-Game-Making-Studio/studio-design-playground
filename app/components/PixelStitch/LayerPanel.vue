@@ -38,22 +38,20 @@ async function onKeyboardReorder(from: number, to: number) {
   <!-- A column that fills what the colour panel leaves: the header stays put
        and the list takes the rest, so a long stack scrolls on its own instead
        of pushing the panel past the window. -->
-  <section class="flex min-h-0 flex-1 flex-col gap-2 p-3.5">
-    <div class="flex shrink-0 items-center">
-      <p class="grow text-[11px] font-semibold uppercase tracking-[0.06em] text-dimmed">
-        {{ t('pixelStitch.layers.title') }}
-      </p>
-      <UTooltip :text="t('pixelStitch.layers.addTooltip')">
-        <UButton
-          :label="t('pixelStitch.layers.add')"
-          icon="lucide:plus"
-          color="neutral"
-          variant="outline"
-          class="h-[30px] gap-1.5 rounded-md px-2.5 text-[13px]"
-          @click="editor.addLayer()"
-        />
-      </UTooltip>
-    </div>
+  <section class="flex min-h-0 flex-1 flex-col gap-4 px-3.5 pt-6 pb-3.5">
+    <ThreadbarePanelHeader :title="t('pixelStitch.layers.title')" class="shrink-0">
+      <template #action>
+        <UTooltip :text="t('pixelStitch.layers.addTooltip')">
+          <UButton
+            :label="t('pixelStitch.layers.add')"
+            icon="lucide:plus"
+            color="neutral"
+            size="sm"
+            @click="editor.addLayer()"
+          />
+        </UTooltip>
+      </template>
+    </ThreadbarePanelHeader>
 
     <!-- Listed bottom-up, matching the compositing order: the first entry is
          the layer everything else paints over.
@@ -69,7 +67,7 @@ async function onKeyboardReorder(from: number, to: number) {
       v-model:values="order"
       as="ul"
       axis="y"
-      class="-mx-1 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-1 py-0.5"
+      class="-mx-1 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-1 pt-0.5 pb-[5px]"
     >
       <!-- A deleted row collapses out rather than popping: without this the
            hold finishes and the row is simply gone the same frame. -->
