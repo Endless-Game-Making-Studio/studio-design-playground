@@ -16,11 +16,18 @@ const props = defineProps<{
   selected?: string | null
   /** The palette's name, for screen readers. */
   label: string
+  /** Each row's tone name (highlight, colour, shades), read after a cell's code. */
+  toneNames?: string[]
 }>()
 
 const emit = defineEmits<{ select: [color: string] }>()
 
 const isSelected = (tone: string) => tone.toUpperCase() === props.selected?.toUpperCase()
+
+const cellLabel = (tone: string, row: number) => {
+  const name = props.toneNames?.[row]
+  return name ? `${tone}, ${name}` : tone
+}
 </script>
 
 <template>
@@ -40,7 +47,7 @@ const isSelected = (tone: string) => tone.toUpperCase() === props.selected?.toUp
           isSelected(tone) && 'shadow-[inset_0_0_0_2px_var(--tb-ink),inset_0_0_0_4px_var(--tb-panel)]'
         ]"
         :style="{ backgroundColor: tone }"
-        :aria-label="tone"
+        :aria-label="cellLabel(tone, row)"
         :aria-pressed="isSelected(tone)"
         @click="emit('select', tone)"
       />

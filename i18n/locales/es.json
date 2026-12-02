@@ -380,11 +380,15 @@
       "swatchTooltip": "{color} — haz clic para seleccionar, suelta un color para reemplazarlo",
       "hueTooltip": "Tono",
       "pickerTooltip": "Elegir un color",
-      "current": "Color actual",
+      "current": "Color actual {color}, arrástralo para guardarlo",
       "hex": "Código de color",
       "palette": "Loom Colourways",
+      "toneHighlight": "Luz",
+      "toneColour": "Color",
+      "toneShade1": "Sombra 1",
+      "toneShade2": "Sombra 2",
       "kept": "Colores guardados",
-      "emptySquare": "Cuadro vacío",
+      "emptySquare": "Guardar aquí el color actual",
       "emptyTooltip": "Haz clic para guardar aquí el color actual, o suelta un color encima"
     },
     "layers": {

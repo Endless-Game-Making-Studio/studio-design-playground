@@ -33,7 +33,7 @@ export const Squares: Story = {
           :color="color"
           :selected="slot === 0"
           :drop-target="slot === 3"
-          :aria-label="color ?? 'Empty square'"
+          :aria-label="color ?? 'Keep current colour here'"
         />
       </div>
     `

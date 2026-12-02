@@ -6,6 +6,12 @@ const editor = usePixelStitchContext()
 const { t } = useI18n()
 
 const ramps = LOOM_COLOURWAYS.map(tones)
+const toneNames = computed(() => [
+  t('pixelStitch.color.toneHighlight'),
+  t('pixelStitch.color.toneColour'),
+  t('pixelStitch.color.toneShade1'),
+  t('pixelStitch.color.toneShade2')
+])
 
 const isCurrent = (color: string | null) => color?.toUpperCase() === editor.currentColor.value.toUpperCase()
 
@@ -93,7 +99,7 @@ function toggleEyedropper() {
               role="img"
               draggable="true"
               :color="editor.currentColor.value"
-              :aria-label="t('pixelStitch.color.current')"
+              :aria-label="t('pixelStitch.color.current', { color: editor.currentColor.value })"
               class="cursor-grab active:cursor-grabbing"
               @dragstart="onDragStart"
               @dragend="onDragEnd"
@@ -135,6 +141,7 @@ function toggleEyedropper() {
 
     <ThreadbarePalette
       :ramps="ramps"
+      :tone-names="toneNames"
       :selected="editor.currentColor.value"
       :label="t('pixelStitch.color.palette')"
       @select="color => (editor.currentColor.value = color)"

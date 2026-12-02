@@ -380,11 +380,15 @@
       "swatchTooltip": "{color} — click to select, drop a colour to replace",
       "hueTooltip": "Hue",
       "pickerTooltip": "Pick a colour",
-      "current": "Current colour",
+      "current": "Current colour {color}, drag to keep it",
       "hex": "Colour code",
       "palette": "Loom Colourways",
+      "toneHighlight": "Highlight",
+      "toneColour": "Colour",
+      "toneShade1": "Shade 1",
+      "toneShade2": "Shade 2",
       "kept": "Kept colours",
-      "emptySquare": "Empty square",
+      "emptySquare": "Keep current colour here",
       "emptyTooltip": "Click to keep the current colour here, or drop a colour on it"
     },
     "layers": {

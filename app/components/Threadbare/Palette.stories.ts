@@ -6,7 +6,12 @@ const meta = {
   title: 'Threadbare Tools/Palette',
   component: Palette,
   tags: ['autodocs'],
-  args: { ramps: LOOM_COLOURWAYS.map(tones), label: 'Loom Colourways', selected: null },
+  args: {
+    ramps: LOOM_COLOURWAYS.map(tones),
+    label: 'Loom Colourways',
+    toneNames: ['Highlight', 'Colour', 'Shade 1', 'Shade 2'],
+    selected: null
+  },
   decorators: [() => ({ template: '<div class="w-[296px]"><story /></div>' })]
 } satisfies Meta<typeof Palette>
 

@@ -40,12 +40,13 @@ async function paintAndRead(page: Page, x: number, y: number) {
   }, [x, y, SIZE])
 }
 
-/** The names of the ten squares: the colour kept there, or "Empty square". */
+/** The names of the ten squares: the colour kept there, or what pressing an empty one does. */
 function squareNames(page: Page) {
   return squares(page).evaluateAll(elements => elements.map(element => element.getAttribute('aria-label')))
 }
 
-const EMPTY = Array.from({ length: 10 }, () => 'Empty square')
+const EMPTY_NAME = 'Keep current colour here'
+const EMPTY = Array.from({ length: 10 }, () => EMPTY_NAME)
 
 test('typing a hex code changes the colour the pencil draws with', async ({ page }) => {
   await openEditor(page)
@@ -66,14 +67,22 @@ test('the palette shows ten colours with four tones each, and a tone draws when 
   await expect(palette(page).getByRole('button')).toHaveCount(40)
 
   // Light to dark: highlight 60% of the way to white, the colour, 70% and 45%
-  // of it.
-  const column = ['#B5D5DE', '#4697AC', '#316A78', '#20444D']
-  for (const tone of column) await expect(palette(page).getByRole('button', { name: tone, exact: true })).toBeVisible()
+  // of it. Each cell says its code and which tone it is.
+  const column = ['#B5D5DE, Highlight', '#4697AC, Colour', '#316A78, Shade 1', '#20444D, Shade 2']
+  for (const name of column) await expect(palette(page).getByRole('button', { name, exact: true })).toBeVisible()
 
-  await palette(page).getByRole('button', { name: '#B5D5DE', exact: true }).click()
+  await palette(page).getByRole('button', { name: '#B5D5DE, Highlight', exact: true }).click()
   await expect(hexInput(page)).toHaveValue('#B5D5DE')
-  await expect(palette(page).getByRole('button', { name: '#B5D5DE', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(palette(page).getByRole('button', { name: '#B5D5DE, Highlight', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await paintAndRead(page, 5, 5)).toBe('rgb(181, 213, 222)')
+})
+
+test('the current colour says its code and that it can be dragged to a square', async ({ page }) => {
+  await openEditor(page)
+  await expect(current(page)).toHaveAccessibleName('Current colour #FF00FF, drag to keep it')
+
+  await typeHex(page, '#4697AC')
+  await expect(current(page)).toHaveAccessibleName('Current colour #4697AC, drag to keep it')
 })
 
 test('clicking an empty square keeps the current colour, and clicking it later picks it again', async ({ page }) => {
@@ -100,7 +109,7 @@ test('dragging the current colour keeps it in a square, and a drop on a filled s
   await typeHex(page, '#924159')
   await current(page).dragTo(squares(page).nth(2))
   await expect(squares(page).nth(2)).toHaveAccessibleName('#924159')
-  expect((await squareNames(page)).filter(name => name !== 'Empty square')).toEqual(['#924159'])
+  expect((await squareNames(page)).filter(name => name !== EMPTY_NAME)).toEqual(['#924159'])
 })
 
 test('kept colours are still there after a reload, and stay out of the project', async ({ page }) => {
