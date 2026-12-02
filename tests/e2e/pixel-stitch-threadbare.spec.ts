@@ -49,7 +49,9 @@ test('Pixel Stitch stays light while the platform is dark', async ({ page }) => 
   await page.addInitScript(() => localStorage.setItem('nuxt-color-mode', 'dark'))
   await openTool(page)
   await createProject(page, 'Night')
-  await expect(page.locator('html')).toHaveClass(/dark/)
+  // The desktop app has no colour mode control of its own, so only the web
+  // is sure to have switched.
+  if (!isDesktop) await expect(page.locator('html')).toHaveClass(/dark/)
 
   const save = page.getByRole('button', { name: 'Save', exact: true })
   await expect(save).toHaveCSS('background-color', TOOL_COLOUR)
