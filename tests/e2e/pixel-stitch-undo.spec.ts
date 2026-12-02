@@ -183,9 +183,21 @@ test('one undo reverses a whole drag of a layer', async ({ page }) => {
 
   const grip = (await panel(page).getByRole('button', { name: 'Reorder Layer 1' }).boundingBox())!
   const last = (await layerRow(page, 'Layer 3').boundingBox())!
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  const x = grip.x + grip.width / 2
+  const from = grip.y + grip.height / 2
+  const to = last.y + last.height * 0.9
+  await page.mouse.move(x, from)
   await page.mouse.down()
-  await page.mouse.move(grip.x + grip.width / 2, last.y + last.height * 0.9, { steps: 20 })
+  // One move per frame, as a hand does. The drag reads the pointer once a
+  // frame and moves a row at most one place per read, so a burst of moves
+  // inside one frame (what WebKit gets from `steps`) carries it one place, or
+  // none if the release lands before the first read. Halfway the hand rests,
+  // which must not split the drag into two steps.
+  for (let step = 1; step <= 20; step++) {
+    await page.mouse.move(x, from + (to - from) * step / 20)
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    if (step === 10) await page.waitForTimeout(600)
+  }
   await page.mouse.up()
   await expect.poll(() => layerNames(page)).toEqual(['Layer 2', 'Layer 3', 'Layer 1'])
 

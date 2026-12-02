@@ -95,6 +95,7 @@ defineExpose({ focusGrip: () => gripRef.value?.focus() })
     :transition="{ type: 'spring', stiffness: 520, damping: 34 }"
     :exit="{ opacity: 0, height: 0, marginTop: 0, transition: { duration: 0.16 } }"
     class="relative list-none rounded-[6px]"
+    @drag-end="editor.settleLayerOrder()"
   >
     <ThreadbareListRow
       :selected="selected"
