@@ -70,11 +70,43 @@ function onDrop(slot: number) {
 }
 
 // A tap does on a tablet what a drag does with a mouse: an empty square keeps
-// the colour in hand. A filled one gives its colour back.
-function onSquareClick(slot: number, color: string | null) {
-  if (color) editor.currentColor.value = color
-  else editor.keepColor(slot, editor.currentColor.value)
+// the colour in hand. A filled one gives its colour back, unless Shift is held
+// or a finger stays down: those keep the colour in hand there instead, so a
+// full row of squares can change without a drag.
+const LONG_PRESS_MS = 500
+let pressTimer: ReturnType<typeof setTimeout> | undefined
+let longPressed = false
+
+function keepHere(slot: number) {
+  editor.keepColor(slot, editor.currentColor.value)
 }
+
+function onSquareClick(event: MouseEvent, slot: number, color: string | null) {
+  if (longPressed) {
+    longPressed = false
+    return
+  }
+  if (color && !event.shiftKey) editor.currentColor.value = color
+  else keepHere(slot)
+}
+
+function onSquarePointerDown(event: PointerEvent, slot: number) {
+  if (event.pointerType === 'mouse') return
+  cancelPress()
+  longPressed = false
+  pressTimer = setTimeout(() => {
+    longPressed = true
+    keepHere(slot)
+  }, LONG_PRESS_MS)
+}
+
+function cancelPress() {
+  clearTimeout(pressTimer)
+}
+
+onBeforeUnmount(cancelPress)
+
+const replaceHintId = useId()
 
 // The ten squares are one Tab stop, like the palette: the square holding the
 // colour in hand, or wherever Left and Right last went.
@@ -85,10 +117,14 @@ watch(selectedSquare, (slot) => {
   if (slot !== -1) activeSquare.value = slot
 })
 
-function moveSquare(event: KeyboardEvent, slot: number) {
+function onSquareKeydown(event: KeyboardEvent, slot: number) {
   // The board takes a held Space for panning on the window; stopping it here
   // lets Space press the square like any button.
   if (event.code === 'Space') return event.stopPropagation()
+  if (event.key === 'Enter' && event.shiftKey) {
+    event.preventDefault()
+    return keepHere(slot)
+  }
   const last = editor.keptColors.value.length - 1
   const targets: Record<string, number> = {
     ArrowLeft: Math.max(0, slot - 1),
@@ -187,13 +223,20 @@ function toggleEyedropper() {
           :aria-label="color ?? t('pixelStitch.color.emptySquare')"
           :tabindex="slot === activeSquare ? 0 : -1"
           @focus="activeSquare = slot"
-          @keydown="moveSquare($event, slot)"
-          @click="onSquareClick(slot, color)"
+          :aria-describedby="color ? replaceHintId : undefined"
+          class="touch-manipulation select-none [-webkit-touch-callout:none]"
+          @keydown="onSquareKeydown($event, slot)"
+          @click="onSquareClick($event, slot, color)"
+          @pointerdown="onSquarePointerDown($event, slot)"
+          @pointerup="cancelPress"
+          @pointercancel="cancelPress"
+          @pointerleave="cancelPress"
           @dragover="onDragOver($event, slot)"
           @dragleave="onDragLeave(slot)"
           @drop.prevent="onDrop(slot)"
         />
       </UTooltip>
+      <span :id="replaceHintId" class="sr-only">{{ t('pixelStitch.color.replaceHint') }}</span>
     </div>
   </section>
 </template>

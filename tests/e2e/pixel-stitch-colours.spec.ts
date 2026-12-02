@@ -171,6 +171,61 @@ test('dragging the current colour keeps it in a square, and a drop on a filled s
   expect((await squareNames(page)).filter(name => name !== EMPTY_NAME)).toEqual(['#924159'])
 })
 
+test('Shift+click on a filled square keeps the current colour there instead of picking it', async ({ page }) => {
+  await openEditor(page)
+  await typeHex(page, '#4697AC')
+  await squares(page).nth(0).click()
+  await expect(squares(page).nth(0)).toHaveAccessibleDescription(/Shift\+click/)
+
+  await typeHex(page, '#E76161')
+  await squares(page).nth(0).click({ modifiers: ['Shift'] })
+  await expect(squares(page).nth(0)).toHaveAccessibleName('#E76161')
+  await expect(hexInput(page)).toHaveValue('#E76161')
+
+  // A plain click still picks.
+  await typeHex(page, '#43B566')
+  await squares(page).nth(0).click()
+  await expect(hexInput(page)).toHaveValue('#E76161')
+})
+
+test('Shift+Enter on a filled square keeps the current colour there', async ({ page }) => {
+  await openEditor(page)
+  await typeHex(page, '#4697AC')
+  await squares(page).nth(1).click()
+  await typeHex(page, '#924159')
+
+  await squares(page).nth(1).focus()
+  await page.keyboard.press('Shift+Enter')
+  await expect(squares(page).nth(1)).toHaveAccessibleName('#924159')
+  await expect(hexInput(page)).toHaveValue('#924159')
+})
+
+test('a long press on a filled square keeps the current colour there', async ({ page }) => {
+  await openEditor(page)
+  await typeHex(page, '#4697AC')
+  await squares(page).nth(2).click()
+  await typeHex(page, '#A5895D')
+
+  // A finger held down, then lifted: the tap that follows doesn't pick the
+  // square's colour back.
+  const square = squares(page).nth(2)
+  const touch = { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true }
+  await square.dispatchEvent('pointerdown', touch)
+  await page.waitForTimeout(700)
+  await square.dispatchEvent('pointerup', touch)
+  await square.dispatchEvent('click')
+  await expect(square).toHaveAccessibleName('#A5895D')
+  await expect(hexInput(page)).toHaveValue('#A5895D')
+
+  // A short tap still picks.
+  await typeHex(page, '#43B566')
+  await square.dispatchEvent('pointerdown', touch)
+  await square.dispatchEvent('pointerup', touch)
+  await square.dispatchEvent('click')
+  await expect(hexInput(page)).toHaveValue('#A5895D')
+  await expect(square).toHaveAccessibleName('#A5895D')
+})
+
 test('kept colours are still there after a reload, and stay out of the project', async ({ page }) => {
   await openEditor(page)
   await typeHex(page, '#A5895D')
