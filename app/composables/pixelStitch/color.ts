@@ -83,3 +83,39 @@ export function fractionWithin(element: HTMLElement, clientX: number, clientY: n
     y: clamp01((clientY - rect.top) / rect.height)
   }
 }
+
+/**
+ * Loom Colourways, the one palette the colour block offers. Fixed: the artist
+ * keeps colours of their own in the squares under it instead.
+ */
+export const LOOM_COLOURWAYS = [
+  '#4697AC', '#43B566', '#846EC1', '#E76161', '#E5D550',
+  '#485884', '#3F7F73', '#4F5483', '#924159', '#A5895D'
+]
+
+/** How many squares the artist has for keeping colours. */
+export const KEPT_COLOR_COUNT = 10
+
+/**
+ * A palette colour's four tones, light to dark: the highlight (60% of the way
+ * to white), the colour, shade 1 (70% of it) and shade 2 (45%).
+ */
+export function tones(hex: string): [string, string, string, string] {
+  const rgb = (hexToRgb(hex) ?? [0, 0, 0]) as Rgb
+  const scale = (factor: number) => rgbToHex(rgb.map(channel => channel * factor) as Rgb)
+  return [
+    rgbToHex(rgb.map(channel => channel + (255 - channel) * 0.6) as Rgb),
+    rgbToHex(rgb),
+    scale(0.7),
+    scale(0.45)
+  ]
+}
+
+/**
+ * A typed colour code as the editor stores it (`#RRGGBB`, upper case), or null
+ * while it isn't a whole one yet. The `#` is optional.
+ */
+export function parseHex(text: string): string | null {
+  const value = text.trim().replace(/^#/, '')
+  return /^[0-9a-f]{6}$/i.test(value) ? `#${value.toUpperCase()}` : null
+}
