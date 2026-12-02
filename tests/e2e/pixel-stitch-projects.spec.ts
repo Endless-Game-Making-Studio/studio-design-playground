@@ -18,7 +18,7 @@ async function openTool(page: Page) {
   await page.goto(TOOL)
   // The dev server serves every module separately, so a first load with
   // several test windows opening at once can take well past the usual wait.
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
 }
 
 async function createProject(page: Page, name: string, size = 32) {
@@ -66,12 +66,14 @@ test('a first visit lands on the start screen with a suggested name', async ({ p
   await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Untitled 1')
   await expect(page.getByText('No projects yet.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New project', exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Create project' }).click()
   await expect(tab(page, 'Untitled 1')).toHaveAttribute('aria-selected', 'true')
 
   await page.getByRole('button', { name: 'New project' }).click()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Untitled 2')
+  await expect(page.getByRole('button', { name: 'New project', exact: true })).toHaveCount(0)
 })
 
 test('each board size opens a tab with a board of that size', async ({ page }) => {
@@ -256,6 +258,19 @@ test('a drawing from before projects existed opens as "Untitled 1"', async ({ pa
   expect(await paintedOnScreen(page)).toBeGreaterThan(0)
   expect(await page.evaluate(() => localStorage.getItem('pixel-stitch-project'))).toBeNull()
   expect(await storedPixels(page, 'Untitled 1')).toBe(16)
+})
+
+test('a palette saved by the old version is removed when the tool loads, before any project exists', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    localStorage.setItem('pixel-stitch-palette', JSON.stringify([['#123456']]))
+  })
+
+  await openTool(page)
+  await expect(page.getByRole('button', { name: 'Create project' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pixel-stitch-palette'))).toBeNull()
+  await expect(page.getByRole('tab')).toHaveText(['New project'])
 })
 
 test('save names the project file after the project; import opens a file in a new tab', async ({ page }) => {

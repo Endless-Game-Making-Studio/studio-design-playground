@@ -78,7 +78,6 @@ export const MAX_ZOOM = 8
 // is for, so a value the wheel stopped on ticks nothing in this list.
 export const ZOOM_PRESETS = [0.5, 1, 2, 4, 8] as const
 
-// Only the drawing history is capped: 10 undo steps plus the state they started
-// from. A pixel grid is a full copy per step, so an unbounded stack would hold
-// the whole session's artwork in memory.
+// Undo goes back 10 steps. A drawing step keeps full copies of the layer's
+// grid, so an unbounded stack would hold the whole session's artwork in memory.
 export const MAX_HISTORY_STEPS = 10

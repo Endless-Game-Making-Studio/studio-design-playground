@@ -6,7 +6,8 @@ const meta = {
   component: SpriteSheetModal,
   tags: ['autodocs'],
   parameters: {
-    // The modal portals to <body> and dims the page behind it.
+    // The modal opens into the Threadbare scope around the story and dims
+    // the page behind it.
     layout: 'fullscreen'
   },
   render: args => ({

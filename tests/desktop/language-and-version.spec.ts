@@ -9,7 +9,7 @@ const { version } = JSON.parse(readFileSync(new URL('../../package.json', import
 
 async function openTool(page: Page, newProject: string) {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: newProject })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { level: 1, name: newProject })).toBeVisible({ timeout: 30_000 })
 }
 
 test.describe('with an English system language', () => {
@@ -29,7 +29,7 @@ test.describe('with an English system language', () => {
 
     // The start screen, the tab bar and the button labels all switch together.
     await expect(page.getByRole('heading', { level: 1, name: 'Proyecto nuevo' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Proyecto nuevo' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Proyecto nuevo' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Crear proyecto' })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Idioma' })).toHaveText(/Español/)
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')

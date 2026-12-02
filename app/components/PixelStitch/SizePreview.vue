@@ -8,8 +8,8 @@ const props = defineProps<{ size: number }>()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 
-// Cornflower and its 700 shade: the illustration sits on an orange-selected
-// card, and an orange sprite would disappear into it.
+// Cornflower and its 700 shade: they stand apart from the tool colour that
+// tints a chosen size card.
 const BODY = '#6556f0'
 const OUTLINE = '#322b78'
 const SHINE = '#a399ff'

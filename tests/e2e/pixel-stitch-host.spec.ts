@@ -13,7 +13,7 @@ const sheetWindow = (page: Page) => page.getByRole('dialog', { name: 'Import spr
 
 async function openToolWithProject(page: Page) {
   await page.goto(TOOL)
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Create project' }).click()
   await expect(panel(page).locator('main canvas')).toBeVisible()
 }

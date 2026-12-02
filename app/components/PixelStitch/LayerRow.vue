@@ -82,47 +82,50 @@ defineExpose({ focusGrip: () => gripRef.value?.focus() })
 
 <template>
   <!-- `relative` on the item: the lift's z-index only applies to a positioned
-       element, and without it the held row renders under the one below it. -->
+       element, and without it the held row renders under the one below it.
+       The lift keeps the look's hard shadow, only longer, rather than a soft
+       blur that no other control here has. -->
   <ReorderItem
     :value="layer"
     :drag-listener="false"
     :drag-controls="controls"
     :drag-elastic="0.06"
     :drag-momentum="false"
-    :while-drag="{ scale: 1.02, rotate: -0.6, zIndex: 30, boxShadow: '0 12px 24px rgba(2, 6, 24, 0.18)' }"
+    :while-drag="{ scale: 1.02, rotate: -0.6, zIndex: 30, boxShadow: '0 8px 0 rgba(22, 28, 46, 0.14)' }"
     :transition="{ type: 'spring', stiffness: 520, damping: 34 }"
     :exit="{ opacity: 0, height: 0, marginTop: 0, transition: { duration: 0.16 } }"
-    class="relative list-none"
+    class="relative list-none rounded-[6px]"
+    @drag-end="editor.settleLayerOrder()"
   >
-    <div
-      class="flex cursor-pointer items-center gap-1.5 rounded-[10px] border p-1.5 transition-colors"
-      :class="[
-        selected ? 'border-primary bg-default' : 'border-transparent hover:bg-elevated',
-        hidden ? 'opacity-45' : ''
-      ]"
+    <ThreadbareListRow
+      :selected="selected"
+      class="cursor-pointer"
+      :class="hidden ? 'opacity-45' : ''"
       @click="editor.currentLayerIndex.value = index"
     >
-      <UTooltip :text="t('pixelStitch.layers.reorder')">
-        <button
-          ref="gripRef"
-          type="button"
-          class="flex h-8 w-[22px] shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-dimmed transition-colors hover:text-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:cursor-grabbing"
-          :aria-label="t('pixelStitch.layers.reorderLabel', { name: layer.name })"
-          @click.stop
-          @keydown="onGripKeyDown"
-          @pointerdown="controls.start($event)"
-        >
-          <Icon name="lucide:grip-vertical" class="size-4" />
-        </button>
-      </UTooltip>
+      <template #leading>
+        <UTooltip :text="t('pixelStitch.layers.reorder')">
+          <button
+            ref="gripRef"
+            type="button"
+            class="-mx-1 flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-[4px] text-tb-ink transition-[background-color] hover:bg-tb-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus active:cursor-grabbing"
+            :aria-label="t('pixelStitch.layers.reorderLabel', { name: layer.name })"
+            @click.stop
+            @keydown="onGripKeyDown"
+            @pointerdown="controls.start($event)"
+          >
+            <Icon name="lucide:grip-vertical" class="size-4" />
+          </button>
+        </UTooltip>
+      </template>
 
       <UInput
         v-if="editing"
         ref="nameInput"
         v-model="draft"
         :aria-label="t('pixelStitch.layers.rename')"
+        size="sm"
         class="min-w-0 grow"
-        :ui="{ base: 'h-8 rounded-md px-1.5' }"
         @click.stop
         @blur="commitName"
         @keydown.enter.prevent="commitName"
@@ -132,7 +135,7 @@ defineExpose({ focusGrip: () => gripRef.value?.focus() })
         <span
           role="button"
           tabindex="0"
-          class="block cursor-pointer truncate rounded-md px-1.5 py-1.5 text-sm text-highlighted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="block cursor-pointer truncate rounded-[4px] py-1.5 font-jersey text-[20px] leading-none text-tb-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus"
           :aria-label="t('pixelStitch.layers.renameLabel', { name: layer.name })"
           @dblclick.stop="startEditing"
           @keydown="onNameKeyDown"
@@ -141,63 +144,68 @@ defineExpose({ focusGrip: () => gripRef.value?.focus() })
         </span>
       </UTooltip>
 
-      <!-- Only below 100%: a list with no numbers is a list where every layer
-           is whole. -->
-      <span
-        v-if="layer.opacity < 1"
-        class="min-w-[34px] shrink-0 rounded-[5px] bg-slate-200 px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums text-muted"
-      >
-        {{ Math.round(layer.opacity * 100) }}%
-      </span>
+      <template #trailing>
+        <!-- Only below 100%: a list with no numbers is a list where every layer
+             is whole. -->
+        <span
+          v-if="layer.opacity < 1"
+          class="min-w-[34px] shrink-0 rounded-[4px] bg-tb-track px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums text-tb-muted"
+        >
+          {{ Math.round(layer.opacity * 100) }}%
+        </span>
 
-      <UPopover v-model:open="trackOpen" :content="{ align: 'end', side: 'bottom' }">
-        <UTooltip :text="t('pixelStitch.layers.opacity')">
-          <UButton
-            :icon="layer.opacity > 0 ? 'lucide:eye' : 'lucide:eye-off'"
-            color="neutral"
-            :variant="trackOpen ? 'outline' : 'ghost'"
-            :aria-label="t('pixelStitch.layers.opacityLabel', { name: layer.name })"
-            class="size-8 shrink-0 justify-center rounded-md"
-            :class="trackOpen ? 'ring-primary bg-default' : ''"
-            @click.stop
-          />
-        </UTooltip>
-        <template #content>
-          <!-- The button at the left end is the zero, so hiding and 0% are the
-               same gesture as well as the same state. -->
-          <div class="flex w-[262px] items-center gap-2.5 px-3 py-2.5" @click.stop>
+        <UPopover v-model:open="trackOpen" :content="{ align: 'end', side: 'bottom' }">
+          <UTooltip :text="t('pixelStitch.layers.opacity')">
             <UButton
               :icon="layer.opacity > 0 ? 'lucide:eye' : 'lucide:eye-off'"
-              :color="layer.opacity > 0 ? 'neutral' : 'primary'"
-              :variant="layer.opacity > 0 ? 'outline' : 'solid'"
-              :aria-label="layer.opacity > 0 ? t('pixelStitch.layers.hide') : t('pixelStitch.layers.show')"
-              :aria-pressed="layer.opacity === 0"
-              class="size-[30px] shrink-0 justify-center rounded-md"
-              @click="editor.toggleLayerHidden(index)"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              :aria-label="t('pixelStitch.layers.opacityLabel', { name: layer.name })"
+              class="shrink-0"
+              :class="trackOpen ? 'tb:bg-tb-hover' : ''"
+              :ui="{ leadingIcon: 'tb:size-4' }"
+              @click.stop
             />
-            <USlider
-              :model-value="layer.opacity"
-              :min="0"
-              :max="1"
-              :step="0.05"
-              class="grow"
-              :aria-label="t('pixelStitch.layers.opacity')"
-              @update:model-value="value => editor.setLayerOpacity(index, Number(value))"
-            />
-            <span class="min-w-[38px] shrink-0 text-right text-xs font-semibold tabular-nums text-highlighted">
-              {{ Math.round(layer.opacity * 100) }}%
-            </span>
-          </div>
-        </template>
-      </UPopover>
+          </UTooltip>
+          <template #content>
+            <!-- The button at the left end is the zero, so hiding and 0% are the
+                 same gesture as well as the same state. -->
+            <div class="flex w-[262px] items-center gap-2.5 px-3 py-2.5" @click.stop>
+              <UButton
+                :icon="layer.opacity > 0 ? 'lucide:eye' : 'lucide:eye-off'"
+                :color="layer.opacity > 0 ? 'neutral' : 'primary'"
+                :variant="layer.opacity > 0 ? 'outline' : 'solid'"
+                size="sm"
+                :aria-label="layer.opacity > 0 ? t('pixelStitch.layers.hide') : t('pixelStitch.layers.show')"
+                :aria-pressed="layer.opacity === 0"
+                class="shrink-0"
+                @click="editor.toggleLayerHidden(index)"
+              />
+              <USlider
+                :model-value="layer.opacity"
+                :min="0"
+                :max="1"
+                :step="0.05"
+                class="grow"
+                :aria-label="t('pixelStitch.layers.opacity')"
+                @update:model-value="value => editor.setLayerOpacity(index, Number(value))"
+              />
+              <span class="min-w-[38px] shrink-0 text-right text-[13px] leading-none font-medium tabular-nums text-tb-muted">
+                {{ Math.round(layer.opacity * 100) }}%
+              </span>
+            </div>
+          </template>
+        </UPopover>
 
-      <UTooltip :text="t('pixelStitch.layers.delete')">
-        <HoldToConfirm
-          :label="t('pixelStitch.layers.delete')"
-          :disabled="count === 1"
-          @confirm="editor.deleteLayer(index)"
-        />
-      </UTooltip>
-    </div>
+        <UTooltip :text="t('pixelStitch.layers.delete')">
+          <HoldToConfirm
+            :label="t('pixelStitch.layers.delete')"
+            :disabled="count === 1"
+            @confirm="editor.deleteLayer(index)"
+          />
+        </UTooltip>
+      </template>
+    </ThreadbareListRow>
   </ReorderItem>
 </template>

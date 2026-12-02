@@ -53,31 +53,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Dismissing it any other way also means "don't quit". -->
-  <UModal
-    v-model:open="open"
-    :title="t('pixelStitch.desktop.quit.title')"
-  >
-    <template #body>
-      <div class="flex flex-col gap-2 text-sm">
-        <p>{{ t('pixelStitch.toast.diskSaveFailed') }}</p>
-        <p class="text-muted">{{ t('pixelStitch.desktop.quit.body') }}</p>
-      </div>
-    </template>
-    <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton
-          color="neutral"
-          variant="outline"
-          :label="t('pixelStitch.desktop.quit.stay')"
-          @click="open = false"
-        />
-        <UButton
-          color="error"
-          :label="t('pixelStitch.desktop.quit.quit')"
-          @click="quitAnyway"
-        />
-      </div>
-    </template>
-  </UModal>
+  <!-- Its own Threadbare scope: the prompt sits beside the tool, not in it,
+       and should still open in the tool's look. `contents` keeps the scope
+       out of the page layout. -->
+  <ThreadbareScope class="contents">
+    <!-- Dismissing it any other way also means "don't quit". -->
+    <UModal
+      v-model:open="open"
+      :title="t('pixelStitch.desktop.quit.title')"
+      :close="{ color: 'neutral', variant: 'outline' }"
+    >
+      <template #body>
+        <div class="flex flex-col gap-2 text-sm">
+          <p>{{ t('pixelStitch.toast.diskSaveFailed') }}</p>
+          <p class="text-muted">{{ t('pixelStitch.desktop.quit.body') }}</p>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-3">
+          <UButton
+            color="neutral"
+            variant="outline"
+            :label="t('pixelStitch.desktop.quit.stay')"
+            @click="open = false"
+          />
+          <UButton
+            color="error"
+            :label="t('pixelStitch.desktop.quit.quit')"
+            @click="quitAnyway"
+          />
+        </div>
+      </template>
+    </UModal>
+  </ThreadbareScope>
 </template>

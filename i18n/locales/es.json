@@ -375,24 +375,22 @@
     },
     "color": {
       "title": "Color",
-      "dragToSave": "Arrastra a un espacio de la paleta para guardar este color",
-      "hexTooltip": "Introduce un código de color hexadecimal",
-      "swatchTooltip": "{color} — haz clic para seleccionar, suelta un color para reemplazarlo",
-      "row": {
-        "base": "Color",
-        "shade1": "Tono 1",
-        "shade2": "Tono 2",
-        "highlight": "Resaltado"
-      },
+      "dragToSave": "Arrastra a un cuadro para guardar este color",
+      "hexTooltip": "Escribe un código de color hexadecimal",
+      "swatchTooltip": "{color}: haz clic para elegirlo. Mayús+clic, una pulsación larga o soltar un color conserva aquí el color actual",
+      "replaceHint": "Mayús+clic, Mayús+Intro o una pulsación larga conserva aquí el color actual",
       "hueTooltip": "Tono",
-      "formatTooltip": "Formato de color",
-      "channel": {
-        "red": "Rojo",
-        "green": "Verde",
-        "blue": "Azul"
-      },
       "pickerTooltip": "Elegir un color",
-      "addSwatch": "Añadir este color a la paleta"
+      "current": "Color actual {color}, arrástralo para guardarlo",
+      "hex": "Código de color",
+      "palette": "Loom Colourways",
+      "toneHighlight": "Luz",
+      "toneColour": "Color",
+      "toneShade1": "Sombra 1",
+      "toneShade2": "Sombra 2",
+      "kept": "Colores guardados",
+      "emptySquare": "Conservar aquí el color actual",
+      "emptyTooltip": "Haz clic para guardar aquí el color actual, o suelta un color encima"
     },
     "layers": {
       "title": "Capas",
@@ -461,7 +459,7 @@
       "nothingToRemove": "No se detectó ningún fondo",
       "flippedHorizontal": "Volteado horizontalmente",
       "flippedVertical": "Volteado verticalmente",
-      "colorAddedToPalette": "Color añadido a la paleta",
+      "colorKept": "Color guardado",
       "imageImported": "Imagen importada",
       "failedToImport": "No se pudo importar esa imagen",
       "frameExported": "Fotograma exportado",
@@ -482,7 +480,18 @@
       "storageFull": "No se pudo guardar: el almacenamiento de este navegador está lleno. Guarda el proyecto como archivo o elimina los proyectos que no necesites.",
       "diskSaveFailed": "No se pudo guardar en el disco. Comprueba que haya espacio libre o guarda el proyecto como archivo en otro lugar.",
       "failedToSaveFile": "No se pudo guardar el archivo ahí. Elige otra carpeta o comprueba que haya espacio libre.",
-      "failedToOpenFile": "No se pudo abrir ese archivo"
+      "failedToOpenFile": "No se pudo abrir ese archivo",
+      "undid": "Deshacer: {action}",
+      "redid": "Rehacer: {action}"
+    },
+    "history": {
+      "addLayer": "añadir capa",
+      "deleteLayer": "eliminar capa",
+      "moveLayer": "mover capa",
+      "addFrame": "añadir fotograma",
+      "deleteFrame": "eliminar fotograma",
+      "duplicateFrame": "duplicar fotograma",
+      "moveFrame": "mover fotograma"
     },
     "save": "Guardar",
     "files": {

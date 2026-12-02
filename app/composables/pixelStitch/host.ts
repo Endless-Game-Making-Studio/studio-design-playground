@@ -20,7 +20,7 @@ export interface OpenedFile {
 
 /**
  * Key-value storage for what Pixel Stitch keeps between visits: the projects
- * list, the workspace, the palette and one entry per project. Values are plain
+ * list, the workspace, the kept colours and one entry per project. Values are plain
  * JSON values; how they are serialised is the host's business.
  *
  * Reads and writes are synchronous because the editor autosaves from watchers

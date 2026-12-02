@@ -375,24 +375,22 @@
     },
     "color": {
       "title": "Colour",
-      "dragToSave": "Drag onto a palette slot to save this colour",
-      "hexTooltip": "Enter a hex colour code",
-      "swatchTooltip": "{color} — click to select, drop a colour to replace",
-      "row": {
-        "base": "Colour",
-        "shade1": "Shade 1",
-        "shade2": "Shade 2",
-        "highlight": "Highlight"
-      },
+      "dragToSave": "Drag onto a square to keep this colour",
+      "hexTooltip": "Type a hex colour code",
+      "swatchTooltip": "{color}: click to pick it. Shift+click, a long press or a drop keeps the current colour here",
+      "replaceHint": "Shift+click, Shift+Enter or a long press keeps the current colour here",
       "hueTooltip": "Hue",
-      "formatTooltip": "Colour format",
-      "channel": {
-        "red": "Red",
-        "green": "Green",
-        "blue": "Blue"
-      },
       "pickerTooltip": "Pick a colour",
-      "addSwatch": "Add this colour to the palette"
+      "current": "Current colour {color}, drag to keep it",
+      "hex": "Colour code",
+      "palette": "Loom Colourways",
+      "toneHighlight": "Highlight",
+      "toneColour": "Colour",
+      "toneShade1": "Shade 1",
+      "toneShade2": "Shade 2",
+      "kept": "Kept colours",
+      "emptySquare": "Keep current colour here",
+      "emptyTooltip": "Click to keep the current colour here, or drop a colour on it"
     },
     "layers": {
       "title": "Layers",
@@ -461,7 +459,7 @@
       "nothingToRemove": "No background detected",
       "flippedHorizontal": "Flipped horizontally",
       "flippedVertical": "Flipped vertically",
-      "colorAddedToPalette": "Colour added to the palette",
+      "colorKept": "Colour kept",
       "imageImported": "Image imported",
       "failedToImport": "Couldn't import that image",
       "frameExported": "Frame exported",
@@ -482,7 +480,18 @@
       "storageFull": "Couldn't save: this browser's storage is full. Save the project as a file, or delete projects you don't need.",
       "diskSaveFailed": "Couldn't save to disk. Check that there's free space, or save the project as a file somewhere else.",
       "failedToSaveFile": "Couldn't save the file there. Pick another folder, or check that there's free space.",
-      "failedToOpenFile": "Couldn't open that file"
+      "failedToOpenFile": "Couldn't open that file",
+      "undid": "Undo: {action}",
+      "redid": "Redo: {action}"
+    },
+    "history": {
+      "addLayer": "add layer",
+      "deleteLayer": "delete layer",
+      "moveLayer": "move layer",
+      "addFrame": "add frame",
+      "deleteFrame": "delete frame",
+      "duplicateFrame": "duplicate frame",
+      "moveFrame": "move frame"
     },
     "save": "Save",
     "files": {

@@ -147,15 +147,17 @@ onBeforeUnmount(() => {
     :disabled="disabled"
     :aria-label="label"
     :aria-describedby="instructionId"
-    class="relative shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+    class="relative shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 tb:rounded-[4px] tb:disabled:opacity-45"
     :class="[
       showLabel
         ? 'inline-flex items-center gap-1.5 overflow-hidden rounded-md px-2.5 text-sm font-medium'
         : ['inline-grid place-items-center', size === 'sm' ? 'size-6 rounded-[5px]' : 'size-8 rounded-md'],
       showLabel ? 'h-8' : '',
       // The tint only appears once the hold is under way: idle, this is a plain
-      // ghost bin like every other row button.
-      holding || completed ? 'bg-error/8 text-error' : 'text-muted hover:text-default'
+      // ghost bin like every other row button. Inside a Threadbare tool that
+      // means ink with the wash of the tool colour; the hold stays red there
+      // too, the one colour that says this deletes.
+      holding || completed ? 'bg-error/8 text-error' : 'text-muted hover:text-default tb:text-tb-ink tb:hover:bg-tb-hover'
     ]"
     @click.stop.prevent
     @pointerdown="onPointerDown"

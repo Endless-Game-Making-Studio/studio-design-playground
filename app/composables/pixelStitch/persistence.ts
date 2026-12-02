@@ -2,13 +2,18 @@ import { nextTick } from 'vue'
 import type { ProjectData, ProjectSummary, Workspace } from './types'
 import { usePixelStitchHost } from './host'
 import { projectFileType } from './fileTypes'
+import { KEPT_COLOR_COUNT } from './color'
+import { isHexColor } from './project'
 
 // Before projects existed the tool kept one drawing under this key. It is only
 // read once more, by the migration, and removed after.
 const LEGACY_PROJECT_KEY = 'pixel-stitch-project'
 const INDEX_KEY = 'pixel-stitch-projects'
 const WORKSPACE_KEY = 'pixel-stitch-workspace'
-const PALETTE_KEY = 'pixel-stitch-palette'
+const KEPT_COLORS_KEY = 'pixel-stitch-kept-colors'
+// The editable palette of earlier builds. Never read: everyone starts again
+// from Loom Colourways and empty squares, and the entry is removed.
+const OLD_PALETTE_KEY = 'pixel-stitch-palette'
 const projectKey = (id: string) => `pixel-stitch-project:${id}`
 
 // A project file is user-supplied JSON, so nothing may be trusted: a saved file
@@ -41,12 +46,14 @@ const remove = (key: string) => usePixelStitchHost().storage.remove(key)
 
 /**
  * Reads what the first render needs: the projects list, the workspace, the
- * palette, the drawing from before projects existed, and every project open as
+ * kept colours, the drawing from before projects existed, and every project open as
  * a tab. Awaited behind the "nothing renders until storage has been read" gate.
+ * Also drops the old palette, so it goes on load even if no editor ever opens.
  */
 export async function preloadStorage() {
   const { storage } = usePixelStitchHost()
-  await storage.load([INDEX_KEY, WORKSPACE_KEY, PALETTE_KEY, LEGACY_PROJECT_KEY])
+  storage.remove(OLD_PALETTE_KEY)
+  await storage.load([INDEX_KEY, WORKSPACE_KEY, KEPT_COLORS_KEY, LEGACY_PROJECT_KEY])
   await storage.load((loadWorkspace()?.open ?? []).map(projectKey))
 }
 
@@ -141,17 +148,21 @@ export function clearLegacyProject() {
   remove(LEGACY_PROJECT_KEY)
 }
 
-// Saved as rows since the palette became rows that can grow; anything else
-// (including the flat list an earlier build wrote) falls back to the default.
-export function loadPalette(): string[][] | null {
-  const parsed = read(PALETTE_KEY)
-  const valid = Array.isArray(parsed)
-    && parsed.every(row => Array.isArray(row) && row.every(entry => typeof entry === 'string'))
-  return valid ? parsed as string[][] : null
+/**
+ * The artist's kept colours, one entry per square (null for an empty one).
+ * Anything unexpected in an entry reads as an empty square.
+ */
+export function loadKeptColors(): (string | null)[] | null {
+  const parsed = read(KEPT_COLORS_KEY)
+  if (!Array.isArray(parsed)) return null
+  return Array.from({ length: KEPT_COLOR_COUNT }, (_, slot) => {
+    const entry: unknown = parsed[slot]
+    return typeof entry === 'string' && isHexColor(entry) ? entry : null
+  })
 }
 
-export function savePalette(palette: string[][]) {
-  write(PALETTE_KEY, palette)
+export function saveKeptColors(colors: (string | null)[]) {
+  write(KEPT_COLORS_KEY, colors)
 }
 
 // Characters Windows and macOS refuse in a file name. Everything else in the

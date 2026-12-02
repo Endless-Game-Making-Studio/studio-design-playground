@@ -11,9 +11,9 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${escapeRegExp(name)}, `) })
 const panel = (page: Page) => page.locator('[role="tabpanel"]:visible')
 
-async function openTool(page: Page, newProject = 'New project') {
+async function openTool(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: newProject })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
 }
 
 async function createProject(page: Page, name: string) {
@@ -210,7 +210,7 @@ test.describe('inside the shell, in Spanish', () => {
   test.beforeEach(({ page }) => withFakeShell(page))
 
   test('the windows name the file types in the tool\'s language', async ({ page }) => {
-    await openTool(page, 'Proyecto nuevo')
+    await openTool(page)
     await page.getByRole('textbox', { name: 'Nombre' }).fill('Dragón')
     await page.getByRole('button', { name: 'Crear proyecto' }).click()
     await setShell(page, { save: 'cancel' })
@@ -235,7 +235,7 @@ test('a project file saved by the web version imports into the app with its fram
   await web.addInitScript((project) => {
     if (!localStorage.getItem('pixel-stitch-projects')) localStorage.setItem('pixel-stitch-project', JSON.stringify(project))
   }, layeredProject())
-  await openTool(web, 'New project')
+  await openTool(web)
   await expect(tab(web, 'Untitled 1')).toHaveAttribute('aria-selected', 'true')
   await web.getByRole('tab', { name: /^Untitled 1, / }).dblclick()
   await web.getByRole('textbox', { name: 'Project name' }).fill('Knight')

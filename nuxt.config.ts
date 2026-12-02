@@ -91,14 +91,15 @@ export default defineNuxtConfig({
           sizeLimitKb: 512
         }
       },
-      // @nuxt/fonts (which @nuxt/ui installs) downloads Figtree and Inter at
-      // build time and serves them from the bundle's `_fonts/`, in place of
-      // main.css's Google Fonts import (dropped below). Only the build needs
-      // the network.
+      // @nuxt/fonts (which @nuxt/ui installs) downloads Figtree, Inter and
+      // Jersey 25 (the Threadbare titles and labels) at build time and serves
+      // them from the bundle's `_fonts/`, in place of main.css's Google Fonts
+      // import (dropped below). Only the build needs the network.
       fonts: {
         families: [
           { name: 'Figtree', provider: 'google', weights: [400, 500, 600, 700, 800] },
-          { name: 'Inter', provider: 'google', weights: [400, 500, 600, 700] }
+          { name: 'Inter', provider: 'google', weights: [400, 500, 600, 700] },
+          { name: 'Jersey 25', provider: 'google', weights: [400] }
         ]
       },
       vite: {

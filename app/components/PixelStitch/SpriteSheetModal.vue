@@ -34,6 +34,26 @@ watch(open, (isOpen) => {
   openFailed.value = false
 })
 
+// Figma's field labels: Inter 13, medium, in ink, 8 px above the field.
+const fieldUi = { label: 'text-[13px] font-medium text-tb-ink', container: 'mt-2' }
+
+// Figma 404:7677 draws the counts as the zoom stepper's group: −, the value
+// and + as parts with the light stitch, ink rules between them, ink icons. The
+// input itself is the sewn outline; an input can't take a pseudo-element, so
+// the value's stitch is drawn by the root, 33 px in from each side (2 px edge,
+// 2 px padding, the 24 px button and the 5 px gap with its rule).
+const stepperUi = {
+  root: 'tb:stitch tb:[--tb-stitch-color:var(--tb-stitch-light)] tb:before:inset-y-[4px] tb:before:inset-x-[33px] tb:before:z-[1]',
+  base: 'tb:px-[33px] tb:tabular-nums',
+  decrement: 'tb:ps-[4px] tb:after:absolute tb:after:top-1/2 tb:after:left-[30px] tb:after:h-[15px] tb:after:w-px tb:after:-translate-y-1/2 tb:after:bg-tb-ink',
+  increment: 'tb:pe-[4px] tb:before:absolute tb:before:top-1/2 tb:before:-left-[3px] tb:before:h-[15px] tb:before:w-px tb:before:-translate-y-1/2 tb:before:bg-tb-ink'
+}
+const stepperButton = {
+  color: 'neutral' as const,
+  variant: 'ghost' as const,
+  class: 'tb:h-[26px] tb:w-6 tb:justify-center tb:rounded-[2px] tb:px-0 tb:before:block tb:before:inset-0 tb:[--tb-stitch-color:var(--tb-stitch-light)]'
+}
+
 const exportRows = computed(() => Math.ceil(props.frameCount / Math.max(1, columns.value)))
 
 // The file comes through the host's Open window, like every other import, so a
@@ -61,13 +81,14 @@ function confirm() {
   <UModal
     v-model:open="open"
     :title="mode === 'export' ? t('pixelStitch.sheet.exportTitle') : t('pixelStitch.sheet.importTitle')"
-    close
+    :close="{ color: 'neutral', variant: 'outline' }"
   >
     <template #body>
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-5">
         <UFormField
           v-if="mode === 'import'"
           :label="t('pixelStitch.sheet.imageFile')"
+          :ui="fieldUi"
           :error="openFailed ? t('pixelStitch.toast.failedToOpenFile') : false"
         >
           <div class="flex min-w-0 items-center gap-3">
@@ -76,32 +97,33 @@ function confirm() {
               icon="lucide:image-plus"
               color="neutral"
               variant="outline"
+              size="sm"
               class="shrink-0"
               @click="chooseFile"
             />
-            <span class="truncate text-sm" :class="file ? 'text-default' : 'text-muted'">
+            <span class="truncate text-[13px]" :class="file ? 'text-tb-ink' : 'text-tb-muted'">
               {{ file?.name ?? t('pixelStitch.sheet.noFile') }}
             </span>
           </div>
         </UFormField>
 
-        <UFormField :label="t('pixelStitch.sheet.columns')">
-          <UInputNumber v-model="columns" :min="1" class="w-full" />
+        <UFormField :label="t('pixelStitch.sheet.columns')" :ui="fieldUi">
+          <UInputNumber v-model="columns" :min="1" :increment="stepperButton" :decrement="stepperButton" :ui="stepperUi" class="w-40" />
         </UFormField>
 
-        <UFormField v-if="mode === 'import'" :label="t('pixelStitch.sheet.rows')">
-          <UInputNumber v-model="rows" :min="1" class="w-full" />
+        <UFormField v-if="mode === 'import'" :label="t('pixelStitch.sheet.rows')" :ui="fieldUi">
+          <UInputNumber v-model="rows" :min="1" :increment="stepperButton" :decrement="stepperButton" :ui="stepperUi" class="w-40" />
         </UFormField>
 
-        <p v-if="mode === 'export'" class="text-sm text-muted">
+        <p v-if="mode === 'export'" class="text-[13px] text-tb-muted">
           {{ t('pixelStitch.sheet.summary', { count: frameCount, columns, rows: exportRows }) }}
         </p>
       </div>
     </template>
 
     <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="t('pixelStitch.sheet.cancel')" color="neutral" variant="ghost" @click="open = false" />
+      <div class="flex w-full justify-end gap-3">
+        <UButton :label="t('pixelStitch.sheet.cancel')" color="neutral" variant="outline" @click="open = false" />
         <UButton
           :label="mode === 'export' ? t('pixelStitch.sheet.export') : t('pixelStitch.sheet.import')"
           color="primary"

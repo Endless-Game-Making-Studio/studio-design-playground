@@ -1,3 +1,5 @@
+import { threadbareUi } from './theme/threadbare'
+
 export default defineAppConfig({
   ui: {
     colors: {
@@ -9,6 +11,9 @@ export default defineAppConfig({
       blue: 'blue',
       rose: 'rose'
     },
+    // The Threadbare Tools look (Pixel Stitch). Registered for every
+    // component but only drawn inside a tool's `.threadbare` root.
+    ...threadbareUi,
     dashboardPanel: {
       slots: {
         // Ambient brand glow on the page canvas — see main.css `.page-glow`.

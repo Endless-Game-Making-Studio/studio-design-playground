@@ -63,17 +63,25 @@ function onToolClick(id: PixelTool) {
 }
 
 // The pixel icons are a 16×16 grid shown at 32px (PixelIcon), so every drawn
-// pixel is exactly 2 screen pixels.
-const RAIL_BUTTON = 'size-12 justify-center rounded-md p-0'
+// pixel is exactly 2 screen pixels. `tb:` so the size beats the theme's.
+const RAIL_BUTTON = 'tb:size-12 tb:justify-center tb:p-0'
+
+// The size readout is the middle part of the stepper but not a button: the
+// stitch and the ink rule a UFieldGroup gives its buttons, drawn by hand.
+const SIZE_VALUE = 'stitch relative ml-[5px] grid h-[26px] w-[45px] place-items-center rounded-[2px] text-[13px] leading-none font-medium tabular-nums text-tb-ink [--tb-stitch-color:var(--tb-stitch-light)] before:inset-0 after:absolute after:top-1/2 after:-left-[3px] after:h-[15px] after:w-px after:-translate-y-1/2 after:bg-tb-ink'
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-3">
+  <!-- When the rail is taller than the window it scrolls up and down only. A
+       vertical scrollbar in this shrink-to-fit column otherwise brings a
+       horizontal one with it, which covered the grid button. -->
+  <section class="flex min-h-0 flex-col gap-2 overflow-x-hidden overflow-y-auto p-4 [scrollbar-width:thin]">
     <UPopover
       v-for="tool in TOOLS"
       :key="tool.id"
       :open="openSizeFor === tool.id"
-      :content="{ side: 'right', align: 'start' }"
+      :content="{ side: 'right', align: 'center', sideOffset: 13 }"
+      :ui="{ content: 'tb:rounded-none tb:border-0 tb:bg-transparent tb:shadow-none' }"
       @update:open="value => { if (!value) openSizeFor = null }"
     >
       <UTooltip :text="t(`pixelStitch.tools.${tool.id}Tooltip`)" :content="{ side: 'right' }">
@@ -81,7 +89,7 @@ const RAIL_BUTTON = 'size-12 justify-center rounded-md p-0'
           :aria-label="t(`pixelStitch.tools.${tool.id}`)"
           :color="editor.currentTool.value === tool.id ? 'primary' : 'neutral'"
           :variant="editor.currentTool.value === tool.id ? 'subtle' : 'outline'"
-          :class="[RAIL_BUTTON, editor.currentTool.value === tool.id ? 'ring-2 ring-primary' : '']"
+          :class="RAIL_BUTTON"
           @click="onToolClick(tool.id)"
         >
           <PixelStitchPixelIcon :name="tool.icon" />
@@ -91,33 +99,33 @@ const RAIL_BUTTON = 'size-12 justify-center rounded-md p-0'
         <!-- Just the number between the two buttons. What really shows the size
              is the cursor over the canvas, so a swatch here would be the same
              thing said twice. -->
-        <div class="flex w-32 items-center gap-1.5 p-2">
+        <UFieldGroup>
           <UButton
             icon="lucide:minus"
             color="neutral"
-            variant="outline"
+            variant="ghost"
+            size="sm"
             :disabled="sizeOf(tool.id) <= MIN_BRUSH"
             :aria-label="t('pixelStitch.toolbar.decreaseSize')"
-            class="size-7 shrink-0 justify-center rounded-md"
+            class="tb:w-6"
             @click="resizeBrush(tool.id, -1)"
           />
-          <span class="grow text-center text-[13px] font-semibold tabular-nums text-highlighted">
-            {{ sizeOf(tool.id) }}×{{ sizeOf(tool.id) }}
-          </span>
+          <span :class="SIZE_VALUE">{{ sizeOf(tool.id) }}x{{ sizeOf(tool.id) }}</span>
           <UButton
             icon="lucide:plus"
             color="neutral"
-            variant="outline"
+            variant="ghost"
+            size="sm"
             :disabled="sizeOf(tool.id) >= MAX_BRUSH"
             :aria-label="t('pixelStitch.toolbar.increaseSize')"
-            class="size-7 shrink-0 justify-center rounded-md"
+            class="tb:w-6"
             @click="resizeBrush(tool.id, 1)"
           />
-        </div>
+        </UFieldGroup>
       </template>
     </UPopover>
 
-    <USeparator class="my-0.5" />
+    <USeparator class="mx-auto w-5" />
 
     <UTooltip
       v-for="action in TRANSFORMS"
@@ -136,7 +144,7 @@ const RAIL_BUTTON = 'size-12 justify-center rounded-md p-0'
       </UButton>
     </UTooltip>
 
-    <USeparator class="my-0.5" />
+    <USeparator class="mx-auto w-5" />
 
     <UDropdownMenu :items="clearItems" :content="{ side: 'right', align: 'start' }">
       <UTooltip :text="t('pixelStitch.toolbar.clearOptions')" :content="{ side: 'right' }">
@@ -152,19 +160,19 @@ const RAIL_BUTTON = 'size-12 justify-center rounded-md p-0'
     </UDropdownMenu>
 
     <!-- The grid switch sits apart at the foot of the rail: it changes what
-         you see, not what you draw. Its on state is a grey fill rather than
-         the orange one — in this rail orange means "this is the tool in your
-         hand", and the grid is not a tool. -->
-    <div class="mt-auto flex flex-col gap-1.5 pt-1.5">
-      <USeparator class="my-0.5" />
+         you see, not what you draw. It never takes the tool tint, which in
+         this rail means "this is the tool in your hand"; its icon shows the
+         state. -->
+    <div class="mt-auto flex flex-col gap-2">
+      <USeparator class="mx-auto w-5" />
 
       <UTooltip :text="t('pixelStitch.toolbar.toggleGrid')" :content="{ side: 'right' }">
         <UButton
           color="neutral"
-          :variant="editor.gridVisible.value ? 'subtle' : 'outline'"
+          variant="outline"
           :aria-label="t('pixelStitch.toolbar.toggleGrid')"
           :aria-pressed="editor.gridVisible.value"
-          :class="[RAIL_BUTTON, editor.gridVisible.value ? 'bg-slate-100 ring-slate-200 text-highlighted' : '']"
+          :class="RAIL_BUTTON"
           @click="editor.gridVisible.value = !editor.gridVisible.value"
         >
           <!-- The icon shows the board as it is now, lines or no lines, and

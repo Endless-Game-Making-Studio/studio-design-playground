@@ -1,6 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Figtree:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Figtree:wght@400;500;600;700;800&family=Jersey+25&display=swap");
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "./threadbare.css";
 
 /* ==========================================================================
    Endless Studios — design tokens

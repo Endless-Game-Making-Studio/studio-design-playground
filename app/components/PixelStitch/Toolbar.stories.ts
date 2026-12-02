@@ -4,7 +4,7 @@ import { withEditor } from './storyEditor'
 
 // The rail is a single column of icon buttons and sizes itself; this just keeps
 // the story from stretching it across the canvas.
-const RAIL_WIDTH = 'w-[64px]'
+const RAIL_WIDTH = 'w-[80px]'
 
 const meta = {
   title: 'Components/PixelStitch/Toolbar',

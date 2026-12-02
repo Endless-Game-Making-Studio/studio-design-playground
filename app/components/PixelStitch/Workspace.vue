@@ -200,7 +200,7 @@ async function onImportSheet(file: Blob, columns: number, rows: number) {
     editor.frames.value = imported
     editor.currentFrameIndex.value = 0
     editor.currentLayerIndex.value = 0
-    editor.resetHistory(imported[0]!.layers[0]!.data)
+    editor.resetHistory()
     editor.showNotice(t('pixelStitch.toast.importedFrames', { count: imported.length }))
   } catch {
     editor.notify('failedToImportSpriteSheet', 'error')
@@ -290,39 +290,42 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
     <!-- History on the left, zoom in the middle, what reads or writes a file
          on the right. Equal side columns keep the zoom centred on the screen
          whatever the buttons beside it measure. -->
-    <div class="relative z-10 grid h-[52px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2.5 border-b border-default bg-slate-50 px-4">
+    <ThreadbarePanel edge="bottom" class="relative z-10 grid h-[63px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-4">
       <div class="flex">
-        <div class="flex h-[34px] items-center gap-0.5 rounded-md border border-default bg-default px-1">
+        <UFieldGroup>
           <UButton
             :label="t('pixelStitch.toolbar.undo')"
-            icon="lucide:undo"
+            icon="lucide:undo-2"
             color="neutral"
             variant="ghost"
+            size="sm"
             :disabled="!editor.canUndo.value"
-            class="h-[26px] gap-1.5 rounded px-1.5 text-[13px]"
+            class="tb:min-w-[86px] tb:justify-center"
             @click="editor.undo()"
           />
           <UButton
             :label="t('pixelStitch.toolbar.redo')"
-            icon="lucide:redo"
+            icon="lucide:redo-2"
             color="neutral"
             variant="ghost"
+            size="sm"
             :disabled="!editor.canRedo.value"
-            class="h-[26px] gap-1.5 rounded px-1.5 text-[13px]"
+            class="tb:min-w-[86px] tb:justify-center"
             @click="editor.redo()"
           />
-        </div>
+        </UFieldGroup>
       </div>
 
-      <div class="flex h-[34px] items-center gap-0.5 rounded-md border border-default bg-default px-1">
+      <UFieldGroup>
         <UTooltip :text="t('pixelStitch.canvas.zoomOut')">
           <UButton
             icon="lucide:minus"
             color="neutral"
             variant="ghost"
+            size="sm"
             :aria-label="t('pixelStitch.canvas.zoomOut')"
             :disabled="editor.zoom.value <= MIN_ZOOM"
-            class="size-[26px] justify-center rounded"
+            class="tb:w-6"
             @click="stepZoom(-1)"
           />
         </UTooltip>
@@ -332,8 +335,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           <UButton
             color="neutral"
             variant="ghost"
+            size="sm"
             trailing-icon="lucide:chevron-down"
-            class="h-[26px] gap-1 rounded px-1.5 text-[13px] tabular-nums"
+            class="tb:min-w-24 tb:justify-center tb:gap-1 tb:font-sans tb:text-[13px] tb:font-medium tabular-nums"
             :aria-label="t('pixelStitch.canvas.zoomPresets')"
           >
             {{ Math.round(editor.zoom.value * 100) }}%
@@ -344,19 +348,31 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
             icon="lucide:plus"
             color="neutral"
             variant="ghost"
+            size="sm"
             :aria-label="t('pixelStitch.canvas.zoomIn')"
             :disabled="editor.zoom.value >= MAX_ZOOM"
-            class="size-[26px] justify-center rounded"
+            class="tb:w-6"
             @click="stepZoom(1)"
           />
         </UTooltip>
-      </div>
+      </UFieldGroup>
 
       <div class="flex items-center justify-end gap-2.5">
         <!-- Both menus drop from the bar, anchored to the button that opened
              them. Save is the primary one: writing the file is the gesture
              someone came to this end of the bar for. -->
-        <UDropdownMenu :items="importItems" :content="{ align: 'end' }" :ui="{ content: 'w-[280px]' }">
+        <!-- Figma 404:7613: the control colour, 32 px rows of Inter 13 with
+             the hint on the right, 6 px below the button. -->
+        <UDropdownMenu
+          :items="importItems"
+          :content="{ align: 'end', sideOffset: 6 }"
+          :ui="{
+            content: 'w-[316px] tb:bg-tb-control',
+            group: 'tb:flex tb:flex-col tb:gap-0.5 tb:p-2',
+            item: 'tb:h-8 tb:items-center tb:gap-2 tb:px-2 tb:text-[13px]',
+            itemLeadingIcon: 'tb:size-4'
+          }"
+        >
           <UButton
             :label="t('pixelStitch.toolbar.import')"
             icon="lucide:download"
@@ -367,10 +383,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           />
 
           <template #item-trailing="{ item }">
-            <span class="truncate text-xs text-dimmed">{{ (item as FileItem).hint }}</span>
+            <span class="truncate text-xs text-tb-muted">{{ (item as FileItem).hint }}</span>
           </template>
         </UDropdownMenu>
-        <UDropdownMenu :items="saveItems" :content="{ align: 'end' }" :ui="{ content: 'w-[300px]' }">
+        <UDropdownMenu
+          :items="saveItems"
+          :content="{ align: 'end', sideOffset: 6 }"
+          :ui="{
+            content: 'w-[316px] tb:bg-tb-control',
+            group: 'tb:flex tb:flex-col tb:gap-0.5 tb:p-2',
+            item: 'tb:h-8 tb:items-center tb:gap-2 tb:px-2 tb:text-[13px]',
+            itemLeadingIcon: 'tb:size-4'
+          }"
+        >
           <UButton
             :label="t('pixelStitch.save')"
             icon="lucide:upload"
@@ -380,39 +405,42 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           />
 
           <template #item-trailing="{ item }">
-            <span class="max-w-[150px] truncate text-xs text-dimmed">{{ (item as FileItem).hint }}</span>
+            <span class="max-w-[160px] truncate text-xs text-tb-muted">{{ (item as FileItem).hint }}</span>
           </template>
         </UDropdownMenu>
       </div>
-    </div>
+    </ThreadbarePanel>
 
     <div class="flex min-h-0 grow">
-      <!-- Both side panels are treated alike: the grey ground, one border
-           facing the canvas, and their content sitting straight on the surface
+      <!-- Both side panels are treated alike: the white panel, its divider
+           facing the stage, and their content sitting straight on the surface
            rather than in nested cards. -->
-      <aside class="flex min-h-0 shrink-0 flex-col border-r border-default bg-slate-50">
+      <ThreadbarePanel as="aside" edge="right" class="flex min-h-0 shrink-0 flex-col">
         <PixelStitchToolbar />
-      </aside>
+      </ThreadbarePanel>
 
       <!-- The notice line sits under the artboard rather than over it, which
            is why the canvas column is a column. -->
-      <main class="flex min-w-0 grow flex-col bg-slate-50">
+      <ThreadbareStage as="main" class="min-w-0 grow">
         <PixelStitchCanvas />
         <PixelStitchNoticeBar />
-      </main>
+      </ThreadbareStage>
 
       <!-- The colour section keeps its height and the layers take the rest,
-           so only the stack scrolls. -->
-      <aside class="flex w-[328px] shrink-0 flex-col overflow-hidden border-l border-default bg-slate-50">
+           so only the stack scrolls. When the window is too short for both
+           (the animation drawer open on a laptop), the column scrolls as one:
+           the layers keep room for their header and two rows rather than
+           sliding under the drawer. -->
+      <ThreadbarePanel as="aside" edge="left" class="flex w-[328px] shrink-0 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:thin]">
         <div class="shrink-0"><PixelStitchColorPicker /></div>
-        <USeparator />
+        <USeparator size="sm" />
         <PixelStitchLayerPanel />
-      </aside>
+      </ThreadbarePanel>
     </div>
 
-    <footer class="shrink-0 border-t border-default bg-default">
+    <ThreadbarePanel as="footer" edge="top" class="shrink-0">
       <PixelStitchAnimationPanel />
-    </footer>
+    </ThreadbarePanel>
 
     <PixelStitchSpriteSheetModal
       v-model:open="sheetModalOpen"

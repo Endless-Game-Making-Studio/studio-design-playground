@@ -8,7 +8,7 @@ const { version } = JSON.parse(readFileSync(new URL('../../package.json', import
 
 test('the web start screen has no language control and no version', async ({ page }) => {
   await page.goto('/make/pixel-stitch')
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Create project' })).toBeVisible()
 
   await expect(page.getByRole('combobox', { name: 'Language' })).toHaveCount(0)

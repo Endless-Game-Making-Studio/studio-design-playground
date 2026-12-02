@@ -10,29 +10,44 @@ import type {
 } from '~/composables/pixelStitch/types'
 import { MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/pixelStitch/types'
 import {
-  DEFAULT_PALETTE,
   cloneGrid,
   createFrame,
   createLayer,
   emptyGrid,
-  hexToRgb
+  hexToRgb,
+  isHexColor
 } from '~/composables/pixelStitch/project'
+import { KEPT_COLOR_COUNT } from '~/composables/pixelStitch/color'
 import {
-  loadPalette,
+  loadKeptColors,
   loadProject,
   onProjectSaveFailed,
   onSaveEverything,
   saveFailedNotice,
-  savePalette,
+  saveKeptColors,
   saveProject
 } from '~/composables/pixelStitch/persistence'
 import type { ProjectData as SavedProject } from '~/composables/pixelStitch/types'
 
-interface HistoryEntry {
-  frameIndex: number
-  layerIndex: number
-  data: PixelGrid
+// Frames and layers are named by the objects themselves, never by position: a
+// delete or a reorder moves positions, so an index kept from before it would
+// send a later Undo to whichever layer slid into that place. The objects need
+// no id of their own, which keeps the project file exactly as it was.
+interface Cursor {
+  frame: Frame | undefined
+  layer: Layer | undefined
 }
+
+// Named so Undo and Redo can say what they took back or put again.
+type LayerAction = 'addLayer' | 'deleteLayer' | 'moveLayer'
+type FrameAction = 'addFrame' | 'deleteFrame' | 'duplicateFrame' | 'moveFrame'
+
+type HistoryChange =
+  | { kind: 'pixels', layer: Layer, before: PixelGrid, after: PixelGrid }
+  | { kind: 'layers', action: LayerAction, frame: Frame, before: Layer[], after: Layer[] }
+  | { kind: 'frames', action: FrameAction, before: Frame[], after: Frame[] }
+
+type HistoryEntry = HistoryChange & { cursorBefore: Cursor, cursorAfter: Cursor }
 
 /**
  * All of one project's editor state and the operations that mutate it. Each
@@ -84,8 +99,8 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }, color === 'error' ? NOTICE_ERROR_MS : NOTICE_MS)
   }
 
-  function notify(key: string, color: 'success' | 'error' | 'info' = 'success') {
-    showNotice(t(`pixelStitch.toast.${key}`), color)
+  function notify(key: string, color: 'success' | 'error' | 'info' = 'success', params: Record<string, string> = {}) {
+    showNotice(t(`pixelStitch.toast.${key}`, params), color)
   }
 
   onBeforeUnmount(() => {
@@ -120,11 +135,11 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   function setZoom(value: number) {
     zoom.value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
   }
-  // One palette for every project: the colours an artist saved are theirs, not
-  // a drawing's. Shared state rather than a per-editor ref, so a colour added
-  // in one tab is already there in the next.
-  const palette = useState<string[][]>('pixel-stitch-palette', () => DEFAULT_PALETTE.map(row => [...row]))
-  const paletteLoaded = useState('pixel-stitch-palette-loaded', () => false)
+  // Kept colours belong to the artist, not to a drawing: one set for every
+  // project, never written into a project file. Shared state rather than a
+  // per-editor ref, so a colour kept in one tab is already there in the next.
+  const keptColors = useState<(string | null)[]>('pixel-stitch-kept-colors', () => Array(KEPT_COLOR_COUNT).fill(null))
+  const keptColorsLoaded = useState('pixel-stitch-kept-colors-loaded', () => false)
 
   const isPlaying = ref(false)
 
@@ -171,50 +186,86 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
 
   // ─── History ──────────────────────────────────────────────────────────────
 
-  const history = ref<HistoryEntry[]>([])
+  // Shallow: entries hold the live frame and layer objects, and a deep ref
+  // would hand back copies wrapped in proxies of their own.
+  const history = shallowRef<HistoryEntry[]>([])
   const historyIndex = ref(-1)
-  const canUndo = computed(() => historyIndex.value > 0)
+  const canUndo = computed(() => historyIndex.value >= 0)
   const canRedo = computed(() => historyIndex.value < history.value.length - 1)
 
-  function pushHistory(data: PixelGrid) {
+  function cursor(): Cursor {
+    return { frame: currentFrame.value, layer: currentLayer.value }
+  }
+
+  function record(change: HistoryChange, cursorBefore: Cursor) {
     const trimmed = history.value.slice(0, historyIndex.value + 1)
-    trimmed.push({
-      frameIndex: currentFrameIndex.value,
-      layerIndex: currentLayerIndex.value,
-      data: cloneGrid(data)
-    })
-    // Keep one extra entry: the oldest is the state undo returns *to*, not a
-    // step of its own.
-    history.value = trimmed.length > MAX_HISTORY_STEPS + 1
-      ? trimmed.slice(trimmed.length - MAX_HISTORY_STEPS - 1)
-      : trimmed
+    trimmed.push({ ...change, cursorBefore, cursorAfter: cursor() })
+    history.value = trimmed.slice(-MAX_HISTORY_STEPS)
     historyIndex.value = history.value.length - 1
   }
 
-  function resetHistory(data: PixelGrid) {
-    history.value = [{ frameIndex: 0, layerIndex: 0, data: cloneGrid(data) }]
-    historyIndex.value = 0
+  function recordLayers(frame: Frame, action: LayerAction, change: () => void) {
+    settleLayerOrder()
+    const before = [...frame.layers]
+    const cursorBefore = cursor()
+    change()
+    record({ kind: 'layers', action, frame, before, after: [...frame.layers] }, cursorBefore)
   }
 
-  function applyHistoryEntry(entry: HistoryEntry) {
-    const layer = frames.value[entry.frameIndex]?.layers[entry.layerIndex]
-    if (!layer) return
-    layer.data = cloneGrid(entry.data)
+  function recordFrames(action: FrameAction, change: () => void) {
+    settleLayerOrder()
+    const before = [...frames.value]
+    const cursorBefore = cursor()
+    change()
+    record({ kind: 'frames', action, before, after: [...frames.value] }, cursorBefore)
+  }
+
+  function resetHistory() {
+    cancelLayerOrder()
+    strokeStart = new WeakMap()
+    history.value = []
+    historyIndex.value = -1
+  }
+
+  function restoreCursor(target: Cursor) {
+    const frameIndex = frames.value.findIndex(frame => toRaw(frame) === toRaw(target.frame))
+    if (frameIndex === -1) return
+    currentFrameIndex.value = frameIndex
+    const layerIndex = frames.value[frameIndex]!.layers.findIndex(layer => toRaw(layer) === toRaw(target.layer))
+    currentLayerIndex.value = Math.max(layerIndex, 0)
+  }
+
+  function applyHistoryEntry(entry: HistoryEntry, side: 'before' | 'after') {
+    if (entry.kind === 'pixels') entry.layer.data = cloneGrid(entry[side])
+    else if (entry.kind === 'layers') entry.frame.layers = [...entry[side]]
+    else frames.value = [...entry[side]]
+    restoreCursor(side === 'before' ? entry.cursorBefore : entry.cursorAfter)
+    // A drawing step shows itself on the board; a layer or frame coming and
+    // going is easy to miss, and a screen reader hears nothing at all.
+    if (entry.kind !== 'pixels') {
+      notify(side === 'before' ? 'undid' : 'redid', 'success', { action: t(`pixelStitch.history.${entry.action}`) })
+    }
   }
 
   function undo() {
+    settleLayerOrder()
     if (!canUndo.value) return
+    applyHistoryEntry(history.value[historyIndex.value]!, 'before')
     historyIndex.value -= 1
-    applyHistoryEntry(history.value[historyIndex.value]!)
   }
 
   function redo() {
+    settleLayerOrder()
     if (!canRedo.value) return
     historyIndex.value += 1
-    applyHistoryEntry(history.value[historyIndex.value]!)
+    applyHistoryEntry(history.value[historyIndex.value]!, 'after')
   }
 
   // ─── Drawing ──────────────────────────────────────────────────────────────
+
+  // The grid each layer held when its gesture started, so the step can go back
+  // to it: by the time the pointer comes up the layer already shows the end.
+  let strokeStart = new WeakMap<Layer, PixelGrid>()
 
   // The single write path for pixel data. `commit` marks the end of a gesture:
   // a drag paints continuously but only lands one undo step, when the pointer
@@ -222,13 +273,24 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   function setLayerData(data: PixelGrid, commit = false) {
     const layer = currentLayer.value
     if (!layer) return
+    if (!strokeStart.has(toRaw(layer))) strokeStart.set(toRaw(layer), cloneGrid(layer.data))
     layer.data = data
-    if (commit) pushHistory(data)
+    if (commit) commitCurrentLayer()
   }
 
   function commitCurrentLayer() {
+    settleLayerOrder()
     const layer = currentLayer.value
-    if (layer) pushHistory(layer.data)
+    if (!layer) return
+    const before = strokeStart.get(toRaw(layer))
+    strokeStart.delete(toRaw(layer))
+    if (!before || sameGrid(before, layer.data)) return
+    record({ kind: 'pixels', layer, before, after: cloneGrid(layer.data) }, cursor())
+  }
+
+  function sameGrid(a: PixelGrid, b: PixelGrid) {
+    return a.length === b.length
+      && a.every((row, y) => row.length === b[y]!.length && row.every((color, x) => color === b[y]![x]))
   }
 
   // ─── Layers ───────────────────────────────────────────────────────────────
@@ -246,8 +308,10 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }, frame.layers.length)
     const nextId = frame.layers.reduce((highest, layer) => Math.max(highest, layer.id), 0) + 1
 
-    frame.layers.push(createLayer(canvasSize.value, nextId, `Layer ${highestNumber + 1}`))
-    currentLayerIndex.value = frame.layers.length - 1
+    recordLayers(frame, 'addLayer', () => {
+      frame.layers.push(createLayer(canvasSize.value, nextId, `Layer ${highestNumber + 1}`))
+      currentLayerIndex.value = frame.layers.length - 1
+    })
     notify('layerAdded')
   }
 
@@ -258,8 +322,10 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
       notify('cannotDeleteLastLayer', 'error')
       return
     }
-    frame.layers.splice(index, 1)
-    currentLayerIndex.value = Math.min(currentLayerIndex.value, frame.layers.length - 1)
+    recordLayers(frame, 'deleteLayer', () => {
+      frame.layers.splice(index, 1)
+      currentLayerIndex.value = Math.min(currentLayerIndex.value, frame.layers.length - 1)
+    })
     notify('layerDeleted')
   }
 
@@ -292,12 +358,40 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   // Absolute rather than a one-step nudge: the arrow keys on the grip know the
   // position they want to land on.
   function reorderLayer(from: number, to: number) {
-    const layers = currentFrame.value?.layers
-    if (!layers || from === to || to < 0 || to >= layers.length) return
-    const [moved] = layers.splice(from, 1)
-    layers.splice(to, 0, moved!)
-    currentLayerIndex.value = to
+    const frame = currentFrame.value
+    if (!frame || from === to || to < 0 || to >= frame.layers.length) return
+    recordLayers(frame, 'moveLayer', () => {
+      const [moved] = frame.layers.splice(from, 1)
+      frame.layers.splice(to, 0, moved!)
+      currentLayerIndex.value = to
+    })
   }
+
+  // A drag reports every order it passes through, so the step lands when the
+  // row is let go, from the order the drag started on, rather than after a
+  // pause in the reports: a hand that rests mid-drag would split one drag into
+  // several steps. Anything else that records, and Undo and Redo, settles a waiting drag
+  // first so it is never lost or recorded out of turn.
+  let pendingOrder: {
+    frame: Frame
+    before: Layer[]
+    cursorBefore: Cursor
+  } | null = null
+
+  function cancelLayerOrder() {
+    pendingOrder = null
+  }
+
+  function settleLayerOrder() {
+    const pending = pendingOrder
+    if (!pending) return
+    cancelLayerOrder()
+    const after = [...pending.frame.layers]
+    if (after.every((layer, index) => toRaw(layer) === toRaw(pending.before[index]))) return
+    record({ kind: 'layers', action: 'moveLayer', frame: pending.frame, before: pending.before, after }, pending.cursorBefore)
+  }
+
+  onBeforeUnmount(cancelLayerOrder)
 
   // The drag reports the order it arrived at rather than a pair of indices, and
   // it reports it continuously while the pointer moves. Selection follows the
@@ -314,6 +408,9 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     const ids = new Set(frame.layers.map(layer => layer.id))
     const isPermutation = next.length === ids.size && next.every(layer => ids.has(layer.id))
     if (!isPermutation) return
+
+    if (pendingOrder && toRaw(pendingOrder.frame) !== toRaw(frame)) settleLayerOrder()
+    pendingOrder ??= { frame, before: [...frame.layers], cursorBefore: cursor() }
 
     const selected = frame.layers[currentLayerIndex.value]
     frame.layers = next
@@ -333,17 +430,22 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   function clearAllLayers() {
     const frame = currentFrame.value
     if (!frame) return
-    for (const layer of frame.layers) layer.data = emptyGrid(canvasSize.value)
-    commitCurrentLayer()
+    const current = currentLayer.value
+    for (const layer of frame.layers) {
+      if (layer !== current) layer.data = emptyGrid(canvasSize.value)
+    }
+    setLayerData(emptyGrid(canvasSize.value), true)
     notify('allLayersCleared')
   }
 
   // ─── Frames ───────────────────────────────────────────────────────────────
 
   function addFrame() {
-    frames.value.push(createFrame(canvasSize.value, Date.now()))
-    currentFrameIndex.value = frames.value.length - 1
-    currentLayerIndex.value = 0
+    recordFrames('addFrame', () => {
+      frames.value.push(createFrame(canvasSize.value, Date.now()))
+      currentFrameIndex.value = frames.value.length - 1
+      currentLayerIndex.value = 0
+    })
     notify('frameAdded')
   }
 
@@ -352,36 +454,41 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
       notify('cannotDeleteLastFrame', 'error')
       return
     }
-    frames.value.splice(index, 1)
-    currentFrameIndex.value = Math.min(currentFrameIndex.value, frames.value.length - 1)
-    currentLayerIndex.value = 0
+    recordFrames('deleteFrame', () => {
+      frames.value.splice(index, 1)
+      currentFrameIndex.value = Math.min(currentFrameIndex.value, frames.value.length - 1)
+      currentLayerIndex.value = 0
+    })
     notify('frameDeleted')
   }
 
   function duplicateFrame(index: number) {
     const source = frames.value[index]
     if (!source) return
-    frames.value.splice(index + 1, 0, {
-      id: Date.now(),
-      layers: source.layers.map((layer, offset) => ({
-        ...layer,
-        id: Date.now() + offset,
-        data: cloneGrid(layer.data)
-      }))
+    recordFrames('duplicateFrame', () => {
+      frames.value.splice(index + 1, 0, {
+        id: Date.now(),
+        layers: source.layers.map((layer, offset) => ({
+          ...layer,
+          id: Date.now() + offset,
+          data: cloneGrid(layer.data)
+        }))
+      })
+      currentFrameIndex.value = index + 1
     })
-    currentFrameIndex.value = index + 1
     notify('frameDuplicated')
   }
 
   function reorderFrames(from: number, to: number) {
-    if (from === to) return
-    const [moved] = frames.value.splice(from, 1)
-    if (!moved) return
-    frames.value.splice(to, 0, moved)
-    // Follow whichever frame the artist was editing rather than the index.
-    if (currentFrameIndex.value === from) currentFrameIndex.value = to
-    else if (from < currentFrameIndex.value && to >= currentFrameIndex.value) currentFrameIndex.value -= 1
-    else if (from > currentFrameIndex.value && to <= currentFrameIndex.value) currentFrameIndex.value += 1
+    if (from === to || !frames.value[from] || !frames.value[to]) return
+    recordFrames('moveFrame', () => {
+      const [moved] = frames.value.splice(from, 1)
+      frames.value.splice(to, 0, moved!)
+      // Follow whichever frame the artist was editing rather than the index.
+      if (currentFrameIndex.value === from) currentFrameIndex.value = to
+      else if (from < currentFrameIndex.value && to >= currentFrameIndex.value) currentFrameIndex.value -= 1
+      else if (from > currentFrameIndex.value && to <= currentFrameIndex.value) currentFrameIndex.value += 1
+    })
   }
 
   function selectFrame(index: number) {
@@ -462,27 +569,18 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     for (const frame of frames.value) {
       for (const layer of frame.layers) layer.data = emptyGrid(size)
     }
-    resetHistory(currentLayer.value?.data ?? emptyGrid(size))
+    resetHistory()
     showNotice(t('pixelStitch.toast.canvasSizeChanged', { size: `${size}×${size}` }))
   }
 
   // ─── Palette ──────────────────────────────────────────────────────────────
 
-  function setPaletteColor(rowIndex: number, slotIndex: number, color: string) {
-    const row = palette.value[rowIndex]
-    if (!row) return
-    row[slotIndex] = color
-    notify('colorAddedToPalette')
-  }
-
-  // The trailing slot on every row is empty, so a colour can be put somewhere
-  // rather than only over something. Appending refills it, which is what keeps
-  // an empty slot at the end however long the row gets.
-  function addPaletteColor(rowIndex: number, color: string) {
-    const row = palette.value[rowIndex]
-    if (!row) return
-    row.push(color)
-    notify('colorAddedToPalette')
+  // Keeping onto a filled square replaces what was there: there is no remove,
+  // so replacing is how an artist changes their mind.
+  function keepColor(slot: number, color: string) {
+    if (slot < 0 || slot >= KEPT_COLOR_COUNT || !isHexColor(color)) return
+    keptColors.value[slot] = color.toUpperCase()
+    notify('colorKept')
   }
 
   // ─── Selection / clipboard ────────────────────────────────────────────────
@@ -589,23 +687,20 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     fps.value = data.fps
     currentFrameIndex.value = Math.min(data.currentFrameIndex, data.frames.length - 1)
     currentLayerIndex.value = 0
-    resetHistory(data.frames[0]!.layers[0]!.data)
+    resetHistory()
   }
 
   // Restoring happens on mount rather than in the refs' initialisers because
   // storage doesn't exist during SSR — the server would render one
-  // document and the client would hydrate a different one. The history still
-  // needs seeding when persistence is off, or the first undo has nothing to
-  // return to.
+  // document and the client would hydrate a different one.
   onMounted(async () => {
     const saved = projectId ? loadProject(projectId) : null
     if (saved) applyProjectData(saved)
-    else resetHistory(currentLayer.value?.data ?? emptyGrid(canvasSize.value))
 
-    if (persist && !paletteLoaded.value) {
-      paletteLoaded.value = true
-      const savedPalette = loadPalette()
-      if (savedPalette?.length) palette.value = savedPalette
+    if (persist && !keptColorsLoaded.value) {
+      keptColorsLoaded.value = true
+      const saved = loadKeptColors()
+      if (saved) keptColors.value = saved
     }
 
     // Restoring writes into the refs the autosave watches, but it is not an
@@ -653,8 +748,8 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     autoSaveTimer = setTimeout(saveNow, 1000)
   }, { deep: true })
 
-  watch(palette, (value) => {
-    if (persist) savePalette(value.map(row => [...row]))
+  watch(keptColors, (value) => {
+    if (persist) saveKeptColors([...value])
   }, { deep: true })
 
   // Closing a tab unmounts its editor. A change still waiting on the debounce
@@ -693,7 +788,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     zoom,
     fitZoom,
     setZoom,
-    palette,
+    keptColors,
     isPlaying,
     animationPanelOpen,
     onionSkin,
@@ -717,6 +812,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     renameLayer,
     reorderLayer,
     setLayerOrder,
+    settleLayerOrder,
     clearLayer,
     clearAllLayers,
     // frames
@@ -730,8 +826,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     flipVertical,
     removeBackground,
     setCanvasSize,
-    setPaletteColor,
-    addPaletteColor,
+    keepColor,
     // selection
     cancelSelection,
     copySelection,
