@@ -76,7 +76,7 @@ test('every icon renders, in the tool and inside menus and modals', async ({ pag
   await expectIconsRendered(page)
 })
 
-test('headings render in Figtree, control labels in Jersey 25 and body text in Inter', async ({ page }) => {
+test('headings and control labels render in Jersey 25 and body text in Inter', async ({ page }) => {
   await openTool(page)
   await page.evaluate(() => document.fonts.ready)
 
@@ -93,11 +93,11 @@ test('headings render in Figtree, control labels in Jersey 25 and body text in I
     }
   })
 
-  expect(fonts.heading).toBe('Figtree')
   expect(fonts.body).toBe('Inter')
-  expect(fonts.loaded).toContain('Figtree')
   expect(fonts.loaded).toContain('Inter')
-  // The Threadbare labels (issue #52), from the bundle like the others.
+  // The Threadbare titles (issue #55) and labels (issue #52), from the bundle
+  // like the others. The start screen no longer shows any Figtree.
+  expect(fonts.heading).toBe('Jersey 25')
   expect(fonts.label).toBe('Jersey 25')
   expect(fonts.loaded).toContain('Jersey 25')
 })

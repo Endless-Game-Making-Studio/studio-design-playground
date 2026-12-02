@@ -2,6 +2,7 @@ import button from './button'
 import fieldGroup from './field-group'
 import { input, inputNumber, select, selectMenu } from './input'
 import { dropdownMenu, popover, tooltip } from './menu'
+import { modal } from './modal'
 import slider from './slider'
 import switchUi from './switch'
 
@@ -19,5 +20,6 @@ export const threadbareUi = {
   popover,
   tooltip,
   slider,
-  switch: switchUi
+  switch: switchUi,
+  modal
 }

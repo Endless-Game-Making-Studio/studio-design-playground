@@ -34,6 +34,9 @@ watch(open, (isOpen) => {
   openFailed.value = false
 })
 
+// Figma's field labels: Inter 13, medium, in ink, 8 px above the field.
+const fieldUi = { label: 'text-[13px] font-medium text-tb-ink', container: 'mt-2' }
+
 const exportRows = computed(() => Math.ceil(props.frameCount / Math.max(1, columns.value)))
 
 // The file comes through the host's Open window, like every other import, so a
@@ -61,13 +64,14 @@ function confirm() {
   <UModal
     v-model:open="open"
     :title="mode === 'export' ? t('pixelStitch.sheet.exportTitle') : t('pixelStitch.sheet.importTitle')"
-    close
+    :close="{ color: 'neutral', variant: 'outline' }"
   >
     <template #body>
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-5">
         <UFormField
           v-if="mode === 'import'"
           :label="t('pixelStitch.sheet.imageFile')"
+          :ui="fieldUi"
           :error="openFailed ? t('pixelStitch.toast.failedToOpenFile') : false"
         >
           <div class="flex min-w-0 items-center gap-3">
@@ -76,32 +80,33 @@ function confirm() {
               icon="lucide:image-plus"
               color="neutral"
               variant="outline"
+              size="sm"
               class="shrink-0"
               @click="chooseFile"
             />
-            <span class="truncate text-sm" :class="file ? 'text-default' : 'text-muted'">
+            <span class="truncate text-[13px]" :class="file ? 'text-tb-ink' : 'text-tb-muted'">
               {{ file?.name ?? t('pixelStitch.sheet.noFile') }}
             </span>
           </div>
         </UFormField>
 
-        <UFormField :label="t('pixelStitch.sheet.columns')">
-          <UInputNumber v-model="columns" :min="1" class="w-full" />
+        <UFormField :label="t('pixelStitch.sheet.columns')" :ui="fieldUi">
+          <UInputNumber v-model="columns" :min="1" class="w-40" />
         </UFormField>
 
-        <UFormField v-if="mode === 'import'" :label="t('pixelStitch.sheet.rows')">
-          <UInputNumber v-model="rows" :min="1" class="w-full" />
+        <UFormField v-if="mode === 'import'" :label="t('pixelStitch.sheet.rows')" :ui="fieldUi">
+          <UInputNumber v-model="rows" :min="1" class="w-40" />
         </UFormField>
 
-        <p v-if="mode === 'export'" class="text-sm text-muted">
+        <p v-if="mode === 'export'" class="text-[13px] text-tb-muted">
           {{ t('pixelStitch.sheet.summary', { count: frameCount, columns, rows: exportRows }) }}
         </p>
       </div>
     </template>
 
     <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="t('pixelStitch.sheet.cancel')" color="neutral" variant="ghost" @click="open = false" />
+      <div class="flex w-full justify-end gap-3">
+        <UButton :label="t('pixelStitch.sheet.cancel')" color="neutral" variant="outline" @click="open = false" />
         <UButton
           :label="mode === 'export' ? t('pixelStitch.sheet.export') : t('pixelStitch.sheet.import')"
           color="primary"
