@@ -1,0 +1,135 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// The colour block (issue #56): one palette with its tones, the hex code as an
+// input, and ten squares where the artist keeps colours. Driven the way an
+// artist uses it and checked against what the block and the board show.
+
+const TOOL = process.env.PIXEL_STITCH_URL ?? '/make/pixel-stitch'
+const SIZE = 32
+
+const panel = (page: Page) => page.locator('[role="tabpanel"]:visible')
+const canvas = (page: Page) => panel(page).locator('main canvas')
+const hexInput = (page: Page) => panel(page).getByRole('textbox', { name: 'Colour code' })
+const current = (page: Page) => panel(page).getByRole('img', { name: 'Current colour' })
+const palette = (page: Page) => panel(page).getByRole('group', { name: 'Loom Colourways' })
+const squares = (page: Page) => panel(page).getByRole('group', { name: 'Kept colours' }).getByRole('button')
+
+async function openEditor(page: Page) {
+  await page.goto(TOOL)
+  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('radiogroup').getByText(`${SIZE}×${SIZE}`, { exact: true }).click()
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await expect(canvas(page)).toBeVisible()
+}
+
+async function typeHex(page: Page, hex: string) {
+  await hexInput(page).fill(hex)
+  await hexInput(page).press('Enter')
+}
+
+/** The colour of one board pixel after painting it with the current colour. */
+async function paintAndRead(page: Page, x: number, y: number) {
+  const box = (await canvas(page).boundingBox())!
+  const cell = box.width / SIZE
+  await canvas(page).click({ position: { x: (x + 0.5) * cell, y: (y + 0.5) * cell } })
+  return canvas(page).evaluate((element: HTMLCanvasElement, [px, py, size]) => {
+    const step = element.width / size!
+    const [r, g, b] = element.getContext('2d')!
+      .getImageData(Math.floor((px! + 0.5) * step), Math.floor((py! + 0.5) * step), 1, 1).data
+    return `rgb(${r}, ${g}, ${b})`
+  }, [x, y, SIZE])
+}
+
+/** The names of the ten squares: the colour kept there, or "Empty square". */
+function squareNames(page: Page) {
+  return squares(page).evaluateAll(elements => elements.map(element => element.getAttribute('aria-label')))
+}
+
+const EMPTY = Array.from({ length: 10 }, () => 'Empty square')
+
+test('typing a hex code changes the colour the pencil draws with', async ({ page }) => {
+  await openEditor(page)
+  await expect(hexInput(page)).toHaveValue('#FF00FF')
+
+  // Half a code changes nothing yet.
+  await hexInput(page).fill('#46')
+  await expect(current(page)).toHaveCSS('background-color', 'rgb(255, 0, 255)')
+
+  await typeHex(page, '4697ac')
+  await expect(current(page)).toHaveCSS('background-color', 'rgb(70, 151, 172)')
+  await expect(hexInput(page)).toHaveValue('#4697AC')
+  expect(await paintAndRead(page, 3, 3)).toBe('rgb(70, 151, 172)')
+})
+
+test('the palette shows ten colours with four tones each, and a tone draws when clicked', async ({ page }) => {
+  await openEditor(page)
+  await expect(palette(page).getByRole('button')).toHaveCount(40)
+
+  // Light to dark: highlight 60% of the way to white, the colour, 70% and 45%
+  // of it.
+  const column = ['#B5D5DE', '#4697AC', '#316A78', '#20444D']
+  for (const tone of column) await expect(palette(page).getByRole('button', { name: tone, exact: true })).toBeVisible()
+
+  await palette(page).getByRole('button', { name: '#B5D5DE', exact: true }).click()
+  await expect(hexInput(page)).toHaveValue('#B5D5DE')
+  await expect(palette(page).getByRole('button', { name: '#B5D5DE', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  expect(await paintAndRead(page, 5, 5)).toBe('rgb(181, 213, 222)')
+})
+
+test('clicking an empty square keeps the current colour, and clicking it later picks it again', async ({ page }) => {
+  await openEditor(page)
+  expect(await squareNames(page)).toEqual(EMPTY)
+
+  await typeHex(page, '#4697AC')
+  await squares(page).nth(0).click()
+  await expect(squares(page).nth(0)).toHaveAccessibleName('#4697AC')
+
+  await typeHex(page, '#E76161')
+  await expect(squares(page).nth(0)).toHaveAccessibleName('#4697AC')
+  await squares(page).nth(0).click()
+  await expect(hexInput(page)).toHaveValue('#4697AC')
+})
+
+test('dragging the current colour keeps it in a square, and a drop on a filled square replaces it', async ({ page }) => {
+  await openEditor(page)
+
+  await typeHex(page, '#43B566')
+  await current(page).dragTo(squares(page).nth(2))
+  await expect(squares(page).nth(2)).toHaveAccessibleName('#43B566')
+
+  await typeHex(page, '#924159')
+  await current(page).dragTo(squares(page).nth(2))
+  await expect(squares(page).nth(2)).toHaveAccessibleName('#924159')
+  expect((await squareNames(page)).filter(name => name !== 'Empty square')).toEqual(['#924159'])
+})
+
+test('kept colours are still there after a reload, and stay out of the project', async ({ page }) => {
+  await openEditor(page)
+  await typeHex(page, '#A5895D')
+  await squares(page).nth(4).click()
+  await expect(squares(page).nth(4)).toHaveAccessibleName('#A5895D')
+
+  await page.reload()
+  await expect(canvas(page)).toBeVisible({ timeout: 30_000 })
+  await expect(squares(page).nth(4)).toHaveAccessibleName('#A5895D')
+
+  const project = await page.evaluate(() => {
+    const [entry] = JSON.parse(localStorage.getItem('pixel-stitch-projects') ?? '[]') as { id: string }[]
+    return entry ? localStorage.getItem(`pixel-stitch-project:${entry.id}`) : null
+  })
+  expect(project).not.toBeNull()
+  expect(project).not.toContain('#A5895D')
+})
+
+test('a palette saved by the old version is ignored and removed', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    localStorage.setItem('pixel-stitch-palette', JSON.stringify([['#123456', '#654321'], ['#ABCDEF']]))
+  })
+  await openEditor(page)
+
+  expect(await squareNames(page)).toEqual(EMPTY)
+  await expect(panel(page).getByRole('button', { name: '#123456' })).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pixel-stitch-palette'))).toBeNull()
+})

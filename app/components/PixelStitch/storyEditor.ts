@@ -1,7 +1,7 @@
 import { h } from 'vue'
 import { usePixelStitch } from '../../composables/usePixelStitch'
 import { providePixelStitch } from '../../composables/usePixelStitchContext'
-import { DEFAULT_PALETTE } from '../../composables/pixelStitch/project'
+import { LOOM_COLOURWAYS, tones } from '../../composables/pixelStitch/color'
 import type { PixelStitchEditor } from '../../composables/usePixelStitchContext'
 
 /**
@@ -36,12 +36,12 @@ export function paintSample(editor: PixelStitchEditor, frameIndex = 0, offset = 
   const size = editor.canvasSize.value
   const layer = editor.frames.value[frameIndex]?.layers[0]
   if (!layer) return
-  const ink = DEFAULT_PALETTE[0]![(offset % 8) + 1]!
+  const ink = LOOM_COLOURWAYS[(offset % 8) + 1]!
   for (let i = 0; i < size; i++) {
     const x = (i + offset) % size
     layer.data[i]![x] = ink
     if (i < size / 3) {
-      for (let j = 0; j < size / 3; j++) layer.data[i]![j] = DEFAULT_PALETTE[2]![offset % 8]!
+      for (let j = 0; j < size / 3; j++) layer.data[i]![j] = tones(LOOM_COLOURWAYS[offset % 8]!)[3]
     }
   }
 }
