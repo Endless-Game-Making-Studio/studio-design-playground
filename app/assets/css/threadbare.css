@@ -139,13 +139,13 @@ html:has(.threadbare) {
 }
 
 /* The knit ground behind the board: rows of V stitches, 25 x 12.5 px, in the
-   knit colour over the stage colour. A mask again, so the colour stays a token.
+   knit colour over white. A mask again, so the colour stays a token.
    The rows sit behind the stage's content (`isolation` keeps the negative
    z-index inside the stage). */
 @utility knit {
   position: relative;
   isolation: isolate;
-  background-color: var(--tb-stage);
+  background-color: var(--tb-panel);
 
   &::before {
     content: '';
