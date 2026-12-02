@@ -72,7 +72,10 @@ const SIZE_VALUE = 'stitch relative ml-[5px] grid h-[26px] w-[45px] place-items-
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-col gap-2 overflow-y-auto p-4">
+  <!-- When the rail is taller than the window it scrolls up and down only. A
+       vertical scrollbar in this shrink-to-fit column otherwise brings a
+       horizontal one with it, which covered the grid button. -->
+  <section class="flex min-h-0 flex-col gap-2 overflow-x-hidden overflow-y-auto p-4 [scrollbar-width:thin]">
     <UPopover
       v-for="tool in TOOLS"
       :key="tool.id"
