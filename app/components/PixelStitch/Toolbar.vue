@@ -68,7 +68,7 @@ const RAIL_BUTTON = 'tb:size-12 tb:justify-center tb:p-0'
 
 // The size readout is the middle part of the stepper but not a button: the
 // stitch and the ink rule a UFieldGroup gives its buttons, drawn by hand.
-const SIZE_VALUE = 'stitch relative ml-[5px] grid h-[26px] w-[45px] place-items-center rounded-[2px] font-jersey text-[18px] leading-none tabular-nums text-tb-ink [--tb-stitch-color:var(--tb-stitch-light)] before:inset-0 after:absolute after:top-1/2 after:-left-[3px] after:h-[15px] after:w-px after:-translate-y-1/2 after:bg-tb-ink'
+const SIZE_VALUE = 'stitch relative ml-[5px] grid h-[26px] w-[45px] place-items-center rounded-[2px] text-[13px] leading-none font-medium tabular-nums text-tb-ink [--tb-stitch-color:var(--tb-stitch-light)] before:inset-0 after:absolute after:top-1/2 after:-left-[3px] after:h-[15px] after:w-px after:-translate-y-1/2 after:bg-tb-ink'
 </script>
 
 <template>

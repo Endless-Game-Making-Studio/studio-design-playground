@@ -78,10 +78,15 @@ test('every icon renders, in the tool and inside menus and modals', async ({ pag
 
 test('headings and control labels render in Jersey 25 and body text in Inter', async ({ page }) => {
   await openTool(page)
-  await page.evaluate(() => document.fonts.ready)
 
-  const fonts = await page.evaluate(() => {
-    const loaded = [...document.fonts]
+  const fonts = await page.evaluate(async () => {
+    // Asked for by name rather than through `fonts.ready`, which only waits
+    // for loads already started: WebKit could resolve it before it had asked
+    // for Jersey 25. The faces come back from the load itself because WebKit
+    // can rebuild the page's font set when a stylesheet lands, leaving fresh,
+    // unloaded copies in `document.fonts` beside the ones it just fetched.
+    const faces = (await Promise.all([document.fonts.load('16px "Jersey 25"'), document.fonts.load('16px Inter')])).flat()
+    const loaded = faces
       .filter(face => face.status === 'loaded')
       .map(face => face.family.replace(/["']/g, ''))
     const first = (element: Element | null) => element ? getComputedStyle(element).fontFamily.split(',')[0]!.replace(/["']/g, '').trim() : null

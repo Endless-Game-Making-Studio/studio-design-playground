@@ -337,7 +337,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
             variant="ghost"
             size="sm"
             trailing-icon="lucide:chevron-down"
-            class="tb:min-w-24 tb:justify-center tb:gap-1 tabular-nums"
+            class="tb:min-w-24 tb:justify-center tb:gap-1 tb:font-sans tb:text-[13px] tb:font-medium tabular-nums"
             :aria-label="t('pixelStitch.canvas.zoomPresets')"
           >
             {{ Math.round(editor.zoom.value * 100) }}%

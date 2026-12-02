@@ -8,6 +8,12 @@ const { t } = useI18n()
 
 const layers = computed(() => editor.currentFrame.value?.layers ?? [])
 
+// Another frame, or a project just opened, is a different list rather than
+// rows deleted from this one. A fresh list skips the collapse a deleted row
+// plays, which would otherwise leave the old rows folding away beside the new.
+const listKey = ref(0)
+watch(() => toRaw(editor.currentFrame.value), () => listKey.value++)
+
 // ─── Drag to reorder ────────────────────────────────────────────────────────
 
 // `ReorderGroup` from motion-v, which Nuxt UI already runs on. It reports the
@@ -64,6 +70,7 @@ async function onKeyboardReorder(from: number, to: number) {
          floating over the colour picker. The opacity track is unaffected,
          being teleported out of this subtree. -->
     <ReorderGroup
+      :key="listKey"
       v-model:values="order"
       as="ul"
       axis="y"

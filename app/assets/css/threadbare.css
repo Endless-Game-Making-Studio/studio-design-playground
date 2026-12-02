@@ -71,6 +71,11 @@
   /* Nuxt UI's own semantic colours, pinned to the light Threadbare values so
      platform dark mode (`.dark` on <html>) never reaches inside the tool. */
   --ui-primary: var(--tb-tool);
+  --ui-secondary: var(--color-cornflower-500);
+  --ui-info: var(--color-sky-500);
+  --ui-warning: var(--color-amber-500);
+  --ui-success: var(--color-lime-500);
+  --ui-error: var(--color-red-500);
   --ui-text: var(--tb-ink);
   --ui-text-toned: var(--tb-muted);
   --ui-text-muted: var(--tb-muted);

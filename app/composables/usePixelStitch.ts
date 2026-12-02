@@ -359,20 +359,18 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     })
   }
 
-  // A drag reports every order it passes through, so the step lands a beat
-  // after the last report, from the order the drag started on. Anything else
-  // that records, and Undo and Redo, settles a waiting drag first so it is
-  // never lost or recorded out of turn.
-  const LAYER_ORDER_SETTLE_MS = 300
+  // A drag reports every order it passes through, so the step lands when the
+  // row is let go, from the order the drag started on, rather than after a
+  // pause in the reports: a hand that rests mid-drag would split one drag into
+  // several steps. Anything else that records, and Undo and Redo, settles a waiting drag
+  // first so it is never lost or recorded out of turn.
   let pendingOrder: {
     frame: Frame
     before: Layer[]
     cursorBefore: Cursor
-    timer: ReturnType<typeof setTimeout> | null
   } | null = null
 
   function cancelLayerOrder() {
-    if (pendingOrder?.timer) clearTimeout(pendingOrder.timer)
     pendingOrder = null
   }
 
@@ -404,9 +402,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     if (!isPermutation) return
 
     if (pendingOrder && toRaw(pendingOrder.frame) !== toRaw(frame)) settleLayerOrder()
-    pendingOrder ??= { frame, before: [...frame.layers], cursorBefore: cursor(), timer: null }
-    if (pendingOrder.timer) clearTimeout(pendingOrder.timer)
-    pendingOrder.timer = setTimeout(settleLayerOrder, LAYER_ORDER_SETTLE_MS)
+    pendingOrder ??= { frame, before: [...frame.layers], cursorBefore: cursor() }
 
     const selected = frame.layers[currentLayerIndex.value]
     frame.layers = next
@@ -809,6 +805,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     renameLayer,
     reorderLayer,
     setLayerOrder,
+    settleLayerOrder,
     clearLayer,
     clearAllLayers,
     // frames

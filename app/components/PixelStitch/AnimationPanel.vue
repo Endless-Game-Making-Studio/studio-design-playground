@@ -142,7 +142,7 @@ function toggle() {
               :aria-label="t('pixelStitch.preview.fpsTooltip')"
             />
           </UTooltip>
-          <span class="font-jersey text-[16px] leading-none tabular-nums text-tb-muted">{{ editor.fps.value }}</span>
+          <span class="text-[13px] leading-none font-medium tabular-nums text-tb-muted">{{ editor.fps.value }}</span>
         </div>
       </div>
     </div>
