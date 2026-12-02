@@ -98,12 +98,16 @@ function move(event: KeyboardEvent, row: number, column: number) {
           row === rows.length - 1 && 'rounded-b-[3px] border-b-[1.5px] shadow-[0_3px_0_var(--tb-shadow)]'
         ]"
       >
+        <!-- The cells touch, so their rings are drawn inside rather than 2 px
+             out like every other control: white at the edge, then the ring,
+             ink when selected and the tool colour when focused, as on the
+             squares. -->
         <button
           type="button"
-          class="block w-full cursor-pointer outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--tb-focus),inset_0_0_0_4px_var(--tb-panel)]"
+          class="block w-full cursor-pointer outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--tb-panel),inset_0_0_0_4px_var(--tb-focus)]"
           :class="[
             row === 1 ? 'h-5' : 'h-3.5',
-            isSelected(ramp[row]!) && 'shadow-[inset_0_0_0_2px_var(--tb-ink),inset_0_0_0_4px_var(--tb-panel)]'
+            isSelected(ramp[row]!) && 'shadow-[inset_0_0_0_2px_var(--tb-panel),inset_0_0_0_4px_var(--tb-ink)]'
           ]"
           :style="{ backgroundColor: ramp[row] }"
           :tabindex="isActive(row, column) ? 0 : -1"

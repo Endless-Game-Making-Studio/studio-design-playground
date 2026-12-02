@@ -105,7 +105,7 @@ function nudge(event: KeyboardEvent, axis: 'h' | 's' | 'v', step: number) {
         ref="trackRef"
         role="slider"
         tabindex="0"
-        class="relative h-2 grow cursor-pointer rounded-full outline-tb-focus focus-visible:outline-2 focus-visible:outline-offset-4"
+        class="relative h-2 grow cursor-pointer rounded-full outline-tb-focus focus-visible:outline-2 focus-visible:outline-offset-2"
         style="background: linear-gradient(to right, #ff0000, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000)"
         :aria-label="$t('pixelStitch.color.hueTooltip')"
         :aria-valuemin="0"
