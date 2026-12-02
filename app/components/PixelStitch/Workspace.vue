@@ -290,7 +290,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
     <!-- History on the left, zoom in the middle, what reads or writes a file
          on the right. Equal side columns keep the zoom centred on the screen
          whatever the buttons beside it measure. -->
-    <div class="relative z-10 grid h-[52px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2.5 border-b border-default bg-slate-50 px-4">
+    <ThreadbarePanel edge="bottom" class="relative z-10 grid h-[63px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-4">
       <div class="flex">
         <div class="flex h-[34px] items-center gap-0.5 rounded-md border border-default bg-default px-1">
           <UButton
@@ -384,35 +384,35 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           </template>
         </UDropdownMenu>
       </div>
-    </div>
+    </ThreadbarePanel>
 
     <div class="flex min-h-0 grow">
-      <!-- Both side panels are treated alike: the grey ground, one border
-           facing the canvas, and their content sitting straight on the surface
+      <!-- Both side panels are treated alike: the white panel, its divider
+           facing the stage, and their content sitting straight on the surface
            rather than in nested cards. -->
-      <aside class="flex min-h-0 shrink-0 flex-col border-r border-default bg-slate-50">
+      <ThreadbarePanel as="aside" edge="right" class="flex min-h-0 shrink-0 flex-col">
         <PixelStitchToolbar />
-      </aside>
+      </ThreadbarePanel>
 
       <!-- The notice line sits under the artboard rather than over it, which
            is why the canvas column is a column. -->
-      <main class="flex min-w-0 grow flex-col bg-slate-50">
+      <ThreadbareStage as="main" class="min-w-0 grow">
         <PixelStitchCanvas />
         <PixelStitchNoticeBar />
-      </main>
+      </ThreadbareStage>
 
       <!-- The colour section keeps its height and the layers take the rest,
            so only the stack scrolls. -->
-      <aside class="flex w-[328px] shrink-0 flex-col overflow-hidden border-l border-default bg-slate-50">
+      <ThreadbarePanel as="aside" edge="left" class="flex w-[328px] shrink-0 flex-col overflow-hidden">
         <div class="shrink-0"><PixelStitchColorPicker /></div>
         <USeparator />
         <PixelStitchLayerPanel />
-      </aside>
+      </ThreadbarePanel>
     </div>
 
-    <footer class="shrink-0 border-t border-default bg-default">
+    <ThreadbarePanel as="footer" edge="top" class="shrink-0">
       <PixelStitchAnimationPanel />
-    </footer>
+    </ThreadbarePanel>
 
     <PixelStitchSpriteSheetModal
       v-model:open="sheetModalOpen"

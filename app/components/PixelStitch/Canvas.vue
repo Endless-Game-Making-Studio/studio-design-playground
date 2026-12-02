@@ -561,19 +561,21 @@ const selectionHint = computed(() => {
 </script>
 
 <template>
-  <!-- The artboard sits alone on the grey ground with nothing framing it; the
-       hint is the one thing allowed to float over it, and only while the select
-       tool has something to explain. -->
-  <div ref="containerRef" class="relative grid min-h-0 w-full flex-1 place-items-center overflow-auto bg-slate-50 p-7" :class="spaceHeld ? (panning ? 'cursor-grabbing' : 'cursor-grab') : ''" @wheel="onWheel" @pointerdown="onPanStart" @pointermove="onPanMove" @pointerup="onPanEnd" @pointercancel="onPanEnd">
+  <!-- The artboard sits alone on the stage's knit ground, framed only by its
+       patch stitch; the hint is the one thing allowed to float over it, and
+       only while the select tool has something to explain. -->
+  <div ref="containerRef" class="relative grid min-h-0 w-full flex-1 place-items-center overflow-auto p-7" :class="spaceHeld ? (panning ? 'cursor-grabbing' : 'cursor-grab') : ''" @wheel="onWheel" @pointerdown="onPanStart" @pointermove="onPanMove" @pointerup="onPanEnd" @pointercancel="onPanEnd">
     <!-- Two nested boxes: the outer one carries the scaled size so the scroll
          area knows how big the board actually is (a transform alone does not
          affect layout), the inner one carries the transform so the brush cursor
          scales with the artwork and can still be placed in plain artboard
          pixels. -->
-    <div :style="{ width: `${scaledSize}px`, height: `${scaledSize}px` }">
+    <!-- The patch stitch goes on the outer box: it has the board's size on
+         screen, where the inner one would scale the stitch with the zoom. -->
+    <div class="patch-stitch" :style="{ width: `${scaledSize}px`, height: `${scaledSize}px` }">
       <div
         ref="boardRef"
-        class="relative rounded ring-1 ring-default shadow-xs"
+        class="relative"
         :style="{ width: `${canvasPixels}px`, height: `${canvasPixels}px`, transform: `scale(${editor.zoom.value})`, transformOrigin: 'top left' }"
       >
         <!-- `touch-none` stops a drawing drag from scrolling the page on a
@@ -583,7 +585,7 @@ const selectionHint = computed(() => {
           ref="canvasRef"
           :width="canvasPixels"
           :height="canvasPixels"
-          class="block touch-none rounded"
+          class="block touch-none"
           :class="showsBrushCursor ? 'cursor-none' : 'cursor-crosshair'"
           :style="{ imageRendering: 'pixelated' }"
           @pointerdown="onPointerDown"
