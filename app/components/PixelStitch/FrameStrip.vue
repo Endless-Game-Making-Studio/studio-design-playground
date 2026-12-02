@@ -43,28 +43,31 @@ function onDrop(target: number) {
 }
 
 // With onion skin on, the two neighbours of the current frame carry the colour
-// of the ghost they draw on the canvas — a border on the tile, not a band
+// of the ghost they draw on the canvas: an outline on the tile, not a band
 // inside it, so the thumbnail itself stays readable.
-function tileBorder(index: number) {
-  if (editor.currentFrameIndex.value === index) return 'border-primary bg-slate-100'
+function tileState(index: number) {
+  const current = editor.currentFrameIndex.value
+  if (index === current) return 'selected'
   if (editor.onionSkin.value) {
-    if (index === editor.currentFrameIndex.value - 1) return 'border-cornflower-500'
-    if (index === editor.currentFrameIndex.value + 1) return 'border-teal-500'
+    if (index === current - 1) return 'previous'
+    if (index === current + 1) return 'next'
   }
-  return 'border-default'
+  return 'default'
 }
 </script>
 
 
 <template>
-  <!-- 10px between tiles. `items-stretch` so every tile, and the dashed one
-       that adds a frame, is exactly as tall as the row. -->
-  <section class="flex h-full items-stretch gap-2.5 overflow-x-auto">
-    <div
+  <!-- 10px between tiles. The 3px at the foot leaves room for the tiles' hard
+       shadow, which the horizontal scroller would otherwise clip. -->
+  <section class="flex h-full items-start gap-2.5 overflow-x-auto pb-[3px]">
+    <ThreadbareFrameTile
       v-for="(frame, index) in editor.frames.value"
       :key="frame.id"
-      class="flex w-[104px] shrink-0 cursor-grab flex-col gap-1 rounded-[10px] border p-1.5 transition-opacity active:cursor-grabbing"
-      :class="[tileBorder(index), dragIndex === index ? 'opacity-50' : '']"
+      :state="tileState(index)"
+      :label="String(index + 1)"
+      class="cursor-grab transition-opacity active:cursor-grabbing"
+      :class="dragIndex === index ? 'opacity-50' : ''"
       draggable="true"
       @click="editor.selectFrame(index)"
       @dragstart="dragIndex = index"
@@ -72,31 +75,22 @@ function tileBorder(index: number) {
       @dragover.prevent
       @drop.prevent="onDrop(index)"
     >
-      <div class="grid h-[76px] shrink-0 place-items-center rounded-md ring-1 ring-default">
-        <canvas
-          :ref="element => { if (element) previewRefs[index] = element as HTMLCanvasElement }"
-          :width="PREVIEW_SIZE"
-          :height="PREVIEW_SIZE"
-          class="aspect-square max-h-full rounded"
-          :style="{ imageRendering: 'pixelated' }"
-        />
-      </div>
-      <div class="flex h-6 shrink-0 items-center gap-0.5">
-        <!-- The counter left the panel header for this: the number is on the
-             tile, which is where you are looking. -->
-        <span
-          class="grow text-xs tabular-nums"
-          :class="editor.currentFrameIndex.value === index ? 'font-semibold text-highlighted' : 'text-dimmed'"
-        >
-          {{ index + 1 }}
-        </span>
+      <canvas
+        :ref="element => { if (element) previewRefs[index] = element as HTMLCanvasElement }"
+        :width="PREVIEW_SIZE"
+        :height="PREVIEW_SIZE"
+        class="aspect-square max-h-full"
+        :style="{ imageRendering: 'pixelated' }"
+      />
+      <template #actions>
         <UTooltip :text="t('pixelStitch.frames.duplicate')">
           <UButton
             icon="lucide:copy"
             color="neutral"
             variant="ghost"
+            size="xs"
             :aria-label="t('pixelStitch.frames.duplicate')"
-            class="size-6 shrink-0 justify-center rounded-[5px]"
+            class="tb:size-6 shrink-0"
             @click.stop="editor.duplicateFrame(index)"
           />
         </UTooltip>
@@ -108,20 +102,22 @@ function tileBorder(index: number) {
             @confirm="editor.deleteFrame(index)"
           />
         </UTooltip>
-      </div>
-    </div>
+      </template>
+    </ThreadbareFrameTile>
 
     <!-- The Add button left the header: a new frame appears at the end of the
          strip, so the control that makes one belongs there. -->
     <UTooltip :text="t('pixelStitch.frames.addTooltip')">
-      <button
+      <ThreadbareFrameTile
+        state="add"
+        as="button"
         type="button"
-        class="flex w-[104px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-default text-dimmed transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="cursor-pointer"
         :aria-label="t('pixelStitch.frames.addTooltip')"
         @click="editor.addFrame()"
       >
         <Icon name="lucide:plus" class="size-5" />
-      </button>
+      </ThreadbareFrameTile>
     </UTooltip>
   </section>
 </template>
