@@ -1,5 +1,8 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'tool' })
+
+const { t } = useI18n()
+useHead({ title: () => t('pixelStitch.title') })
 </script>
 
 <template>

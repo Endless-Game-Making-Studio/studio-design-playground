@@ -427,8 +427,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
       </ThreadbareStage>
 
       <!-- The colour section keeps its height and the layers take the rest,
-           so only the stack scrolls. -->
-      <ThreadbarePanel as="aside" edge="left" class="flex w-[328px] shrink-0 flex-col overflow-hidden">
+           so only the stack scrolls. When the window is too short for both
+           (the animation drawer open on a laptop), the column scrolls as one:
+           the layers keep room for their header and two rows rather than
+           sliding under the drawer. -->
+      <ThreadbarePanel as="aside" edge="left" class="flex w-[328px] shrink-0 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:thin]">
         <div class="shrink-0"><PixelStitchColorPicker /></div>
         <USeparator size="sm" />
         <PixelStitchLayerPanel />

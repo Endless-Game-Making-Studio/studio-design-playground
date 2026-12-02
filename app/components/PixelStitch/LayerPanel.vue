@@ -43,8 +43,9 @@ async function onKeyboardReorder(from: number, to: number) {
 <template>
   <!-- A column that fills what the colour panel leaves: the header stays put
        and the list takes the rest, so a long stack scrolls on its own instead
-       of pushing the panel past the window. -->
-  <section class="flex min-h-0 flex-1 flex-col gap-4 px-3.5 pt-6 pb-3.5">
+       of pushing the panel past the window. No `min-h-0` here: the list's
+       floor of two rows is what makes the column scroll instead. -->
+  <section class="flex flex-1 flex-col gap-4 px-3.5 pt-6 pb-3.5">
     <ThreadbarePanelHeader :title="t('pixelStitch.layers.title')" class="shrink-0">
       <template #action>
         <UTooltip :text="t('pixelStitch.layers.addTooltip')">
@@ -68,13 +69,14 @@ async function onKeyboardReorder(from: number, to: number) {
          which overrides any `dragConstraints` box passed in, so a hard pull
          upward would otherwise carry the row clear of the panel and leave it
          floating over the colour picker. The opacity track is unaffected,
-         being teleported out of this subtree. -->
+         being teleported out of this subtree. Its floor, 103 px, is two
+         44 px rows with their gap and padding. -->
     <ReorderGroup
       :key="listKey"
       v-model:values="order"
       as="ul"
       axis="y"
-      class="-mx-1 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-1 pt-0.5 pb-[5px]"
+      class="-mx-1 flex min-h-[103px] flex-1 list-none flex-col gap-2 overflow-y-auto px-1 pt-0.5 pb-[5px]"
     >
       <!-- A deleted row collapses out rather than popping: without this the
            hold finishes and the row is simply gone the same frame. -->

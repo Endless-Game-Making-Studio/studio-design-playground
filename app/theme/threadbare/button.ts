@@ -36,12 +36,11 @@ export default {
       variant: ['solid', 'outline', 'soft', 'subtle'],
       class: 'tb:bg-tb-control tb:text-tb-ink tb:[--tb-stitch-color:var(--tb-stitch-dark)] tb:hover:bg-tb-hover tb:active:bg-tb-hover tb:disabled:bg-tb-control tb:aria-disabled:bg-tb-control'
     },
-    // Primary is the tool colour; the hover lifts it with white, the press
-    // darkens it with ink.
+    // Primary is the tool colour; hover and press darken it a step each.
     {
       color: 'primary',
       variant: 'solid',
-      class: 'tb:bg-tb-tool tb:text-tb-on-tool tb:[--tb-stitch-color:var(--tb-on-tool-stitch)] tb:hover:bg-[color-mix(in_srgb,white_14%,var(--tb-tool))] tb:active:bg-[color-mix(in_srgb,var(--tb-ink)_16%,var(--tb-tool))] tb:disabled:bg-tb-tool tb:aria-disabled:bg-tb-tool'
+      class: 'tb:bg-tb-tool tb:text-tb-on-tool tb:[--tb-stitch-color:var(--tb-on-tool-stitch)] tb:hover:bg-tb-tool-hover tb:active:bg-tb-tool-pressed tb:disabled:bg-tb-tool tb:aria-disabled:bg-tb-tool'
     },
     // The selected state of a control (the current tool, a chosen option): the
     // tool colour as a tint, and the stitch in the tool colour.

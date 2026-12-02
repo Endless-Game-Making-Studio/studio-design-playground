@@ -29,6 +29,8 @@
   --color-tb-stitch-light: var(--tb-stitch-light);
   --color-tb-stitch-dark: var(--tb-stitch-dark);
   --color-tb-tool: var(--tb-tool);
+  --color-tb-tool-hover: var(--tb-tool-hover);
+  --color-tb-tool-pressed: var(--tb-tool-pressed);
   --color-tb-on-tool: var(--tb-on-tool);
   --color-tb-on-tool-stitch: var(--tb-on-tool-stitch);
   --color-tb-selected: var(--tb-selected);
@@ -55,6 +57,10 @@
   --tb-tool: #217d94;
   --tb-on-tool: #ffffff;
   --tb-on-tool-stitch: rgb(255 255 255 / 0.6);
+  /* Hover and press darken the tool colour with ink rather than lighten it, so
+     white text on it stays at 4.5:1 or more (5.3 and 5.9 for the teal). */
+  --tb-tool-hover: color-mix(in srgb, var(--tb-ink) 8%, var(--tb-tool));
+  --tb-tool-pressed: color-mix(in srgb, var(--tb-ink) 16%, var(--tb-tool));
   --tb-selected: color-mix(in srgb, var(--tb-tool) 20%, var(--tb-control));
   --tb-selected-stitch: var(--tb-tool);
   --tb-hover: color-mix(in srgb, var(--tb-tool) 10%, var(--tb-control));
@@ -95,6 +101,14 @@
   color-scheme: light;
   color: var(--tb-ink);
   font-family: var(--font-sans);
+}
+
+/* The page keeps a scrollbar gutter on every page (main.css). Beside a tool
+   it showed the platform background, dark in platform dark mode next to the
+   light tool; here it takes the tool's panel white (--tb-panel, which only
+   exists inside the root). */
+html:has(.threadbare) {
+  background-color: #ffffff;
 }
 
 /* The dashed stitch 4 px inside a control's edge: 1.5 px, dash 4, gap 3. A
