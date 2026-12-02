@@ -375,24 +375,17 @@
     },
     "color": {
       "title": "Colour",
-      "dragToSave": "Drag onto a palette slot to save this colour",
-      "hexTooltip": "Enter a hex colour code",
+      "dragToSave": "Drag onto a square to keep this colour",
+      "hexTooltip": "Type a hex colour code",
       "swatchTooltip": "{color} — click to select, drop a colour to replace",
-      "row": {
-        "base": "Colour",
-        "shade1": "Shade 1",
-        "shade2": "Shade 2",
-        "highlight": "Highlight"
-      },
       "hueTooltip": "Hue",
-      "formatTooltip": "Colour format",
-      "channel": {
-        "red": "Red",
-        "green": "Green",
-        "blue": "Blue"
-      },
       "pickerTooltip": "Pick a colour",
-      "addSwatch": "Add this colour to the palette"
+      "current": "Current colour",
+      "hex": "Colour code",
+      "palette": "Loom Colourways",
+      "kept": "Kept colours",
+      "emptySquare": "Empty square",
+      "emptyTooltip": "Click to keep the current colour here, or drop a colour on it"
     },
     "layers": {
       "title": "Layers",
@@ -461,7 +454,7 @@
       "nothingToRemove": "No background detected",
       "flippedHorizontal": "Flipped horizontally",
       "flippedVertical": "Flipped vertically",
-      "colorAddedToPalette": "Colour added to the palette",
+      "colorKept": "Colour kept",
       "imageImported": "Image imported",
       "failedToImport": "Couldn't import that image",
       "frameExported": "Frame exported",

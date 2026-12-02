@@ -10,20 +10,22 @@ import type {
 } from '~/composables/pixelStitch/types'
 import { MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/pixelStitch/types'
 import {
-  DEFAULT_PALETTE,
   cloneGrid,
   createFrame,
   createLayer,
   emptyGrid,
-  hexToRgb
+  hexToRgb,
+  isHexColor
 } from '~/composables/pixelStitch/project'
+import { KEPT_COLOR_COUNT } from '~/composables/pixelStitch/color'
 import {
-  loadPalette,
+  loadKeptColors,
   loadProject,
   onProjectSaveFailed,
   onSaveEverything,
+  removeOldPalette,
   saveFailedNotice,
-  savePalette,
+  saveKeptColors,
   saveProject
 } from '~/composables/pixelStitch/persistence'
 import type { ProjectData as SavedProject } from '~/composables/pixelStitch/types'
@@ -130,11 +132,11 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   function setZoom(value: number) {
     zoom.value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
   }
-  // One palette for every project: the colours an artist saved are theirs, not
-  // a drawing's. Shared state rather than a per-editor ref, so a colour added
-  // in one tab is already there in the next.
-  const palette = useState<string[][]>('pixel-stitch-palette', () => DEFAULT_PALETTE.map(row => [...row]))
-  const paletteLoaded = useState('pixel-stitch-palette-loaded', () => false)
+  // Kept colours belong to the artist, not to a drawing: one set for every
+  // project, never written into a project file. Shared state rather than a
+  // per-editor ref, so a colour kept in one tab is already there in the next.
+  const keptColors = useState<(string | null)[]>('pixel-stitch-kept-colors', () => Array(KEPT_COLOR_COUNT).fill(null))
+  const keptColorsLoaded = useState('pixel-stitch-kept-colors-loaded', () => false)
 
   const isPlaying = ref(false)
 
@@ -569,21 +571,12 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
 
   // ─── Palette ──────────────────────────────────────────────────────────────
 
-  function setPaletteColor(rowIndex: number, slotIndex: number, color: string) {
-    const row = palette.value[rowIndex]
-    if (!row) return
-    row[slotIndex] = color
-    notify('colorAddedToPalette')
-  }
-
-  // The trailing slot on every row is empty, so a colour can be put somewhere
-  // rather than only over something. Appending refills it, which is what keeps
-  // an empty slot at the end however long the row gets.
-  function addPaletteColor(rowIndex: number, color: string) {
-    const row = palette.value[rowIndex]
-    if (!row) return
-    row.push(color)
-    notify('colorAddedToPalette')
+  // Keeping onto a filled square replaces what was there: there is no remove,
+  // so replacing is how an artist changes their mind.
+  function keepColor(slot: number, color: string) {
+    if (slot < 0 || slot >= KEPT_COLOR_COUNT || !isHexColor(color)) return
+    keptColors.value[slot] = color.toUpperCase()
+    notify('colorKept')
   }
 
   // ─── Selection / clipboard ────────────────────────────────────────────────
@@ -700,10 +693,11 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     const saved = projectId ? loadProject(projectId) : null
     if (saved) applyProjectData(saved)
 
-    if (persist && !paletteLoaded.value) {
-      paletteLoaded.value = true
-      const savedPalette = loadPalette()
-      if (savedPalette?.length) palette.value = savedPalette
+    if (persist && !keptColorsLoaded.value) {
+      keptColorsLoaded.value = true
+      removeOldPalette()
+      const saved = loadKeptColors()
+      if (saved) keptColors.value = saved
     }
 
     // Restoring writes into the refs the autosave watches, but it is not an
@@ -751,8 +745,8 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     autoSaveTimer = setTimeout(saveNow, 1000)
   }, { deep: true })
 
-  watch(palette, (value) => {
-    if (persist) savePalette(value.map(row => [...row]))
+  watch(keptColors, (value) => {
+    if (persist) saveKeptColors([...value])
   }, { deep: true })
 
   // Closing a tab unmounts its editor. A change still waiting on the debounce
@@ -791,7 +785,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     zoom,
     fitZoom,
     setZoom,
-    palette,
+    keptColors,
     isPlaying,
     animationPanelOpen,
     onionSkin,
@@ -828,8 +822,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     flipVertical,
     removeBackground,
     setCanvasSize,
-    setPaletteColor,
-    addPaletteColor,
+    keepColor,
     // selection
     cancelSelection,
     copySelection,

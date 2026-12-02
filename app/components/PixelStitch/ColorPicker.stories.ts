@@ -28,11 +28,22 @@ export const EyedropperSelected: Story = {
   })]
 }
 
-// Picking a palette colour rings that swatch, so the artist can see where in
-// the ramp they are.
-export const PaletteColourSelected: Story = {
+// A palette tone in hand is ringed in its column, so the artist can see where
+// in the ramp they are.
+export const PaletteToneSelected: Story = {
   decorators: [withEditor({
     width: INSPECTOR_WIDTH,
-    seed: editor => (editor.currentColor.value = '#ffa200')
+    seed: editor => (editor.currentColor.value = '#316A78')
+  })]
+}
+
+// A few colours kept in the squares; the one in hand is ringed.
+export const KeptColours: Story = {
+  decorators: [withEditor({
+    width: INSPECTOR_WIDTH,
+    seed: (editor) => {
+      editor.keptColors.value = ['#1E00FF', '#FFA200', '#B5D5DE', null, null, null, null, null, null, null]
+      editor.currentColor.value = '#FFA200'
+    }
   })]
 }

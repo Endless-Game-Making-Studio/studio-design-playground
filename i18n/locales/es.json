@@ -375,24 +375,17 @@
     },
     "color": {
       "title": "Color",
-      "dragToSave": "Arrastra a un espacio de la paleta para guardar este color",
-      "hexTooltip": "Introduce un código de color hexadecimal",
+      "dragToSave": "Arrastra a un cuadro para guardar este color",
+      "hexTooltip": "Escribe un código de color hexadecimal",
       "swatchTooltip": "{color} — haz clic para seleccionar, suelta un color para reemplazarlo",
-      "row": {
-        "base": "Color",
-        "shade1": "Tono 1",
-        "shade2": "Tono 2",
-        "highlight": "Resaltado"
-      },
       "hueTooltip": "Tono",
-      "formatTooltip": "Formato de color",
-      "channel": {
-        "red": "Rojo",
-        "green": "Verde",
-        "blue": "Azul"
-      },
       "pickerTooltip": "Elegir un color",
-      "addSwatch": "Añadir este color a la paleta"
+      "current": "Color actual",
+      "hex": "Código de color",
+      "palette": "Loom Colourways",
+      "kept": "Colores guardados",
+      "emptySquare": "Cuadro vacío",
+      "emptyTooltip": "Haz clic para guardar aquí el color actual, o suelta un color encima"
     },
     "layers": {
       "title": "Capas",
@@ -461,7 +454,7 @@
       "nothingToRemove": "No se detectó ningún fondo",
       "flippedHorizontal": "Volteado horizontalmente",
       "flippedVertical": "Volteado verticalmente",
-      "colorAddedToPalette": "Color añadido a la paleta",
+      "colorKept": "Color guardado",
       "imageImported": "Imagen importada",
       "failedToImport": "No se pudo importar esa imagen",
       "frameExported": "Fotograma exportado",

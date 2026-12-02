@@ -73,12 +73,12 @@ function nudge(event: KeyboardEvent, axis: 'h' | 's' | 'v', step: number) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2.5">
+  <div class="flex flex-col gap-4">
     <div
       ref="squareRef"
       role="application"
       tabindex="0"
-      class="relative h-[132px] cursor-crosshair rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      class="relative h-[132px] cursor-crosshair rounded-[5px] border-2 border-tb-ink outline-tb-focus focus-visible:outline-2 focus-visible:outline-offset-2"
       :style="{ backgroundColor: hueHex(hsv.h) }"
       :aria-label="$t('pixelStitch.color.pickerTooltip')"
       @pointerdown="capture($event, dragSquare)"
@@ -87,11 +87,11 @@ function nudge(event: KeyboardEvent, axis: 'h' | 's' | 'v', step: number) {
       @pointercancel="release"
       @keydown="nudge($event, 's', 0.02)"
     >
-      <div class="absolute inset-0 rounded-lg bg-linear-to-r from-white to-transparent" />
-      <div class="absolute inset-0 rounded-lg bg-linear-to-t from-black to-transparent" />
+      <div class="absolute inset-0 rounded-[3px] bg-linear-to-r from-white to-transparent" />
+      <div class="absolute inset-0 rounded-[3px] bg-linear-to-t from-black to-transparent" />
       <div
-        class="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(2,6,24,.25)]"
-        :style="{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%` }"
+        class="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
+        :style="{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: model }"
       />
     </div>
 
@@ -105,7 +105,7 @@ function nudge(event: KeyboardEvent, axis: 'h' | 's' | 'v', step: number) {
         ref="trackRef"
         role="slider"
         tabindex="0"
-        class="relative h-2.5 grow cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="relative h-2 grow cursor-pointer rounded-full outline-tb-focus focus-visible:outline-2 focus-visible:outline-offset-4"
         style="background: linear-gradient(to right, #ff0000, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000)"
         :aria-label="$t('pixelStitch.color.hueTooltip')"
         :aria-valuemin="0"
@@ -118,7 +118,7 @@ function nudge(event: KeyboardEvent, axis: 'h' | 's' | 'v', step: number) {
         @keydown="nudge($event, 'h', 1 / 36)"
       >
         <div
-          class="pointer-events-none absolute top-1/2 size-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_3px_rgba(2,6,24,.35)]"
+          class="pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-tb-ink bg-white"
           :style="{ left: `${hsv.h * 100}%` }"
         />
       </div>
