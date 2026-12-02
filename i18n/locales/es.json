@@ -377,8 +377,8 @@
       "title": "Color",
       "dragToSave": "Arrastra a un cuadro para guardar este color",
       "hexTooltip": "Escribe un código de color hexadecimal",
-      "swatchTooltip": "{color}: haz clic para elegirlo. Mayús+clic, una pulsación larga o soltar un color guarda aquí el color actual",
-      "replaceHint": "Mayús+clic, Mayús+Intro o una pulsación larga guarda aquí el color actual",
+      "swatchTooltip": "{color}: haz clic para elegirlo. Mayús+clic, una pulsación larga o soltar un color conserva aquí el color actual",
+      "replaceHint": "Mayús+clic, Mayús+Intro o una pulsación larga conserva aquí el color actual",
       "hueTooltip": "Tono",
       "pickerTooltip": "Elegir un color",
       "current": "Color actual {color}, arrástralo para guardarlo",
@@ -389,7 +389,7 @@
       "toneShade1": "Sombra 1",
       "toneShade2": "Sombra 2",
       "kept": "Colores guardados",
-      "emptySquare": "Guardar aquí el color actual",
+      "emptySquare": "Conservar aquí el color actual",
       "emptyTooltip": "Haz clic para guardar aquí el color actual, o suelta un color encima"
     },
     "layers": {
