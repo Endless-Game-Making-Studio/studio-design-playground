@@ -2,6 +2,8 @@ import button from './button'
 import fieldGroup from './field-group'
 import { input, inputNumber, select, selectMenu } from './input'
 import { dropdownMenu, popover, tooltip } from './menu'
+import slider from './slider'
+import switchUi from './switch'
 
 // The Threadbare look for Nuxt UI components, spread into app.config's `ui`.
 // Scoped by the `tb:` variant rather than by where it is registered: see
@@ -15,5 +17,7 @@ export const threadbareUi = {
   selectMenu,
   dropdownMenu,
   popover,
-  tooltip
+  tooltip,
+  slider,
+  switch: switchUi
 }
