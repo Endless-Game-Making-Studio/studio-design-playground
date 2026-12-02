@@ -475,7 +475,18 @@
       "storageFull": "No se pudo guardar: el almacenamiento de este navegador está lleno. Guarda el proyecto como archivo o elimina los proyectos que no necesites.",
       "diskSaveFailed": "No se pudo guardar en el disco. Comprueba que haya espacio libre o guarda el proyecto como archivo en otro lugar.",
       "failedToSaveFile": "No se pudo guardar el archivo ahí. Elige otra carpeta o comprueba que haya espacio libre.",
-      "failedToOpenFile": "No se pudo abrir ese archivo"
+      "failedToOpenFile": "No se pudo abrir ese archivo",
+      "undid": "Deshacer: {action}",
+      "redid": "Rehacer: {action}"
+    },
+    "history": {
+      "addLayer": "añadir capa",
+      "deleteLayer": "eliminar capa",
+      "moveLayer": "mover capa",
+      "addFrame": "añadir fotograma",
+      "deleteFrame": "eliminar fotograma",
+      "duplicateFrame": "duplicar fotograma",
+      "moveFrame": "mover fotograma"
     },
     "save": "Guardar",
     "files": {
