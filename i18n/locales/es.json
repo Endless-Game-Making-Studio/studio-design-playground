@@ -553,6 +553,16 @@
         "stay": "No salir",
         "quit": "Salir de todos modos"
       }
+    },
+    "export": {
+      "pngTitle": "Exportar PNG",
+      "preview": "Vista previa",
+      "scale": "Escala",
+      "whiteBackground": "Fondo blanco",
+      "outputSize": "Tamaño de salida",
+      "pixels": "{width} × {height} px",
+      "cancel": "Cancelar",
+      "export": "Exportar"
     }
   },
   "auth": {

@@ -553,6 +553,16 @@
         "stay": "Don't quit",
         "quit": "Quit anyway"
       }
+    },
+    "export": {
+      "pngTitle": "Export PNG",
+      "preview": "Preview",
+      "scale": "Scale",
+      "whiteBackground": "White background",
+      "outputSize": "Output size",
+      "pixels": "{width} × {height} px",
+      "cancel": "Cancel",
+      "export": "Export"
     }
   },
   "auth": {
