@@ -233,6 +233,38 @@ async function importProjectFile() {
   projects.importProject(file.name, file.data)
 }
 
+// ─── Save & Submit ──────────────────────────────────────────────────────────
+
+const STUDIO_URL = 'https://studio.endlessstudios.com'
+
+// The learner keeps the current frame as a PNG, then lands on Studio to
+// submit that file. Always ×1 and
+// transparent, whatever the PNG export was last set to, as in the old app.
+// A cancelled Save window opens nothing: there would be no file to submit.
+async function saveAndSubmit() {
+  const frame = editor.currentFrame.value
+  if (!frame) return
+  const blob = await frameToBlob(frame, editor.canvasSize.value)
+  if (!blob) return
+  try {
+    const saved = await host.saveFile({
+      data: blob,
+      suggestedName: `pixel-art-frame-${editor.currentFrameIndex.value + 1}.png`,
+      types: [pngFileType(t)]
+    })
+    if (!saved) return
+  } catch {
+    editor.notify('failedToSaveFile', 'error')
+    return
+  }
+  try {
+    await host.openUrl(STUDIO_URL)
+    editor.showNotice(t('pixelStitch.submit.notice'))
+  } catch {
+    editor.showNotice(t('pixelStitch.submit.openFailed'), 'error')
+  }
+}
+
 type FileItem = DropdownMenuItem & { hint?: string }
 
 const importItems = computed<FileItem[]>(() => [
@@ -243,8 +275,10 @@ const importItems = computed<FileItem[]>(() => [
 
 // The project file comes first: that is what someone is looking for when they
 // click Save. PNG, GIF and the sheet follow, because they are the same
-// gesture — writing a file.
+// gesture — writing a file. Save & Submit sits above them all (Figma 4.2):
+// handing the art in is where a learner's work is headed.
 const saveItems = computed<FileItem[]>(() => [
+  { label: t('pixelStitch.submit.label'), icon: 'lucide:send', onSelect: saveAndSubmit },
   { label: t('pixelStitch.files.project'), hint: projectFileName(projectName.value), icon: 'lucide:save', onSelect: saveAsProjectFile },
   { label: t('pixelStitch.files.png'), hint: t('pixelStitch.files.pngHint'), icon: 'lucide:image-down', onSelect: exportPng },
   { label: t('pixelStitch.files.gif'), hint: t('pixelStitch.files.gifHint'), icon: 'lucide:file-image', onSelect: exportGif },

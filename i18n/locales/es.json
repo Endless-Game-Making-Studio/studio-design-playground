@@ -553,6 +553,11 @@
         "stay": "No salir",
         "quit": "Salir de todos modos"
       }
+    },
+    "submit": {
+      "label": "Guardar y enviar a Endless Studios",
+      "notice": "Imagen guardada, abriendo Endless Studios",
+      "openFailed": "Imagen guardada, pero Endless Studios no se abrió. Ve a studio.endlessstudios.com para enviarla."
     }
   },
   "auth": {
