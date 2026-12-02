@@ -356,7 +356,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
         <!-- Both menus drop from the bar, anchored to the button that opened
              them. Save is the primary one: writing the file is the gesture
              someone came to this end of the bar for. -->
-        <UDropdownMenu :items="importItems" :content="{ align: 'end' }" :ui="{ content: 'w-[280px]' }">
+        <!-- Figma 404:7613: the control colour, 32 px rows of Inter 13 with
+             the hint on the right, 6 px below the button. -->
+        <UDropdownMenu
+          :items="importItems"
+          :content="{ align: 'end', sideOffset: 6 }"
+          :ui="{
+            content: 'w-[316px] tb:bg-tb-control',
+            group: 'tb:flex tb:flex-col tb:gap-0.5 tb:p-2',
+            item: 'tb:h-8 tb:items-center tb:gap-2 tb:px-2 tb:text-[13px]',
+            itemLeadingIcon: 'tb:size-4'
+          }"
+        >
           <UButton
             :label="t('pixelStitch.toolbar.import')"
             icon="lucide:download"
@@ -367,10 +378,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           />
 
           <template #item-trailing="{ item }">
-            <span class="truncate text-xs text-dimmed">{{ (item as FileItem).hint }}</span>
+            <span class="truncate text-xs text-tb-muted">{{ (item as FileItem).hint }}</span>
           </template>
         </UDropdownMenu>
-        <UDropdownMenu :items="saveItems" :content="{ align: 'end' }" :ui="{ content: 'w-[300px]' }">
+        <UDropdownMenu
+          :items="saveItems"
+          :content="{ align: 'end', sideOffset: 6 }"
+          :ui="{
+            content: 'w-[316px] tb:bg-tb-control',
+            group: 'tb:flex tb:flex-col tb:gap-0.5 tb:p-2',
+            item: 'tb:h-8 tb:items-center tb:gap-2 tb:px-2 tb:text-[13px]',
+            itemLeadingIcon: 'tb:size-4'
+          }"
+        >
           <UButton
             :label="t('pixelStitch.save')"
             icon="lucide:upload"
@@ -380,7 +400,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
           />
 
           <template #item-trailing="{ item }">
-            <span class="max-w-[150px] truncate text-xs text-dimmed">{{ (item as FileItem).hint }}</span>
+            <span class="max-w-[160px] truncate text-xs text-tb-muted">{{ (item as FileItem).hint }}</span>
           </template>
         </UDropdownMenu>
       </div>
