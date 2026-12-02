@@ -15,7 +15,7 @@ async function openTool(page: Page) {
     if (!isLocal(request.url())) remote.push(request.url())
   })
   await page.goto('/')
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
   return remote
 }
 

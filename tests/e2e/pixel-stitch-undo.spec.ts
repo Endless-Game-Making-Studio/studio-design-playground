@@ -14,7 +14,7 @@ const layerRow = (page: Page, name: string) =>
 
 async function openEditor(page: Page) {
   await page.goto(TOOL)
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
   await page.getByRole('radiogroup').getByText(`${SIZE}×${SIZE}`, { exact: true }).click()
   await page.getByRole('button', { name: 'Create project' }).click()
   await expect(canvas(page)).toBeVisible()

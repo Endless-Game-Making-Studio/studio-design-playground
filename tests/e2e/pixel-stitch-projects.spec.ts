@@ -18,7 +18,7 @@ async function openTool(page: Page) {
   await page.goto(TOOL)
   // The dev server serves every module separately, so a first load with
   // several test windows opening at once can take well past the usual wait.
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
 }
 
 async function createProject(page: Page, name: string, size = 32) {
@@ -66,12 +66,14 @@ test('a first visit lands on the start screen with a suggested name', async ({ p
   await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Untitled 1')
   await expect(page.getByText('No projects yet.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New project', exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Create project' }).click()
   await expect(tab(page, 'Untitled 1')).toHaveAttribute('aria-selected', 'true')
 
   await page.getByRole('button', { name: 'New project' }).click()
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Untitled 2')
+  await expect(page.getByRole('button', { name: 'New project', exact: true })).toHaveCount(0)
 })
 
 test('each board size opens a tab with a board of that size', async ({ page }) => {

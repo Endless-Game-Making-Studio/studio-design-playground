@@ -11,7 +11,7 @@ const TOOL_COLOUR = 'rgb(33, 125, 148)'
 
 async function openTool(page: Page) {
   await page.goto(TOOL)
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
 }
 
 async function createProject(page: Page, name: string) {

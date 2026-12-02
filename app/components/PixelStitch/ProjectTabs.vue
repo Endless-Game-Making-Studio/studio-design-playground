@@ -174,15 +174,15 @@ function cancelRename() {
       </div>
     </div>
 
-    <UTooltip :text="t('pixelStitch.projects.new')" :content="{ side: 'bottom' }">
+    <!-- On the start screen there is no other project to start: the start tab
+         already is the new one. -->
+    <UTooltip v-if="!startShowing" :text="t('pixelStitch.projects.new')" :content="{ side: 'bottom' }">
       <UButton
         icon="lucide:plus"
         color="neutral"
         variant="ghost"
         :aria-label="t('pixelStitch.projects.new')"
-        :aria-pressed="startShowing"
-        class="tb:size-[42px] tb:shrink-0 tb:justify-center tb:rounded-none tb:rounded-t-[5px] tb:p-0 tb:focus-visible:outline-offset-[-4px]"
-        :class="startShowing ? 'tb:bg-tb-panel tb:hover:bg-tb-panel' : 'tb:bg-tb-tab'"
+        class="tb:size-[42px] tb:shrink-0 tb:justify-center tb:rounded-none tb:rounded-t-[5px] tb:bg-tb-tab tb:p-0 tb:focus-visible:outline-offset-[-4px]"
         @click="projects.showStart()"
       />
     </UTooltip>

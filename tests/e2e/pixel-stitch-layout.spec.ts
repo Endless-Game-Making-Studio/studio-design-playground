@@ -10,7 +10,7 @@ const panel = (page: Page) => page.locator('[role="tabpanel"]:visible')
 
 async function openEditorWithDrawer(page: Page) {
   await page.goto(TOOL)
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Create project' }).click()
   await expect(panel(page).locator('main canvas')).toBeVisible()
   await panel(page).getByRole('button', { name: /Animation/, expanded: false }).click()

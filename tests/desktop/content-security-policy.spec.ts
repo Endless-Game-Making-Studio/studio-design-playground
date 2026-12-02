@@ -47,7 +47,7 @@ test('the tool runs under the shell\'s policy without anything refused', async (
 
   const response = await page.goto('/')
   expect(await response!.headerValue('content-security-policy')).toContain('default-src \'self\'')
-  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
 
   await page.getByRole('button', { name: 'Create project' }).click()
   await panel(page).locator('main canvas').click({ position: { x: 20, y: 20 } })
