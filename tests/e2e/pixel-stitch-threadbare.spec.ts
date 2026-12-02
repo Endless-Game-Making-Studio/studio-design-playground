@@ -57,6 +57,20 @@ test('Pixel Stitch stays light while the platform is dark', async ({ page }) => 
   await expect(save).toHaveCSS('background-color', TOOL_COLOUR)
   await expect(save).toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCSS('color', 'rgb(22, 28, 46)')
+
+  // The error red (hold-to-delete, the error notice) keeps its light value
+  // too, whatever red the platform's dark theme sets on the page.
+  const errorInk = await page.locator('.threadbare').first().evaluate((root) => {
+    document.documentElement.style.setProperty('--ui-error', 'rgb(255, 120, 140)')
+    const probe = document.createElement('span')
+    probe.className = 'text-error'
+    root.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    document.documentElement.style.removeProperty('--ui-error')
+    return color
+  })
+  expect(errorInk).toBe('rgb(222, 27, 65)')
 })
 
 test('the tool colour is one token: the primary button and the focus ring follow it', async ({ page }) => {
