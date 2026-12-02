@@ -1,0 +1,148 @@
+/* ==========================================================================
+   Threadbare Tools — the look of Pixel Stitch (spec #51)
+   Tokens from the spec's token table, scoped to `.threadbare` (the root that
+   ThreadbareScope renders), so nothing outside a tool changes. The Nuxt UI
+   side of the look lives in app/theme/threadbare/ and only takes effect under
+   the same root, through the `tb:` variant below.
+   ========================================================================== */
+
+/* `:is()` rather than `:where()`: the extra class of specificity lets the
+   tool's look win over Nuxt UI's own state classes (`hover:`, `disabled:`)
+   instead of depending on where each lands in the stylesheet. */
+@custom-variant tb (&:is(.threadbare *));
+
+@theme {
+  --font-jersey: 'Jersey 25', var(--font-sans);
+}
+
+/* `inline` so each utility reads the custom property where it is used, inside
+   the tool's root, rather than a value fixed at :root. */
+@theme inline {
+  --color-tb-ink: var(--tb-ink);
+  --color-tb-muted: var(--tb-muted);
+  --color-tb-panel: var(--tb-panel);
+  --color-tb-control: var(--tb-control);
+  --color-tb-stage: var(--tb-stage);
+  --color-tb-tab: var(--tb-tab);
+  --color-tb-track: var(--tb-track);
+  --color-tb-divider: var(--tb-divider);
+  --color-tb-stitch-light: var(--tb-stitch-light);
+  --color-tb-stitch-dark: var(--tb-stitch-dark);
+  --color-tb-tool: var(--tb-tool);
+  --color-tb-on-tool: var(--tb-on-tool);
+  --color-tb-on-tool-stitch: var(--tb-on-tool-stitch);
+  --color-tb-selected: var(--tb-selected);
+  --color-tb-selected-stitch: var(--tb-selected-stitch);
+  --color-tb-hover: var(--tb-hover);
+  --color-tb-focus: var(--tb-focus);
+  --color-tb-patch: var(--tb-patch);
+}
+
+.threadbare {
+  --tb-ink: #161c2e;
+  --tb-muted: #364356;
+  --tb-panel: #ffffff;
+  --tb-control: #f8fafc;
+  --tb-stage: #f1f5f9;
+  --tb-tab: var(--tb-stage);
+  --tb-track: #e2e8f0;
+  --tb-divider: #cad5e2;
+  --tb-stitch-light: var(--tb-divider);
+  --tb-stitch-dark: rgb(22 28 46 / 0.35);
+
+  /* The tool colour. Everything that says "this tool" derives from it, so a
+     tool sets this one value (on this same element) and nothing else. */
+  --tb-tool: #217d94;
+  --tb-on-tool: #ffffff;
+  --tb-on-tool-stitch: rgb(255 255 255 / 0.6);
+  --tb-selected: color-mix(in srgb, var(--tb-tool) 20%, var(--tb-control));
+  --tb-selected-stitch: var(--tb-tool);
+  --tb-hover: color-mix(in srgb, var(--tb-tool) 10%, var(--tb-control));
+  --tb-focus: var(--tb-tool);
+
+  --tb-shadow: rgb(22 28 46 / 0.14);
+  --tb-knit: rgb(22 28 46 / 0.03);
+  --tb-patch: rgb(22 28 46 / 0.45);
+  /* Figma draws the ink outline of a control as a tight dash (2 on, 1 off);
+     CSS can't set a border's dash, and dotted is the nearest. One place to
+     change if the outline should go solid. */
+  --tb-outline-style: dotted;
+
+  /* Nuxt UI's own semantic colours, pinned to the light Threadbare values so
+     platform dark mode (`.dark` on <html>) never reaches inside the tool. */
+  --ui-primary: var(--tb-tool);
+  --ui-text: var(--tb-ink);
+  --ui-text-toned: var(--tb-muted);
+  --ui-text-muted: var(--tb-muted);
+  --ui-text-dimmed: #62748e;
+  --ui-text-highlighted: var(--tb-ink);
+  --ui-text-inverted: #ffffff;
+  --ui-bg: var(--tb-panel);
+  --ui-bg-muted: var(--tb-control);
+  --ui-bg-elevated: var(--tb-stage);
+  --ui-bg-accented: var(--tb-track);
+  --ui-bg-inverted: var(--tb-ink);
+  --ui-border: var(--tb-divider);
+  --ui-border-muted: var(--tb-track);
+  --ui-border-accented: var(--tb-divider);
+  --ui-border-inverted: var(--tb-ink);
+
+  color-scheme: light;
+  color: var(--tb-ink);
+  font-family: var(--font-sans);
+}
+
+/* The dashed stitch 4 px inside a control's edge: 1.5 px, dash 4, gap 3. A
+   border can't set its dash, so the line is an SVG mask filled with the stitch
+   colour; the stroke straddles the mask's edge and only its inner 1.5 px
+   shows. `inset: 2px` sits inside a 2 px border, 4 px from the outer edge. The
+   element needs `position: relative`. */
+@utility stitch {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 2px;
+    pointer-events: none;
+    background-color: var(--tb-stitch-color, var(--tb-stitch-dark));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='2' fill='none' stroke='black' stroke-width='3' stroke-dasharray='4 3'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  }
+}
+
+/* The sewn piece around a control or a group: ink outline, 6 px radius, hard
+   shadow below. For pieces that aren't Nuxt UI components (swatches, frame
+   tiles, size cards); Nuxt UI components get the same values from the theme. */
+@utility sewn {
+  position: relative;
+  border: 2px var(--tb-outline-style) var(--tb-ink);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 var(--tb-shadow);
+}
+
+/* The knit ground behind the board: rows of V stitches, 25 x 12.5 px, in the
+   knit colour over the stage colour. A mask again, so the colour stays a token.
+   The rows sit behind the stage's content (`isolation` keeps the negative
+   z-index inside the stage). */
+@utility knit {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--tb-stage);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--tb-knit);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='12.5' viewBox='0 0 25 12.5'%3E%3Cpath d='M0 -12.5 12.5 0 25 -12.5M0 0 12.5 12.5 25 0M0 12.5 12.5 25 25 12.5' fill='none' stroke='black' stroke-width='2.1' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 25px 12.5px repeat;
+  }
+}
+
+/* The board on the stage: an ink edge, and the patch stitch 4 px out from it,
+   both drawn outside the box so the board keeps its size. */
+@utility patch-stitch {
+  box-shadow: 0 0 0 2px var(--tb-ink);
+  outline: 2px dashed var(--tb-patch);
+  outline-offset: 6px;
+}

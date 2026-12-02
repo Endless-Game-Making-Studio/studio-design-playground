@@ -76,7 +76,7 @@ test('every icon renders, in the tool and inside menus and modals', async ({ pag
   await expectIconsRendered(page)
 })
 
-test('headings render in Figtree and body text in Inter', async ({ page }) => {
+test('headings render in Figtree, control labels in Jersey 25 and body text in Inter', async ({ page }) => {
   await openTool(page)
   await page.evaluate(() => document.fonts.ready)
 
@@ -88,6 +88,7 @@ test('headings render in Figtree and body text in Inter', async ({ page }) => {
     return {
       loaded,
       heading: first(document.querySelector('h1')),
+      label: first([...document.querySelectorAll('button')].find(button => button.textContent?.includes('Create project')) ?? null),
       body: first(document.querySelector('[role="tabpanel"] p'))
     }
   })
@@ -96,4 +97,7 @@ test('headings render in Figtree and body text in Inter', async ({ page }) => {
   expect(fonts.body).toBe('Inter')
   expect(fonts.loaded).toContain('Figtree')
   expect(fonts.loaded).toContain('Inter')
+  // The Threadbare labels (issue #52), from the bundle like the others.
+  expect(fonts.label).toBe('Jersey 25')
+  expect(fonts.loaded).toContain('Jersey 25')
 })

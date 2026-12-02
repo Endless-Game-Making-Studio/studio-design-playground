@@ -3,7 +3,7 @@ import { usePixelStitchProjectsContext } from '~/composables/usePixelStitchProje
 import { PROJECT_NAME_MAX } from '~/composables/pixelStitch/types'
 
 /**
- * The strip of open projects between the platform bar and the canvas toolbar.
+ * The open projects, as tabs on the Void header (ThreadbareVoidHeader).
  *
  * Built by hand rather than with UTabs: each tab carries its own close button,
  * and UTabs' trigger is itself a button, so the close control would have to
@@ -82,24 +82,17 @@ function cancelRename() {
 </script>
 
 <template>
-  <nav
-    class="flex h-11 shrink-0 items-end gap-1 border-b border-default bg-elevated px-3"
-    :aria-label="t('pixelStitch.projects.tabsLabel')"
-  >
+  <nav class="flex h-full min-w-0 items-end gap-1" :aria-label="t('pixelStitch.projects.tabsLabel')">
     <!-- Scrolls sideways rather than squashing the tabs, so a name stays
-         readable however many are open. The list reaches 1px down over the
-         strip's bottom border, so the tab in front can cover that line and
-         join the toolbar below. The overlap belongs to the list rather than to
-         the tab: a tab poking out of a scrolling box would make it scroll
-         vertically too. -->
-    <div role="tablist" :aria-label="t('pixelStitch.projects.tabsLabel')" class="-mb-px flex min-w-0 items-end gap-0.5 overflow-x-auto overflow-y-hidden">
+         readable however many are open. -->
+    <div role="tablist" :aria-label="t('pixelStitch.projects.tabsLabel')" class="flex min-w-0 items-end gap-1 overflow-x-auto overflow-y-hidden">
       <div
         v-for="project in projects.openProjects.value"
         :key="project.id"
-        class="relative flex h-9 w-[220px] min-w-[120px] shrink rounded-t-[10px] border border-b-0"
+        class="relative flex h-[42px] max-w-[240px] min-w-[120px] shrink-0 rounded-t-[5px] transition-colors"
         :class="project.id === projects.activeId.value
-          ? 'h-[37px] border-default bg-muted text-highlighted before:absolute before:inset-x-2.5 before:-top-px before:h-0.5 before:rounded-b-sm before:bg-primary'
-          : 'border-transparent text-muted hover:bg-accented/70'"
+          ? 'bg-tb-panel text-tb-ink'
+          : 'bg-tb-tab text-tb-muted hover:bg-tb-hover'"
       >
         <UInput
           v-if="renaming === project.id"
@@ -107,16 +100,17 @@ function cancelRename() {
           v-model="draft"
           :maxlength="PROJECT_NAME_MAX"
           :aria-label="t('pixelStitch.projects.rename')"
-          size="sm"
+          size="xs"
           class="my-auto ml-2 mr-1 min-w-0 grow"
-          :ui="{ base: 'h-[26px] rounded-md px-2 text-[13px] font-semibold' }"
+          :ui="{ base: 'tb:px-2 tb:text-[14px] tb:shadow-none' }"
           @blur="commitRename"
           @keydown.enter.prevent="commitRename"
           @keydown.esc.prevent="cancelRename"
         />
         <UTooltip v-else :text="project.name" :content="{ side: 'bottom' }" class="min-w-0 grow">
           <!-- The wrapper paints the tab's hover and selected state, so the
-               button's own ghost fills are cleared rather than stacked on it. -->
+               button's own fills are cleared rather than stacked on it. Its
+               focus ring is drawn inside: the strip clips anything outside. -->
           <UButton
             :ref="element => setTabRef(project.id, element)"
             role="tab"
@@ -125,20 +119,17 @@ function cancelRename() {
             :aria-selected="project.id === projects.activeId.value"
             :tabindex="project.id === projects.activeId.value ? 0 : -1"
             :aria-label="t('pixelStitch.projects.tabLabel', { name: project.name, size: `${project.canvasSize}×${project.canvasSize}` })"
-            class="h-full w-full min-w-0 gap-2 rounded-none rounded-t-[10px] pl-3 pr-1 text-left text-inherit hover:bg-transparent active:bg-transparent focus-visible:bg-transparent"
+            class="tb:h-full tb:w-full tb:min-w-0 tb:gap-2 tb:rounded-none tb:rounded-tl-[5px] tb:pl-3.5 tb:pr-1 tb:text-left tb:text-[19px] tb:text-inherit tb:hover:bg-transparent tb:active:bg-transparent tb:focus-visible:outline-offset-[-4px]"
             @click="projects.activate(project.id)"
             @dblclick="startRename(project.id)"
             @keydown="onTabKeyDown($event, project.id)"
           >
-            <UBadge
-              :label="String(project.canvasSize)"
-              :color="project.id === projects.activeId.value ? 'primary' : 'neutral'"
-              :variant="project.id === projects.activeId.value ? 'soft' : 'subtle'"
-              size="sm"
-              class="shrink-0 tabular-nums"
+            <span
+              class="shrink-0 rounded-[4px] px-[5px] py-[2px] font-sans text-[11px] leading-none font-semibold tabular-nums"
+              :class="project.id === projects.activeId.value ? 'bg-tb-selected text-tb-ink' : 'bg-tb-track text-tb-muted'"
               aria-hidden="true"
-            />
-            <span class="truncate text-[13px] font-semibold">{{ project.name }}</span>
+            >{{ project.canvasSize }}</span>
+            <span class="truncate">{{ project.name }}</span>
           </UButton>
         </UTooltip>
         <UTooltip :text="t('pixelStitch.projects.closeTooltip')" :content="{ side: 'bottom' }">
@@ -148,7 +139,7 @@ function cancelRename() {
             variant="ghost"
             size="xs"
             :aria-label="t('pixelStitch.projects.close', { name: project.name })"
-            class="my-auto mr-1.5 size-6 shrink-0 justify-center rounded-md text-dimmed"
+            class="tb:my-auto tb:mr-2 tb:size-5 tb:shrink-0 tb:justify-center tb:p-0 tb:text-current"
             @click="projects.close(project.id)"
           />
         </UTooltip>
@@ -158,15 +149,15 @@ function cancelRename() {
            says where the artist is instead of showing no tab selected. -->
       <div
         v-if="startShowing"
-        class="relative flex h-[37px] w-[180px] shrink-0 rounded-t-[10px] border border-b-0 border-default bg-muted text-highlighted before:absolute before:inset-x-2.5 before:-top-px before:h-0.5 before:rounded-b-sm before:bg-primary"
+        class="relative flex h-[42px] shrink-0 items-center rounded-t-[5px] bg-tb-panel text-tb-ink"
       >
         <span
           role="tab"
           aria-selected="true"
           tabindex="0"
-          class="flex min-w-0 grow items-center gap-2 pl-3 text-[13px] font-semibold"
+          class="flex min-w-0 grow items-center gap-2 pl-3.5 pr-1 font-jersey text-[19px] leading-none outline-tb-focus focus-visible:outline-2 focus-visible:-outline-offset-4"
         >
-          <UIcon name="lucide:sparkles" class="size-4 shrink-0" />
+          <UIcon name="lucide:sparkles" class="size-3.5 shrink-0" />
           <span class="truncate">{{ t('pixelStitch.projects.newTab') }}</span>
         </span>
         <UButton
@@ -176,9 +167,10 @@ function cancelRename() {
           variant="ghost"
           size="xs"
           :aria-label="t('pixelStitch.projects.closeNewTab')"
-          class="my-auto mr-1.5 size-6 shrink-0 justify-center rounded-md text-dimmed"
+          class="tb:my-auto tb:mr-2 tb:size-5 tb:shrink-0 tb:justify-center tb:p-0"
           @click="projects.closeStart()"
         />
+        <span v-else class="w-2" />
       </div>
     </div>
 
@@ -189,8 +181,8 @@ function cancelRename() {
         variant="ghost"
         :aria-label="t('pixelStitch.projects.new')"
         :aria-pressed="startShowing"
-        class="mb-[3px] size-8 shrink-0 justify-center rounded-lg"
-        :class="startShowing ? 'bg-accented text-highlighted' : 'text-muted'"
+        class="tb:size-[42px] tb:shrink-0 tb:justify-center tb:rounded-none tb:rounded-t-[5px] tb:p-0 tb:focus-visible:outline-offset-[-4px]"
+        :class="startShowing ? 'tb:bg-tb-panel tb:hover:bg-tb-panel' : 'tb:bg-tb-tab'"
         @click="projects.showStart()"
       />
     </UTooltip>
