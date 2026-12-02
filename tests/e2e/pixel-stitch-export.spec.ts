@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Download, type Page } from '@playwright/test'
+import { decodeFrames } from 'modern-gif'
 
-// The PNG export window (issue #60): a scale and a white background, written
-// into the file and remembered per project, in storage and in the .tps.
+// The export windows: PNG (issue #60) and GIF (#61) take a scale and a white
+// background, write them into the file and remember them per project, in
+// storage and in the .tps.
 
 // The web build has the tool on the Make page; the desktop build's config
 // points this at the bundle's root.
@@ -12,6 +14,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${escapeRegExp(name)}, `) })
 const panel = (page: Page) => page.locator('[role="tabpanel"]:visible')
 const pngWindow = (page: Page) => page.getByRole('dialog', { name: 'Export PNG' })
+const gifWindow = (page: Page) => page.getByRole('dialog', { name: 'Export GIF' })
 
 async function openTool(page: Page) {
   await page.goto(TOOL)
@@ -38,18 +41,25 @@ async function openPngWindow(page: Page) {
   await expect(pngWindow(page)).toBeVisible()
 }
 
-async function pickScale(page: Page, outputSize: string) {
-  await pngWindow(page).getByRole('combobox', { name: 'Scale' }).click()
+async function pickScale(page: Page, outputSize: string, window = pngWindow(page)) {
+  await window.getByRole('combobox', { name: 'Scale' }).click()
   await page.getByRole('option').filter({ hasText: outputSize }).click()
 }
 
-async function exportFromWindow(page: Page): Promise<Download> {
+async function exportFromWindow(page: Page, window = pngWindow(page)): Promise<Download> {
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    pngWindow(page).getByRole('button', { name: 'Export' }).click()
+    window.getByRole('button', { name: 'Export' }).click()
   ])
-  await expect(pngWindow(page)).toBeHidden()
+  await expect(window).toBeHidden()
   return download
+}
+
+async function importProject(page: Page, name: string, file: object) {
+  await panel(page).getByRole('button', { name: 'Import' }).click()
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('menuitem', { name: /Project/ }).click()])
+  await chooser.setFiles({ name: `${name}.tps`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) })
+  await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
 }
 
 /** The one painted pixel of a project's first frame, as stored. */
@@ -201,4 +211,87 @@ test('a project file without export settings, or with broken ones, opens at ×1,
     await expect(pngWindow(page).getByText('16 × 16 px')).toBeVisible()
     await pngWindow(page).getByRole('button', { name: 'Cancel' }).click()
   }
+})
+
+/**
+ * A 16 board with a magenta 2 × 2 square per frame, at a different place in
+ * each. Squares rather than single pixels: modern-gif's frame cropping skips
+ * the bottom row when it trims transparent columns, so a lone pixel in a
+ * frame's last painted row would go missing for a reason that isn't ours.
+ */
+function animation(points: [number, number][], fps = 6) {
+  return {
+    version: 1,
+    canvasSize: 16,
+    fps,
+    currentFrameIndex: 0,
+    frames: points.map(([x, y], index) => {
+      const data = Array.from({ length: 16 }, () => Array(16).fill(''))
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) data[y + dy]![x + dx] = '#FF00FF'
+      return { id: index + 1, layers: [{ id: index + 1, name: 'Layer 1', opacity: 1, data }] }
+    })
+  }
+}
+
+/** Every frame of the GIF, as its size and the RGBA of the asked-for pixels. */
+async function readGif(download: Download, points: [number, number][]) {
+  const bytes = await readFile((await download.path())!)
+  expect(bytes.subarray(0, 4).toString('latin1')).toBe('GIF8')
+  return decodeFrames(new Uint8Array(bytes)).map(frame => ({
+    width: frame.width,
+    height: frame.height,
+    pixels: points.map(([x, y]) => Array.from(frame.data.subarray((y * frame.width + x) * 4, (y * frame.width + x) * 4 + 4)))
+  }))
+}
+
+test('GIF opens the export window and writes every frame at the scale, transparent or on white', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Still')
+
+  // One frame is no animation: the notice shows and no window opens.
+  await chooseFromSave(page, /GIF/)
+  await expect(panel(page).getByText('Add more frames to make an animation')).toBeVisible()
+  await expect(gifWindow(page)).toBeHidden()
+
+  await importProject(page, 'walk', animation([[2, 3], [10, 12]]))
+
+  // A new project opens at ×1, transparent, with its frames and speed.
+  await chooseFromSave(page, /GIF/)
+  await expect(gifWindow(page)).toBeVisible()
+  await expect(gifWindow(page).getByRole('combobox', { name: 'Scale' })).toHaveText(/×1/)
+  await expect(gifWindow(page).getByRole('switch', { name: 'White background' })).not.toBeChecked()
+  await expect(gifWindow(page).getByText('16 × 16 px')).toBeVisible()
+  await expect(gifWindow(page).getByText('2 frames · 6 FPS')).toBeVisible()
+  const plain = await readGif(await exportFromWindow(page, gifWindow(page)), [[2, 3], [3, 4], [10, 12], [11, 13], [15, 0]])
+  expect(plain).toEqual([
+    { width: 16, height: 16, pixels: [MAGENTA, MAGENTA, TRANSPARENT, TRANSPARENT, TRANSPARENT] },
+    { width: 16, height: 16, pixels: [TRANSPARENT, TRANSPARENT, MAGENTA, MAGENTA, TRANSPARENT] }
+  ])
+  await expect(panel(page).getByText('GIF exported')).toBeVisible()
+
+  await chooseFromSave(page, /GIF/)
+  await pickScale(page, '64 × 64 px', gifWindow(page))
+  await expect(gifWindow(page).getByText('64 × 64 px')).toBeVisible()
+  await gifWindow(page).getByRole('switch', { name: 'White background' }).click()
+  const scaled = await readGif(await exportFromWindow(page, gifWindow(page)), [
+    // Each frame's square as an 8 × 8 block, corner to corner, and white around it.
+    [8, 12], [15, 19], [40, 48], [47, 55], [63, 0]
+  ])
+  expect(scaled).toEqual([
+    { width: 64, height: 64, pixels: [MAGENTA, MAGENTA, WHITE, WHITE, WHITE] },
+    { width: 64, height: 64, pixels: [WHITE, WHITE, MAGENTA, MAGENTA, WHITE] }
+  ])
+
+  // The GIF window remembers its own choice; the PNG window keeps its own.
+  await chooseFromSave(page, /GIF/)
+  await expect(gifWindow(page).getByRole('combobox', { name: 'Scale' })).toHaveText(/×4/)
+  await expect(gifWindow(page).getByRole('switch', { name: 'White background' })).toBeChecked()
+  await gifWindow(page).getByRole('button', { name: 'Cancel' }).click()
+  await openPngWindow(page)
+  await expect(pngWindow(page).getByRole('combobox', { name: 'Scale' })).toHaveText(/×1/)
+  await pngWindow(page).getByRole('button', { name: 'Cancel' }).click()
+
+  const [download] = await Promise.all([page.waitForEvent('download'), chooseFromSave(page, /Project/)])
+  const saved = JSON.parse(await readFile((await download.path())!, 'utf8'))
+  expect(saved.exportSettings).toEqual({ gif: { scale: 4, whiteBackground: true } })
 })

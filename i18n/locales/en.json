@@ -562,7 +562,10 @@
       "outputSize": "Output size",
       "pixels": "{width} × {height} px",
       "cancel": "Cancel",
-      "export": "Export"
+      "export": "Export",
+      "gifTitle": "Export GIF",
+      "animation": "Animation",
+      "framesAtFps": "{count} frame · {fps} FPS | {count} frames · {fps} FPS"
     }
   },
   "auth": {

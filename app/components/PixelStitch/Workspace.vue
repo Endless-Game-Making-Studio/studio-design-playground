@@ -105,11 +105,7 @@ function onExportPng(settings: ExportSettings) {
 const isExporting = ref(false)
 const exportProgress = ref(0)
 
-async function exportGif() {
-  if (editor.frames.value.length === 1) {
-    editor.notify('addMoreFrames', 'error')
-    return
-  }
+async function exportGif(settings?: ExportSettings) {
   isExporting.value = true
   exportProgress.value = 0
   try {
@@ -117,7 +113,8 @@ async function exportGif() {
       editor.frames.value,
       editor.canvasSize.value,
       editor.fps.value,
-      progress => (exportProgress.value = progress * 100)
+      progress => (exportProgress.value = progress * 100),
+      settings
     )
     const saved = await host.saveFile({ data: blob, suggestedName: 'pixel-art-animation.gif', types: [gifFileType(t)] })
     if (saved) editor.notify('gifExported')
@@ -127,6 +124,22 @@ async function exportGif() {
     isExporting.value = false
     exportProgress.value = 0
   }
+}
+
+// A single frame is no animation, so that says so before any window opens.
+const gifWindowOpen = ref(false)
+
+function openGifWindow() {
+  if (editor.frames.value.length === 1) {
+    editor.notify('addMoreFrames', 'error')
+    return
+  }
+  gifWindowOpen.value = true
+}
+
+function onExportGif(settings: ExportSettings) {
+  editor.rememberExportSettings('gif', settings)
+  exportGif(settings)
 }
 
 // Imports rasterise the picked image down to the current grid with smoothing
@@ -259,7 +272,7 @@ const importItems = computed<FileItem[]>(() => [
 const saveItems = computed<FileItem[]>(() => [
   { label: t('pixelStitch.files.project'), hint: projectFileName(projectName.value), icon: 'lucide:save', onSelect: saveAsProjectFile },
   { label: t('pixelStitch.files.png'), hint: t('pixelStitch.files.pngHint'), icon: 'lucide:image-down', onSelect: () => (pngWindowOpen.value = true) },
-  { label: t('pixelStitch.files.gif'), hint: t('pixelStitch.files.gifHint'), icon: 'lucide:file-image', onSelect: exportGif },
+  { label: t('pixelStitch.files.gif'), hint: t('pixelStitch.files.gifHint'), icon: 'lucide:file-image', onSelect: openGifWindow },
   { label: t('pixelStitch.files.sheet'), hint: t('pixelStitch.files.sheetExportHint'), icon: 'lucide:grid-2x2-plus', onSelect: () => openSheetModal('export') }
 ])
 
@@ -464,6 +477,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
       :canvas-size="editor.canvasSize.value"
       @export="onExportPng"
     />
+
+    <PixelStitchExportWindow
+      v-model:open="gifWindowOpen"
+      :title="t('pixelStitch.export.gifTitle')"
+      :width="editor.canvasSize.value"
+      :height="editor.canvasSize.value"
+      :settings="editor.settingsForExport('gif')"
+      :frame="editor.currentFrame.value"
+      :canvas-size="editor.canvasSize.value"
+      @export="onExportGif"
+    >
+      <template #readouts>
+        <div class="flex flex-col gap-1.5 text-[13px] text-tb-ink">
+          <span class="font-medium">{{ t('pixelStitch.export.animation') }}</span>
+          <span class="tabular-nums">{{ t('pixelStitch.export.framesAtFps', { count: editor.frames.value.length, fps: editor.fps.value }, editor.frames.value.length) }}</span>
+        </div>
+      </template>
+    </PixelStitchExportWindow>
 
     <PixelStitchSpriteSheetModal
       v-model:open="sheetModalOpen"
