@@ -565,7 +565,10 @@
       "export": "Export",
       "gifTitle": "Export GIF",
       "animation": "Animation",
-      "framesAtFps": "{count} frame · {fps} FPS | {count} frames · {fps} FPS"
+      "framesAtFps": "{count} frame · {fps} FPS | {count} frames · {fps} FPS",
+      "sheetTitle": "Export sprite sheet",
+      "grid": "Grid",
+      "gridSize": "{columns} × {rows}"
     }
   },
   "auth": {

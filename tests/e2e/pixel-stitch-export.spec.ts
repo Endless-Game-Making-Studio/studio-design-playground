@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Download, type Page } from '@playwright/test'
 import { decodeFrames } from 'modern-gif'
 
-// The export windows: PNG (issue #60) and GIF (#61) take a scale and a white
-// background, write them into the file and remember them per project, in
-// storage and in the .tps.
+// The export windows: PNG (issue #60), GIF (#61) and sprite sheet (#62) take
+// a scale and a white background, write them into the file and remember them
+// per project, in storage and in the .tps.
 
 // The web build has the tool on the Make page; the desktop build's config
 // points this at the bundle's root.
@@ -15,6 +15,7 @@ const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegE
 const panel = (page: Page) => page.locator('[role="tabpanel"]:visible')
 const pngWindow = (page: Page) => page.getByRole('dialog', { name: 'Export PNG' })
 const gifWindow = (page: Page) => page.getByRole('dialog', { name: 'Export GIF' })
+const sheetWindow = (page: Page) => page.getByRole('dialog', { name: 'Export sprite sheet' })
 
 async function openTool(page: Page) {
   await page.goto(TOOL)
@@ -294,4 +295,56 @@ test('GIF opens the export window and writes every frame at the scale, transpare
   const [download] = await Promise.all([page.waitForEvent('download'), chooseFromSave(page, /Project/)])
   const saved = JSON.parse(await readFile((await download.path())!, 'utf8'))
   expect(saved.exportSettings).toEqual({ gif: { scale: 4, whiteBackground: true } })
+})
+
+test('the sprite sheet window lays every frame out at the scale, transparent or on white', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Scratch')
+  await importProject(page, 'walk', animation([[2, 3], [10, 12], [6, 6]]))
+  const columns = sheetWindow(page).getByRole('spinbutton', { name: 'Columns' })
+
+  // A new project opens at ×1, transparent, on the old app's four columns.
+  await chooseFromSave(page, /Sprite sheet/)
+  await expect(columns).toHaveValue('4')
+  await expect(sheetWindow(page).getByRole('combobox', { name: 'Scale' })).toHaveText(/×1/)
+  await expect(sheetWindow(page).getByRole('switch', { name: 'White background' })).not.toBeChecked()
+  await expect(sheetWindow(page).getByText('4 × 1', { exact: true })).toBeVisible()
+  await expect(sheetWindow(page).getByText('64 × 16 px')).toBeVisible()
+  const plain = await readPng(page, await exportFromWindow(page, sheetWindow(page)), [
+    [2, 3], [16 + 10, 12], [32 + 6, 6],
+    // The fourth cell has no frame, and a corner no frame reached.
+    [48 + 5, 5], [15, 0]
+  ])
+  expect(plain).toEqual({ width: 64, height: 16, pixels: [MAGENTA, MAGENTA, MAGENTA, TRANSPARENT, TRANSPARENT] })
+  await expect(panel(page).getByText('Sprite sheet exported')).toBeVisible()
+
+  // Two columns at ×4 on white: two rows of 64 px cells.
+  await chooseFromSave(page, /Sprite sheet/)
+  await columns.fill('2')
+  await columns.press('Tab')
+  await expect(sheetWindow(page).getByText('2 × 2', { exact: true })).toBeVisible()
+  await expect(sheetWindow(page).getByText('32 × 32 px')).toBeVisible()
+  await pickScale(page, '128 × 128 px', sheetWindow(page))
+  await sheetWindow(page).getByRole('switch', { name: 'White background' }).click()
+  const scaled = await readPng(page, await exportFromWindow(page, sheetWindow(page)), [
+    // Each frame's square as an 8 × 8 block in its own cell, corner to corner.
+    [8, 12], [15, 19],
+    [64 + 40, 48], [64 + 47, 55],
+    [24, 64 + 24], [31, 64 + 31],
+    // The empty fourth cell is white too, and so is the rest.
+    [64 + 32, 64 + 32], [63, 0]
+  ])
+  expect(scaled).toEqual({ width: 128, height: 128, pixels: [MAGENTA, MAGENTA, MAGENTA, MAGENTA, MAGENTA, MAGENTA, WHITE, WHITE] })
+
+  // Scale and background are remembered; the columns start at four again.
+  await chooseFromSave(page, /Sprite sheet/)
+  await expect(columns).toHaveValue('4')
+  await expect(sheetWindow(page).getByRole('combobox', { name: 'Scale' })).toHaveText(/×4/)
+  await expect(sheetWindow(page).getByRole('switch', { name: 'White background' })).toBeChecked()
+  await expect(sheetWindow(page).getByText('256 × 64 px')).toBeVisible()
+  await sheetWindow(page).getByRole('button', { name: 'Cancel' }).click()
+
+  const [download] = await Promise.all([page.waitForEvent('download'), chooseFromSave(page, /Project/)])
+  const saved = JSON.parse(await readFile((await download.path())!, 'utf8'))
+  expect(saved.exportSettings).toEqual({ sheet: { scale: 4, whiteBackground: true } })
 })

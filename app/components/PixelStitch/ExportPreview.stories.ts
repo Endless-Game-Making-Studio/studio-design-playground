@@ -20,7 +20,8 @@ export const WhiteBackground: Story = {
   args: { frame: sampleFrame(), canvasSize: 32, whiteBackground: true }
 }
 
-// The size a sprite sheet's cells use.
+// The size a sprite sheet's cells use, without a border of their own: the
+// sheet's row has one around all of them.
 export const SheetCell: Story = {
-  args: { frame: sampleFrame(), canvasSize: 32, size: 120 }
+  args: { frame: sampleFrame(), canvasSize: 32, size: 120, framed: false }
 }
