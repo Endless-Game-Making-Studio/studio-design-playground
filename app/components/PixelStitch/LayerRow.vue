@@ -191,7 +191,7 @@ defineExpose({ focusGrip: () => gripRef.value?.focus() })
                 :aria-label="t('pixelStitch.layers.opacity')"
                 @update:model-value="value => editor.setLayerOpacity(index, Number(value))"
               />
-              <span class="min-w-[38px] shrink-0 text-right font-jersey text-[16px] leading-none tabular-nums text-tb-muted">
+              <span class="min-w-[38px] shrink-0 text-right text-[13px] leading-none font-medium tabular-nums text-tb-muted">
                 {{ Math.round(layer.opacity * 100) }}%
               </span>
             </div>

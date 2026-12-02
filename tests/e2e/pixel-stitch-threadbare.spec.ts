@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // The Threadbare look on Pixel Stitch (issue #52): the Void header, the tool
 // colour, the light theme and the typefaces. The look itself is checked by eye;
@@ -86,6 +86,16 @@ test('control labels are set in Jersey 25 and body text in Inter', async ({ page
   expect(await firstFont(page, 'button:has-text("Save")')).toBe('Jersey 25')
   // The notice line along the foot of the board: body text, set in Inter.
   expect(await firstFont(page, '[role="tabpanel"]:visible div[aria-live="polite"]')).toBe('Inter')
+  // Numbers stay in Inter, even on a control: the zoom readout and the speed.
+  expect(await firstFont(page, '[role="tabpanel"]:visible button[aria-label="Zoom presets"]')).toBe('Inter')
+  const panel = page.locator('[role="tabpanel"]:visible')
+  await panel.getByRole('button', { expanded: false }).filter({ hasText: 'Animation' }).click()
+  await expect(panel.getByText('FPS', { exact: true })).toBeVisible()
+  const fontOf = (locator: Locator) => locator.evaluate(element =>
+    getComputedStyle(element).fontFamily.split(',')[0]!.replace(/["']/g, '').trim())
+  const speedRow = panel.locator('div').filter({ has: page.getByText('FPS', { exact: true }) }).last()
+  expect(await fontOf(speedRow.getByText('FPS', { exact: true }))).toBe('Jersey 25')
+  expect(await fontOf(speedRow.locator(':scope > span').last())).toBe('Inter')
   const loaded = await page.evaluate(() => [...document.fonts]
     .filter(face => face.status === 'loaded')
     .map(face => face.family.replace(/["']/g, '')))
