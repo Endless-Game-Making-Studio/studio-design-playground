@@ -222,3 +222,100 @@ test('renaming a layer is not a step of its own', async ({ page }) => {
   await redo(page)
   await expect.poll(() => layerNames(page)).toEqual(['Layer 1', 'Sky'])
 })
+
+test('undo and redo add and duplicate frames', async ({ page }) => {
+  await openEditor(page)
+  await openAnimation(page)
+  await paint(page, 3, 3)
+
+  await frameTiles(page).first().getByRole('button', { name: 'Duplicate this frame' }).click()
+  await expect(duplicateButtons(page)).toHaveCount(2)
+  await panel(page).getByRole('button', { name: 'Create a new animation frame' }).click()
+  await expect(duplicateButtons(page)).toHaveCount(3)
+  await expect.poll(() => painted(page, 3, 3)).toBe(false)
+
+  await undo(page)
+  await expect(duplicateButtons(page)).toHaveCount(2)
+  // Back on the duplicate, which was the frame in front before the add.
+  await expect.poll(() => painted(page, 3, 3)).toBe(true)
+
+  await undo(page)
+  await expect(duplicateButtons(page)).toHaveCount(1)
+
+  await redo(page)
+  await expect(duplicateButtons(page)).toHaveCount(2)
+  await expect.poll(() => tilePainted(page, 1)).toBe(true)
+  await redo(page)
+  await expect(duplicateButtons(page)).toHaveCount(3)
+})
+
+test('undo brings a deleted frame back and puts the artist on it', async ({ page }) => {
+  await openEditor(page)
+  await openAnimation(page)
+  await paint(page, 3, 3)
+  await panel(page).getByRole('button', { name: 'Create a new animation frame' }).click()
+  await expect(duplicateButtons(page)).toHaveCount(2)
+  await paint(page, 8, 8)
+
+  await deleteFrame(page, 1)
+  await expect.poll(() => painted(page, 3, 3)).toBe(true)
+
+  await undo(page)
+  await expect(duplicateButtons(page)).toHaveCount(2)
+  await expect.poll(() => painted(page, 8, 8)).toBe(true)
+  expect(await painted(page, 3, 3)).toBe(false)
+
+  await redo(page)
+  await expect(duplicateButtons(page)).toHaveCount(1)
+  await expect.poll(() => painted(page, 3, 3)).toBe(true)
+})
+
+test('undo puts a dragged frame back in its place', async ({ page }) => {
+  await openEditor(page)
+  await openAnimation(page)
+  await paint(page, 3, 3)
+  await panel(page).getByRole('button', { name: 'Create a new animation frame' }).click()
+  await expect(duplicateButtons(page)).toHaveCount(2)
+
+  await frameTiles(page).nth(1).dragTo(frameTiles(page).nth(0))
+  await expect.poll(() => tilePainted(page, 1)).toBe(true)
+  expect(await tilePainted(page, 0)).toBe(false)
+
+  await undo(page)
+  await expect.poll(() => tilePainted(page, 0)).toBe(true)
+  expect(await tilePainted(page, 1)).toBe(false)
+
+  await redo(page)
+  await expect.poll(() => tilePainted(page, 1)).toBe(true)
+})
+
+test('drawing undo keeps its ten steps, its buttons and its shortcuts', async ({ page }) => {
+  await openEditor(page)
+  for (let x = 0; x < 11; x++) await paint(page, x, 0)
+  await expect.poll(() => painted(page, 10, 0)).toBe(true)
+
+  const undoButton = panel(page).getByRole('button', { name: 'Undo', exact: true })
+  for (let step = 0; step < 10; step++) await undo(page)
+  await expect(undoButton).toBeDisabled()
+  await expect.poll(() => painted(page, 1, 0)).toBe(false)
+  expect(await painted(page, 0, 0)).toBe(true)
+
+  await page.keyboard.press('Control+Shift+z')
+  await expect.poll(() => painted(page, 1, 0)).toBe(true)
+  await panel(page).getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect.poll(() => painted(page, 2, 0)).toBe(true)
+  await undoButton.click()
+  await expect.poll(() => painted(page, 2, 0)).toBe(false)
+})
+
+test('undoing a layer change leaves the saved file as it was', async ({ page }) => {
+  await openEditor(page)
+  await paint(page, 5, 5)
+  await expect.poll(() => storedProject(page)).toContain('#')
+  const before = await storedProject(page)
+
+  await addLayer(page)
+  await expect.poll(() => storedProject(page)).not.toBe(before)
+  await undo(page)
+  await expect.poll(() => storedProject(page)).toBe(before)
+})
