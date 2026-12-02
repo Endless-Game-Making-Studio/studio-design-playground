@@ -11,19 +11,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-// A square with nothing kept in it yet.
 export const Empty: Story = { args: { color: null } }
 
-// A kept colour.
 export const Filled: Story = {}
 
-// The kept colour is the one in hand.
 export const Selected: Story = { args: { selected: true } }
 
-// A colour is being dragged over the square and lands here if dropped.
 export const DropTarget: Story = { args: { color: null, dropTarget: true } }
 
-// The ten squares under the palette, a few kept, one ringed, one under a drag.
 export const Squares: Story = {
   render: () => ({
     components: { Swatch },
@@ -38,7 +33,7 @@ export const Squares: Story = {
           :color="color"
           :selected="slot === 0"
           :drop-target="slot === 3"
-          :aria-label="color ?? 'Empty square'"
+          :aria-label="color ?? 'Keep current colour here'"
         />
       </div>
     `
