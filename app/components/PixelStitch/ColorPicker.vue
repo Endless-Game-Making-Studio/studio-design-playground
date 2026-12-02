@@ -29,6 +29,10 @@ function typeHex(value: string | number) {
   if (hex) editor.currentColor.value = hex
 }
 
+// Text that isn't a whole code yet is marked as wrong, so typing a mistake
+// isn't silent; the colour itself stays the last whole code.
+const hexInvalid = computed(() => !parseHex(hexDraft.value))
+
 function showCurrentHex() {
   hexDraft.value = editor.currentColor.value
 }
@@ -173,10 +177,11 @@ function toggleEyedropper() {
               :model-value="hexDraft"
               :aria-label="t('pixelStitch.color.hex')"
               :maxlength="7"
+              :aria-invalid="hexInvalid || undefined"
               spellcheck="false"
               autocomplete="off"
               class="w-[92px]"
-              :ui="{ base: 'tb:px-2 tb:text-center' }"
+              :ui="{ base: ['tb:px-2 tb:text-center', hexInvalid && 'tb:border-error tb:outline-error'] }"
               @update:model-value="typeHex"
               @blur="showCurrentHex"
               @keydown.enter="showCurrentHex"

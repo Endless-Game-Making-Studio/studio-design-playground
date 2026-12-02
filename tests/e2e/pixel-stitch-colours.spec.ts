@@ -64,6 +64,26 @@ test('typing a hex code changes the colour the pencil draws with', async ({ page
   expect(await paintAndRead(page, 3, 3)).toBe('rgb(70, 151, 172)')
 })
 
+test('a code that isn\'t a colour marks the field and keeps the colour, until Enter or leaving puts the code back', async ({ page }) => {
+  await openEditor(page)
+  await typeHex(page, '#4697AC')
+  await expect(hexInput(page)).not.toHaveAttribute('aria-invalid', 'true')
+
+  await hexInput(page).fill('#12345g')
+  await expect(hexInput(page)).toHaveAttribute('aria-invalid', 'true')
+  await expect(current(page)).toHaveCSS('background-color', 'rgb(70, 151, 172)')
+  await hexInput(page).press('Enter')
+  await expect(hexInput(page)).toHaveValue('#4697AC')
+  await expect(hexInput(page)).not.toHaveAttribute('aria-invalid', 'true')
+
+  await hexInput(page).fill('#46')
+  await expect(hexInput(page)).toHaveAttribute('aria-invalid', 'true')
+  await hue(page).focus()
+  await expect(hexInput(page)).toHaveValue('#4697AC')
+  await expect(hexInput(page)).not.toHaveAttribute('aria-invalid', 'true')
+  expect(await paintAndRead(page, 2, 2)).toBe('rgb(70, 151, 172)')
+})
+
 test('the palette shows ten colours with four tones each, and a tone draws when clicked', async ({ page }) => {
   await openEditor(page)
   await expect(palette(page).getByRole('button')).toHaveCount(40)
