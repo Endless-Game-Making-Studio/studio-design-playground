@@ -55,6 +55,7 @@ test('the tool runs under the shell\'s policy without anything refused', async (
   await chooseFrom(page, 'Save', /Project/)
   await expect(panel(page).getByText('Project saved')).toBeVisible()
   await chooseFrom(page, 'Save', /PNG/)
+  await page.getByRole('dialog', { name: 'Export PNG' }).getByRole('button', { name: 'Export' }).click()
   await expect(panel(page).getByText('Frame exported')).toBeVisible()
   await chooseFrom(page, 'Save', /Sprite sheet/)
   await page.getByRole('dialog', { name: 'Export sprite sheet' }).getByRole('button', { name: 'Export' }).click()
