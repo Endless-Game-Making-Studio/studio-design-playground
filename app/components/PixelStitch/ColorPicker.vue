@@ -95,9 +95,9 @@ function onSquareClick(event: MouseEvent, slot: number, color: string | null) {
 }
 
 function onSquarePointerDown(event: PointerEvent, slot: number) {
-  if (event.pointerType === 'mouse') return
   cancelPress()
   longPressed = false
+  if (event.pointerType === 'mouse') return
   pressTimer = setTimeout(() => {
     longPressed = true
     keepHere(slot)
@@ -226,10 +226,10 @@ function toggleEyedropper() {
           :selected="isCurrent(color)"
           :drop-target="dropSlot === slot"
           :aria-label="color ?? t('pixelStitch.color.emptySquare')"
-          :tabindex="slot === activeSquare ? 0 : -1"
-          @focus="activeSquare = slot"
           :aria-describedby="color ? replaceHintId : undefined"
+          :tabindex="slot === activeSquare ? 0 : -1"
           class="touch-manipulation select-none [-webkit-touch-callout:none]"
+          @focus="activeSquare = slot"
           @keydown="onSquareKeydown($event, slot)"
           @click="onSquareClick($event, slot, color)"
           @pointerdown="onSquarePointerDown($event, slot)"
