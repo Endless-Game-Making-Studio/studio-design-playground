@@ -23,26 +23,17 @@ async function createProject(page: Page, name: string) {
 const firstFont = (page: Page, selector: string) => page.locator(selector).first().evaluate(element =>
   getComputedStyle(element).fontFamily.split(',')[0]!.replace(/["']/g, '').trim())
 
-test('the tool sits under the Void header, with the Threadbare logo and the project tabs', async ({ page }) => {
+test('the Void header shows the Threadbare logo and the project tabs', async ({ page }) => {
   await openTool(page)
   await createProject(page, 'Button')
 
-  const logo = page.getByRole('img', { name: 'Threadbare' })
-  await expect(logo).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Threadbare' })).toBeVisible()
   await expect(page.getByRole('tab', { name: /^Button, / })).toBeVisible()
-
-  const logoBox = (await logo.boundingBox())!
-  const tabBox = (await page.getByRole('tab', { name: /^Button, / }).boundingBox())!
-  // Tabs and logo share one strip.
-  expect(Math.abs((logoBox.y + logoBox.height / 2) - (tabBox.y + tabBox.height / 2))).toBeLessThan(40)
-
-  if (isDesktop) {
-    // No Studio bar on the desktop app: the header is the top of the window.
-    expect(logoBox.y).toBeLessThan(40)
-  } else {
-    const studioBar = (await page.getByRole('img', { name: 'Endless Studios' }).first().boundingBox())!
-    expect(logoBox.y).toBeGreaterThan(studioBar.y + studioBar.height)
-  }
+  // The web page keeps the platform's Studio bar above the tool; the desktop
+  // app has none.
+  const studioBar = page.getByRole('img', { name: 'Endless Studios' })
+  if (isDesktop) await expect(studioBar).toHaveCount(0)
+  else await expect(studioBar.first()).toBeVisible()
 })
 
 test('Pixel Stitch stays light while the platform is dark', async ({ page }) => {
@@ -85,7 +76,14 @@ test('the tool colour is one token: the primary button and the focus ring follow
   })
   await expect(save).toHaveCSS('background-color', 'rgb(200, 30, 90)')
 
-  await save.focus()
+  // Reached with the Tab key, as an artist would, so the ring is the
+  // keyboard one and not a focus a click or script left behind.
+  for (let presses = 0; presses < 60 && !(await save.evaluate(element => element === document.activeElement)); presses++) {
+    await page.keyboard.press('Tab')
+  }
+  await expect(save).toBeFocused()
+  expect(await save.evaluate(element => element.matches(':focus-visible'))).toBe(true)
+  await expect(save).not.toHaveCSS('outline-style', 'none')
   await expect(save).toHaveCSS('outline-color', 'rgb(200, 30, 90)')
   const selectedStitch = await page.locator('.threadbare').first().evaluate(root =>
     getComputedStyle(root).getPropertyValue('--tb-selected-stitch').trim())

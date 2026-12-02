@@ -23,7 +23,6 @@ import {
   loadProject,
   onProjectSaveFailed,
   onSaveEverything,
-  removeOldPalette,
   saveFailedNotice,
   saveKeptColors,
   saveProject
@@ -39,10 +38,14 @@ interface Cursor {
   layer: Layer | undefined
 }
 
+// Named so Undo and Redo can say what they took back or put again.
+type LayerAction = 'addLayer' | 'deleteLayer' | 'moveLayer'
+type FrameAction = 'addFrame' | 'deleteFrame' | 'duplicateFrame' | 'moveFrame'
+
 type HistoryChange =
   | { kind: 'pixels', layer: Layer, before: PixelGrid, after: PixelGrid }
-  | { kind: 'layers', frame: Frame, before: Layer[], after: Layer[] }
-  | { kind: 'frames', before: Frame[], after: Frame[] }
+  | { kind: 'layers', action: LayerAction, frame: Frame, before: Layer[], after: Layer[] }
+  | { kind: 'frames', action: FrameAction, before: Frame[], after: Frame[] }
 
 type HistoryEntry = HistoryChange & { cursorBefore: Cursor, cursorAfter: Cursor }
 
@@ -96,8 +99,8 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }, color === 'error' ? NOTICE_ERROR_MS : NOTICE_MS)
   }
 
-  function notify(key: string, color: 'success' | 'error' | 'info' = 'success') {
-    showNotice(t(`pixelStitch.toast.${key}`), color)
+  function notify(key: string, color: 'success' | 'error' | 'info' = 'success', params: Record<string, string> = {}) {
+    showNotice(t(`pixelStitch.toast.${key}`, params), color)
   }
 
   onBeforeUnmount(() => {
@@ -201,20 +204,20 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     historyIndex.value = history.value.length - 1
   }
 
-  function recordLayers(frame: Frame, change: () => void) {
+  function recordLayers(frame: Frame, action: LayerAction, change: () => void) {
     settleLayerOrder()
     const before = [...frame.layers]
     const cursorBefore = cursor()
     change()
-    record({ kind: 'layers', frame, before, after: [...frame.layers] }, cursorBefore)
+    record({ kind: 'layers', action, frame, before, after: [...frame.layers] }, cursorBefore)
   }
 
-  function recordFrames(change: () => void) {
+  function recordFrames(action: FrameAction, change: () => void) {
     settleLayerOrder()
     const before = [...frames.value]
     const cursorBefore = cursor()
     change()
-    record({ kind: 'frames', before, after: [...frames.value] }, cursorBefore)
+    record({ kind: 'frames', action, before, after: [...frames.value] }, cursorBefore)
   }
 
   function resetHistory() {
@@ -237,6 +240,11 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     else if (entry.kind === 'layers') entry.frame.layers = [...entry[side]]
     else frames.value = [...entry[side]]
     restoreCursor(side === 'before' ? entry.cursorBefore : entry.cursorAfter)
+    // A drawing step shows itself on the board; a layer or frame coming and
+    // going is easy to miss, and a screen reader hears nothing at all.
+    if (entry.kind !== 'pixels') {
+      notify(side === 'before' ? 'undid' : 'redid', 'success', { action: t(`pixelStitch.history.${entry.action}`) })
+    }
   }
 
   function undo() {
@@ -300,7 +308,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }, frame.layers.length)
     const nextId = frame.layers.reduce((highest, layer) => Math.max(highest, layer.id), 0) + 1
 
-    recordLayers(frame, () => {
+    recordLayers(frame, 'addLayer', () => {
       frame.layers.push(createLayer(canvasSize.value, nextId, `Layer ${highestNumber + 1}`))
       currentLayerIndex.value = frame.layers.length - 1
     })
@@ -314,7 +322,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
       notify('cannotDeleteLastLayer', 'error')
       return
     }
-    recordLayers(frame, () => {
+    recordLayers(frame, 'deleteLayer', () => {
       frame.layers.splice(index, 1)
       currentLayerIndex.value = Math.min(currentLayerIndex.value, frame.layers.length - 1)
     })
@@ -352,7 +360,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   function reorderLayer(from: number, to: number) {
     const frame = currentFrame.value
     if (!frame || from === to || to < 0 || to >= frame.layers.length) return
-    recordLayers(frame, () => {
+    recordLayers(frame, 'moveLayer', () => {
       const [moved] = frame.layers.splice(from, 1)
       frame.layers.splice(to, 0, moved!)
       currentLayerIndex.value = to
@@ -380,7 +388,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     cancelLayerOrder()
     const after = [...pending.frame.layers]
     if (after.every((layer, index) => toRaw(layer) === toRaw(pending.before[index]))) return
-    record({ kind: 'layers', frame: pending.frame, before: pending.before, after }, pending.cursorBefore)
+    record({ kind: 'layers', action: 'moveLayer', frame: pending.frame, before: pending.before, after }, pending.cursorBefore)
   }
 
   onBeforeUnmount(cancelLayerOrder)
@@ -433,7 +441,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   // ─── Frames ───────────────────────────────────────────────────────────────
 
   function addFrame() {
-    recordFrames(() => {
+    recordFrames('addFrame', () => {
       frames.value.push(createFrame(canvasSize.value, Date.now()))
       currentFrameIndex.value = frames.value.length - 1
       currentLayerIndex.value = 0
@@ -446,7 +454,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
       notify('cannotDeleteLastFrame', 'error')
       return
     }
-    recordFrames(() => {
+    recordFrames('deleteFrame', () => {
       frames.value.splice(index, 1)
       currentFrameIndex.value = Math.min(currentFrameIndex.value, frames.value.length - 1)
       currentLayerIndex.value = 0
@@ -457,7 +465,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   function duplicateFrame(index: number) {
     const source = frames.value[index]
     if (!source) return
-    recordFrames(() => {
+    recordFrames('duplicateFrame', () => {
       frames.value.splice(index + 1, 0, {
         id: Date.now(),
         layers: source.layers.map((layer, offset) => ({
@@ -473,7 +481,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
 
   function reorderFrames(from: number, to: number) {
     if (from === to || !frames.value[from] || !frames.value[to]) return
-    recordFrames(() => {
+    recordFrames('moveFrame', () => {
       const [moved] = frames.value.splice(from, 1)
       frames.value.splice(to, 0, moved!)
       // Follow whichever frame the artist was editing rather than the index.
@@ -691,7 +699,6 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
 
     if (persist && !keptColorsLoaded.value) {
       keptColorsLoaded.value = true
-      removeOldPalette()
       const saved = loadKeptColors()
       if (saved) keptColors.value = saved
     }

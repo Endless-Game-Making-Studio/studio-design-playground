@@ -475,7 +475,18 @@
       "storageFull": "Couldn't save: this browser's storage is full. Save the project as a file, or delete projects you don't need.",
       "diskSaveFailed": "Couldn't save to disk. Check that there's free space, or save the project as a file somewhere else.",
       "failedToSaveFile": "Couldn't save the file there. Pick another folder, or check that there's free space.",
-      "failedToOpenFile": "Couldn't open that file"
+      "failedToOpenFile": "Couldn't open that file",
+      "undid": "Undo: {action}",
+      "redid": "Redo: {action}"
+    },
+    "history": {
+      "addLayer": "add layer",
+      "deleteLayer": "delete layer",
+      "moveLayer": "move layer",
+      "addFrame": "add frame",
+      "deleteFrame": "delete frame",
+      "duplicateFrame": "duplicate frame",
+      "moveFrame": "move frame"
     },
     "save": "Save",
     "files": {

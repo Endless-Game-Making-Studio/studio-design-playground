@@ -331,3 +331,23 @@ test('undoing a layer change leaves the saved file as it was', async ({ page }) 
   await undo(page)
   await expect.poll(() => storedProject(page)).toBe(before)
 })
+
+test('undo and redo of a layer or frame change say what they did', async ({ page }) => {
+  await openEditor(page)
+  const notice = panel(page).locator('[aria-live="polite"][aria-atomic="true"]')
+
+  await addLayer(page)
+  await expect(notice).toHaveText('Layer added')
+  await undo(page)
+  await expect(notice).toHaveText('Undo: add layer')
+  await redo(page)
+  await expect(notice).toHaveText('Redo: add layer')
+
+  await openAnimation(page)
+  await panel(page).getByRole('button', { name: 'Create a new animation frame' }).click()
+  await deleteFrame(page, 1)
+  await undo(page)
+  await expect(notice).toHaveText('Undo: delete frame')
+  await redo(page)
+  await expect(notice).toHaveText('Redo: delete frame')
+})
