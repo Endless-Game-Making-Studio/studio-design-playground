@@ -258,6 +258,19 @@ test('a drawing from before projects existed opens as "Untitled 1"', async ({ pa
   expect(await storedPixels(page, 'Untitled 1')).toBe(16)
 })
 
+test('a palette saved by the old version is removed when the tool loads, before any project exists', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    localStorage.setItem('pixel-stitch-palette', JSON.stringify([['#123456']]))
+  })
+
+  await openTool(page)
+  await expect(page.getByRole('button', { name: 'Create project' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pixel-stitch-palette'))).toBeNull()
+  await expect(page.getByRole('tab')).toHaveText(['New project'])
+})
+
 test('save names the project file after the project; import opens a file in a new tab', async ({ page }) => {
   await openTool(page)
   await createProject(page, 'Hero walk')

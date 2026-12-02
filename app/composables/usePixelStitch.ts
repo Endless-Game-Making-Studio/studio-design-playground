@@ -23,7 +23,6 @@ import {
   loadProject,
   onProjectSaveFailed,
   onSaveEverything,
-  removeOldPalette,
   saveFailedNotice,
   saveKeptColors,
   saveProject
@@ -691,7 +690,6 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
 
     if (persist && !keptColorsLoaded.value) {
       keptColorsLoaded.value = true
-      removeOldPalette()
       const saved = loadKeptColors()
       if (saved) keptColors.value = saved
     }

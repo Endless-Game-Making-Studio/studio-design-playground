@@ -48,9 +48,11 @@ const remove = (key: string) => usePixelStitchHost().storage.remove(key)
  * Reads what the first render needs: the projects list, the workspace, the
  * kept colours, the drawing from before projects existed, and every project open as
  * a tab. Awaited behind the "nothing renders until storage has been read" gate.
+ * Also drops the old palette, so it goes on load even if no editor ever opens.
  */
 export async function preloadStorage() {
   const { storage } = usePixelStitchHost()
+  storage.remove(OLD_PALETTE_KEY)
   await storage.load([INDEX_KEY, WORKSPACE_KEY, KEPT_COLORS_KEY, LEGACY_PROJECT_KEY])
   await storage.load((loadWorkspace()?.open ?? []).map(projectKey))
 }
@@ -161,10 +163,6 @@ export function loadKeptColors(): (string | null)[] | null {
 
 export function saveKeptColors(colors: (string | null)[]) {
   write(KEPT_COLORS_KEY, colors)
-}
-
-export function removeOldPalette() {
-  remove(OLD_PALETTE_KEY)
 }
 
 // Characters Windows and macOS refuse in a file name. Everything else in the
