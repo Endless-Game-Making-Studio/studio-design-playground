@@ -84,7 +84,8 @@ test('control labels are set in Jersey 25 and body text in Inter', async ({ page
   await page.evaluate(() => document.fonts.ready)
 
   expect(await firstFont(page, 'button:has-text("Save")')).toBe('Jersey 25')
-  expect(await firstFont(page, '[role="tabpanel"]:visible p')).toBe('Inter')
+  // The notice line along the foot of the board: body text, set in Inter.
+  expect(await firstFont(page, '[role="tabpanel"]:visible div[aria-live="polite"]')).toBe('Inter')
   const loaded = await page.evaluate(() => [...document.fonts]
     .filter(face => face.status === 'loaded')
     .map(face => face.family.replace(/["']/g, '')))
