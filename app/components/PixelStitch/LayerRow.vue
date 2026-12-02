@@ -108,7 +108,7 @@ defineExpose({ focusGrip: () => gripRef.value?.focus() })
           <button
             ref="gripRef"
             type="button"
-            class="-mx-1 flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-[4px] text-tb-ink transition-colors hover:bg-tb-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus active:cursor-grabbing"
+            class="-mx-1 flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-[4px] text-tb-ink transition-[background-color] hover:bg-tb-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus active:cursor-grabbing"
             :aria-label="t('pixelStitch.layers.reorderLabel', { name: layer.name })"
             @click.stop
             @keydown="onGripKeyDown"
