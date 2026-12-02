@@ -200,7 +200,7 @@ async function onImportSheet(file: Blob, columns: number, rows: number) {
     editor.frames.value = imported
     editor.currentFrameIndex.value = 0
     editor.currentLayerIndex.value = 0
-    editor.resetHistory(imported[0]!.layers[0]!.data)
+    editor.resetHistory()
     editor.showNotice(t('pixelStitch.toast.importedFrames', { count: imported.length }))
   } catch {
     editor.notify('failedToImportSpriteSheet', 'error')
