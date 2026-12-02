@@ -103,6 +103,14 @@
   font-family: var(--font-sans);
 }
 
+/* The page keeps a scrollbar gutter on every page (main.css). Beside a tool
+   it showed the platform background, dark in platform dark mode next to the
+   light tool; here it takes the tool's panel white (--tb-panel, which only
+   exists inside the root). */
+html:has(.threadbare) {
+  background-color: #ffffff;
+}
+
 /* The dashed stitch 4 px inside a control's edge: 1.5 px, dash 4, gap 3. A
    border can't set its dash, so the line is an SVG mask filled with the stitch
    colour; the stroke straddles the mask's edge and only its inner 1.5 px
