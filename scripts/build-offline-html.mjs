@@ -152,7 +152,7 @@ function inlineCss(publicDir, css) {
 function buildJsonShim(nuxtDir) {
   const files = Object.fromEntries(walk(join(nuxtDir, 'builds')).map(file =>
     [`/_nuxt/${relative(nuxtDir, file).split(sep).join('/')}`, readFileSync(file, 'utf8')]))
-  return `(()=>{const files=${JSON.stringify(files)};const fetch=window.fetch;`
+  return `(()=>{const files=${JSON.stringify(files).replace(/</g, '\\u003c')};const fetch=window.fetch;`
     + `window.fetch=function(input,init){const url=String(typeof input==='string'||input instanceof URL?input:input.url).split('?')[0];`
     + `const key=Object.keys(files).find(k=>url.endsWith(k));`
     + `return key?Promise.resolve(new Response(files[key],{headers:{'Content-Type':'application/json'}})):fetch.apply(this,arguments)}})()`
@@ -226,6 +226,7 @@ const cssFiles = readdirSync(nuxtDir).filter(name => name.endsWith('.css'))
 const entryCss = /<link rel="stylesheet" href="\/_nuxt\/([^"]+)"[^>]*>/.exec(html)?.[1]
 const orderedCss = [entryCss, ...cssFiles.filter(name => name !== entryCss)]
 const styles = orderedCss.map(name => inlineCss(publicDir, readFileSync(join(nuxtDir, name), 'utf8'))).join('\n')
+if (/<\/style/i.test(styles)) throw new Error('A stylesheet contains </style>, which would end the inline <style> early')
 
 html = replaceExpected(html, /<script type="importmap">[\s\S]*?<\/script>/g, '', 1, 'import map')
 html = html.replace(/<link rel="(?:modulepreload|prefetch|stylesheet)"[^>]*>/g, '')
