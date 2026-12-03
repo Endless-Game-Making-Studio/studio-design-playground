@@ -430,7 +430,12 @@
       "title": "Piel de cebolla",
       "tooltip": "Mostrar fantasmas de los fotogramas vecinos mientras dibujas",
       "legendPrevious": "Anterior",
-      "legendNext": "Siguiente"
+      "legendNext": "Siguiente",
+      "previousTooltip": "Cuántos fotogramas anteriores se ven como fantasmas",
+      "nextTooltip": "Cuántos fotogramas siguientes se ven como fantasmas",
+      "strength": "Intensidad",
+      "strengthTooltip": "Cuánto se ven los fantasmas más cercanos; los más lejanos se desvanecen",
+      "strengthValue": "{value}%"
     },
     "sheet": {
       "exportTitle": "Exportar hoja de sprites",
