@@ -16,6 +16,7 @@ The `Pixel Stitch desktop` workflow (`.github/workflows/pixel-stitch-desktop.yml
    - `Pixel.Stitch_<version>_amd64.deb`: Ubuntu, Debian
    - `Pixel.Stitch-<version>-1.x86_64.rpm`: Fedora
    - `Pixel.Stitch_<version>_amd64.AppImage`: other distributions. It carries its own WebKitGTK, so it's much larger and has no size budget.
+   - `Pixel.Stitch_<version>_offline.zip`: one HTML file (`npm run build:offline`) that opens from disk in any browser, with no install, server or network. It keeps projects in that browser's storage, apart from the desktop app's.
 4. Run the checklist below on both systems with the files from the draft.
 5. Publish the draft.
 
@@ -116,6 +117,12 @@ On Windows, `npm run test:shell` covers this. On Ubuntu it has to be done by han
 | Windows: Settings → Apps → Installed apps → Pixel Stitch → Uninstall. It runs without a UAC prompt. | [ ] | n/a |
 | Ubuntu: `sudo apt remove <package>` (find the name with `dpkg -l \| grep -i stitch`). | n/a | [ ] |
 | The Start menu or launcher entry is gone, and so is the install folder. | [ ] | [ ] |
+
+### Offline HTML
+
+| Step | Windows | Ubuntu |
+| --- | --- | --- |
+| With the network off, unzip the offline .zip and double-click `Pixel Stitch.html`: it opens in the browser with its fonts, draws, **Save → PNG** downloads the image, and after a reload the project is still there. | [ ] | [ ] |
 
 ### Portable exe (Windows only)
 
