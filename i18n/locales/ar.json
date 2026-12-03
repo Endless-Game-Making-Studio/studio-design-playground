@@ -236,6 +236,27 @@
         "stay": "لا تخرج",
         "quit": "اخرج على أي حال"
       }
+    },
+    "export": {
+      "pngTitle": "تصدير PNG",
+      "preview": "معاينة",
+      "scale": "الحجم",
+      "whiteBackground": "خلفية بيضاء",
+      "outputSize": "حجم الملف الناتج",
+      "pixels": "⁦{width} × {height} px⁩",
+      "cancel": "إلغاء",
+      "export": "تصدير",
+      "gifTitle": "تصدير GIF",
+      "animation": "الرسوم المتحركة",
+      "framesAtFps": "{count} إطار · ⁦{fps} FPS⁩ | {count} إطارات · ⁦{fps} FPS⁩",
+      "sheetTitle": "تصدير ورقة الرسوم",
+      "grid": "الشبكة",
+      "gridSize": "⁦{columns} × {rows}⁩"
+    },
+    "submit": {
+      "label": "حفظ وإرسال إلى Endless Studios",
+      "notice": "تم حفظ الصورة، جارٍ فتح Endless Studios",
+      "openFailed": "تم حفظ الصورة، لكن Endless Studios لم يُفتح. اذهب إلى studio.endlessstudios.com لإرسالها."
     }
   }
 }
