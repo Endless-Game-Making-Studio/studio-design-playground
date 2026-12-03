@@ -45,3 +45,18 @@ export const ClosedWhilePlaying: Story = {
     }
   })]
 }
+
+// Figma 7.2: onion skinning on, reaching three frames back and two ahead at
+// 50%. The ghosted tiles take the ring of their side.
+export const OnionSkinAdjusted: Story = {
+  decorators: [withEditor({
+    width: PANEL_WIDTH,
+    seed: (editor) => {
+      animation(editor)
+      editor.currentFrameIndex.value = 3
+      editor.onionSkin.value = true
+      editor.onionSettings.value = { previous: 3, next: 2, strength: 50 }
+      editor.animationPanelOpen.value = true
+    }
+  })]
+}

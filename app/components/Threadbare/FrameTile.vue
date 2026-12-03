@@ -6,9 +6,10 @@
  * only draws; selecting, dragging and the actions are the caller's, through
  * its slots and attributes.
  *
- * `previous` and `next` are the neighbours of the current frame while onion
- * skinning is on: the outline takes the colour of the ghost each one draws on
- * the board. `add` is the dashed tile at the end of the strip.
+ * `previous` and `next` are the frames before and after the current one that
+ * cast a ghost while onion skinning is on: the outline takes the colour of the
+ * ghost each one draws on the board. `add` is the dashed tile at the end of
+ * the strip.
  */
 withDefaults(defineProps<{
   state?: 'default' | 'selected' | 'previous' | 'next' | 'add'
@@ -28,8 +29,8 @@ defineSlots<{
   actions?: () => unknown
 }>()
 
-// The two neighbours take the onion skin colours, the same two the board's
-// ghosts are drawn in.
+// Ghosted frames take the onion skin colours, the same two the board's ghosts
+// are drawn in.
 const OUTLINE = {
   default: 'border-tb-ink bg-tb-control hover:bg-tb-hover',
   selected: 'border-tb-ink bg-tb-selected',

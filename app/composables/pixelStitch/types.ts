@@ -42,6 +42,13 @@ export interface ExportSettings {
 /** Each export window remembers its own last choice. */
 export type ExportKind = 'png' | 'gif' | 'sheet'
 
+/** How many ghosts show on each side of the current frame, and the strength of the nearest, in percent. */
+export interface OnionSettings {
+  previous: number
+  next: number
+  strength: number
+}
+
 export interface ProjectData {
   version: 1
   canvasSize: number
@@ -52,6 +59,9 @@ export interface ProjectData {
   // `version: 1` files and ignores fields it doesn't know, so files stay
   // interchangeable both ways.
   exportSettings?: Partial<Record<ExportKind, ExportSettings>>
+  // Optional for the same reason, and only written once it differs from the
+  // defaults.
+  onionSettings?: OnionSettings
 }
 
 /**

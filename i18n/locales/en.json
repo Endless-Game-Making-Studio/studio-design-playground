@@ -430,7 +430,12 @@
       "title": "Onion skinning",
       "tooltip": "Show ghosts of the neighbouring frames while you draw",
       "legendPrevious": "Previous",
-      "legendNext": "Next"
+      "legendNext": "Next",
+      "previousTooltip": "How many frames before this one show as ghosts",
+      "nextTooltip": "How many frames after this one show as ghosts",
+      "strength": "Strength",
+      "strengthTooltip": "How strongly the nearest ghosts show; farther ones fade",
+      "strengthValue": "{value}%"
     },
     "sheet": {
       "exportTitle": "Export sprite sheet",
