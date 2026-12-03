@@ -17,6 +17,9 @@ export const Filled: Story = {}
 
 export const Selected: Story = { args: { selected: true } }
 
+// A colour painted below full opacity, over the board's checkerboard.
+export const SeeThrough: Story = { args: { color: '#E76161', alpha: 0.5 } }
+
 export const DropTarget: Story = { args: { color: null, dropTarget: true } }
 
 export const Squares: Story = {

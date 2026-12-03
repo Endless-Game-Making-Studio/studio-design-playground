@@ -430,7 +430,12 @@
       "title": "Piel de cebolla",
       "tooltip": "Mostrar fantasmas de los fotogramas vecinos mientras dibujas",
       "legendPrevious": "Anterior",
-      "legendNext": "Siguiente"
+      "legendNext": "Siguiente",
+      "previousTooltip": "Cuántos fotogramas anteriores se ven como fantasmas",
+      "nextTooltip": "Cuántos fotogramas siguientes se ven como fantasmas",
+      "strength": "Intensidad",
+      "strengthTooltip": "Cuánto se ven los fantasmas más cercanos; los más lejanos se desvanecen",
+      "strengthValue": "{value}%"
     },
     "sheet": {
       "exportTitle": "Exportar hoja de sprites",
@@ -574,6 +579,22 @@
       "label": "Guardar y enviar a Endless Studios",
       "notice": "Imagen guardada, abriendo Endless Studios",
       "openFailed": "Imagen guardada, pero Endless Studios no se abrió. Ve a studio.endlessstudios.com para enviarla."
+    },
+    "importSize": {
+      "title": "Importar imagen",
+      "size": "{size} × {size}",
+      "newProject": "Proyecto nuevo",
+      "thisBoard": "Este lienzo",
+      "newProjectPreview": "La imagen como un proyecto nuevo de {size} × {size}",
+      "thisBoardPreview": "La imagen ajustada a este lienzo de {size} × {size}",
+      "fit": "Ajustar a este lienzo",
+      "openAsNew": "Abrir como proyecto nuevo",
+      "opened": "Se abrió {file} como un proyecto nuevo de {size} × {size}"
+    },
+    "opacity": {
+      "label": "Opacidad",
+      "slider": "Opacidad del pincel",
+      "tooltip": "Cuánto se transparenta lo que pintan el lápiz y el relleno. Por debajo del 100 %, el color se mezcla con el píxel de debajo"
     }
   },
   "auth": {

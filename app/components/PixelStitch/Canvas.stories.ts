@@ -48,6 +48,20 @@ export const OnionSkinning: Story = {
   })]
 }
 
+// Three ghosts behind and two ahead at 50%: the nearest on each side at the
+// full strength, the farther ones fading toward nothing.
+export const OnionSkinAdjusted: Story = {
+  decorators: [withEditor({
+    seed: (editor) => {
+      paintSample(editor)
+      addFrames(editor, 5)
+      editor.currentFrameIndex.value = 3
+      editor.onionSkin.value = true
+      editor.onionSettings.value = { previous: 3, next: 2, strength: 50 }
+    }
+  })]
+}
+
 // The select tool puts a hint above the canvas explaining the copy/paste
 // keystrokes, since nothing else on screen advertises them.
 export const SelectToolHint: Story = {

@@ -143,6 +143,16 @@ function onSquareKeydown(event: KeyboardEvent, slot: number) {
   keptRowRef.value?.querySelectorAll<HTMLElement>('button')[next]?.focus()
 }
 
+// ─── Brush opacity ──────────────────────────────────────────────────────────
+
+// USlider names its thumb, the part a screen reader lands on, "Thumb" and
+// takes no prop for it, so the name is set on the element once it exists and
+// again when the language changes.
+const opacitySlider = ref<{ $el?: Element } | null>(null)
+watchEffect(() => {
+  opacitySlider.value?.$el?.querySelector('[role="slider"]')?.setAttribute('aria-label', t('pixelStitch.opacity.slider'))
+})
+
 // ─── Eyedropper ─────────────────────────────────────────────────────────────
 
 const eyedropperActive = computed(() => editor.currentTool.value === 'eyedropper')
@@ -166,6 +176,7 @@ function toggleEyedropper() {
               role="img"
               draggable="true"
               :color="editor.currentColor.value"
+              :alpha="editor.brushOpacity.value / 100"
               :aria-label="t('pixelStitch.color.current', { color: editor.currentColor.value })"
               class="cursor-grab active:cursor-grabbing"
               @dragstart="onDragStart"
@@ -206,6 +217,24 @@ function toggleEyedropper() {
         </UTooltip>
       </template>
     </PixelStitchColorField>
+
+    <!-- The brush's opacity, under the hue it goes with. The number reads in
+         Inter like every readout in the tool. -->
+    <div class="flex h-[34px] items-center gap-2">
+      <span class="font-jersey text-[18px] leading-none text-tb-ink">{{ t('pixelStitch.opacity.label') }}</span>
+      <UTooltip :text="t('pixelStitch.opacity.tooltip')">
+        <USlider
+          ref="opacitySlider"
+          v-model="editor.brushOpacity.value"
+          :min="0"
+          :max="100"
+          :step="1"
+          class="grow"
+          :aria-label="t('pixelStitch.opacity.slider')"
+        />
+      </UTooltip>
+      <span data-testid="brush-opacity-value" class="min-w-[34px] shrink-0 text-right text-[13px] leading-none tabular-nums text-tb-muted">{{ editor.brushOpacity.value }}%</span>
+    </div>
 
     <ThreadbarePalette
       :ramps="ramps"

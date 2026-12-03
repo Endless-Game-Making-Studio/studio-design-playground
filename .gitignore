@@ -37,6 +37,9 @@ npm-debug.log*
 .nuxt-desktop/
 .output-desktop/
 
+# offline single-file HTML (npm run build:offline)
+.output-offline/
+
 # desktop shell (src-tauri): Cargo build output and tauri-build's generated schemas
 src-tauri/target/
 src-tauri/gen/

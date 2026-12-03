@@ -2,6 +2,7 @@ import type { ExportSettings, Frame, PixelGrid } from './types'
 import { renderFrameToCanvas } from './render'
 import { DEFAULT_EXPORT_SETTINGS } from './exportSettings'
 import { createLayer } from './project'
+import { formatPixel } from './pixel'
 
 export interface SpriteSheetConfig {
   columns: number
@@ -58,10 +59,10 @@ export function importSpriteSheet(
         const pixel = ((startY + y) * imageData.width + (startX + x)) * 4
         const alpha = imageData.data[pixel + 3]!
         if (alpha === 0) continue
-        // rgba() rather than hex: a sprite sheet can carry partial alpha, and
-        // flattening it to hex here would harden soft edges into solid pixels.
-        const [r, g, b] = [imageData.data[pixel]!, imageData.data[pixel + 1]!, imageData.data[pixel + 2]!]
-        data[y]![x] = `rgba(${r},${g},${b},${alpha / 255})`
+        // Alpha kept (`#RRGGBBAA` below full): a sprite sheet can carry
+        // partial alpha, and dropping it would harden soft edges into solid
+        // pixels.
+        data[y]![x] = formatPixel([imageData.data[pixel]!, imageData.data[pixel + 1]!, imageData.data[pixel + 2]!, alpha])
       }
     }
 

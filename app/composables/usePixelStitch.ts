@@ -3,6 +3,7 @@ import type {
   ExportSettings,
   Frame,
   Layer,
+  OnionSettings,
   PixelGrid,
   PixelTool,
   Point,
@@ -16,11 +17,12 @@ import {
   createFrame,
   createLayer,
   emptyGrid,
-  hexToRgb,
   isHexColor
 } from '~/composables/pixelStitch/project'
+import { normalizeFrames, parsePixel } from '~/composables/pixelStitch/pixel'
 import { KEPT_COLOR_COUNT } from '~/composables/pixelStitch/color'
 import { cleanExportSettings, exportSettingsFor } from '~/composables/pixelStitch/exportSettings'
+import { cleanOnionSettings, DEFAULT_ONION_SETTINGS, isDefaultOnionSettings } from '~/composables/pixelStitch/onionSettings'
 import {
   loadKeptColors,
   loadProject,
@@ -127,6 +129,10 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   // ─── Tool state ───────────────────────────────────────────────────────────
 
   const currentColor = ref('#FF00FF')
+  // The brush's, not the colour's: the code stays solid and the palette and
+  // kept colours never carry it. A whole percent, 0–100. Not saved: a new
+  // session starts painting solid.
+  const brushOpacity = ref(100)
   const currentTool = ref<PixelTool>('pencil')
   const brushSize = ref(1)
   const eraserSize = ref(1)
@@ -180,10 +186,10 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
 
   onBeforeUnmount(stopPlayback)
 
-  // On or off, nothing else. Two ghost colours carry one neighbour each way;
-  // reaching further needs either fading the more distant ghosts in the same
-  // colour or more tones on the strip, which is a separate decision.
+  // On or off is a view choice, like the grid, and isn't saved. How far the
+  // ghosts reach and how strong they are belongs to the drawing, so it is.
   const onionSkin = ref(false)
+  const onionSettings = ref<OnionSettings>({ ...DEFAULT_ONION_SETTINGS })
 
   const selection = ref<Selection | null>(null)
   const clipboard = ref<PixelGrid | null>(null)
@@ -549,13 +555,13 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }
 
     const backgroundColor = ranked[0]![0]
-    const backgroundRgb = hexToRgb(backgroundColor)
+    const backgroundRgb = parsePixel(backgroundColor)
 
     setLayerData(
       layer.data.map(row => row.map((color) => {
         if (!color) return color
         if (color.toUpperCase() === backgroundColor) return ''
-        const rgb = backgroundRgb && hexToRgb(color)
+        const rgb = backgroundRgb && parsePixel(color)
         if (!rgb || !backgroundRgb) return color
         const distance = Math.hypot(rgb[0] - backgroundRgb[0], rgb[1] - backgroundRgb[1], rgb[2] - backgroundRgb[2])
         return distance <= BACKGROUND_TOLERANCE ? '' : color
@@ -674,7 +680,8 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
       fps: fps.value,
       currentFrameIndex: currentFrameIndex.value,
       frames: frames.value,
-      ...(exportSettings.value ? { exportSettings: exportSettings.value } : {})
+      ...(exportSettings.value ? { exportSettings: exportSettings.value } : {}),
+      ...(isDefaultOnionSettings(onionSettings.value) ? {} : { onionSettings: { ...onionSettings.value } })
     }
   }
 
@@ -696,11 +703,13 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
         delete legacy.visible
       }
     }
+    normalizeFrames(data.frames)
 
     frames.value = data.frames
     canvasSize.value = data.canvasSize
     fps.value = data.fps
     exportSettings.value = cleanExportSettings(data.exportSettings)
+    onionSettings.value = cleanOnionSettings(data.onionSettings)
     currentFrameIndex.value = Math.min(data.currentFrameIndex, data.frames.length - 1)
     currentLayerIndex.value = 0
     resetHistory()
@@ -758,7 +767,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }
   }
 
-  watch([frames, canvasSize, fps, currentFrameIndex, exportSettings], () => {
+  watch([frames, canvasSize, fps, currentFrameIndex, exportSettings, onionSettings], () => {
     if (!persist) return
     if (autoSaveTimer) clearTimeout(autoSaveTimer)
     autoSaveTimer = setTimeout(saveNow, 1000)
@@ -797,6 +806,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     fps,
     // tools
     currentColor,
+    brushOpacity,
     currentTool,
     brushSize,
     eraserSize,
@@ -808,6 +818,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     isPlaying,
     animationPanelOpen,
     onionSkin,
+    onionSettings,
     selection,
     clipboard,
     pastePreview,

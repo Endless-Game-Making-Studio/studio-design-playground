@@ -11,12 +11,27 @@ const props = withDefaults(defineProps<{
   selected?: boolean
   /** A dragged colour is over the square and lands here if dropped. */
   dropTarget?: boolean
+  /** How opaque the fill is, 0–1. Below 1 it sits over a checkerboard. */
+  alpha?: number
   as?: string
 }>(), {
   color: null,
   selected: false,
   dropTarget: false,
+  alpha: 1,
   as: 'button'
+})
+
+// The board's own checkerboard colours, so a see-through colour reads the
+// same here as on an empty pixel. Two squares a side, as in the design.
+const fill = computed(() => {
+  if (!props.color || props.dropTarget) return undefined
+  if (props.alpha >= 1) return { backgroundColor: props.color }
+  const see = `color-mix(in srgb, ${props.color} ${Math.round(props.alpha * 100)}%, transparent)`
+  return {
+    backgroundImage: `linear-gradient(${see}, ${see}), repeating-conic-gradient(#e2e8f0 0 25%, #f8fafc 0 50%)`,
+    backgroundSize: 'auto, 13px 13px'
+  }
 })
 
 const state = computed(() => {
@@ -37,6 +52,6 @@ const state = computed(() => {
     :type="as === 'button' ? 'button' : undefined"
     class="relative size-[26px] shrink-0 rounded-[3px] outline-tb-focus focus-visible:outline-2 focus-visible:outline-offset-2"
     :class="[state, as === 'button' && 'cursor-pointer']"
-    :style="color && !dropTarget ? { backgroundColor: color } : undefined"
+    :style="fill"
   />
 </template>

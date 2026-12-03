@@ -4,6 +4,7 @@ import { usePixelStitchHost } from './host'
 import { projectFileType } from './fileTypes'
 import { KEPT_COLOR_COUNT } from './color'
 import { isHexColor } from './project'
+import { normalizeFrames } from './pixel'
 
 // Before projects existed the tool kept one drawing under this key. It is only
 // read once more, by the migration, and removed after.
@@ -191,6 +192,7 @@ export async function openProjectFile(t: (key: string) => string): Promise<{ dat
   try {
     const parsed = JSON.parse(await file.data.text())
     if (!isProjectData(parsed)) return null
+    normalizeFrames(parsed.frames)
     return { data: parsed, name: file.name.replace(/\.(tps|json)$/i, '') }
   } catch {
     return null
