@@ -77,11 +77,14 @@ async function onWheel(event: WheelEvent) {
   container.scrollTop += after.top + v * after.height - event.clientY
 }
 
-// Space-drag pans the area. It has to suppress the drawing handlers while it
-// is held, or a pan would lay down a stroke.
+// Space-drag and middle-button drag pan the area (the middle button as in
+// Piskel and most art tools, so panning needs no free hand). Space has to
+// suppress the drawing handlers while it is held, or a pan would lay down a
+// stroke.
 const spaceHeld = ref(false)
 const panning = ref(false)
 let panOrigin = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 }
+const MIDDLE_BUTTON = 1
 
 function onPanKeyDown(event: KeyboardEvent) {
   if (event.code !== 'Space' || event.repeat) return
@@ -99,7 +102,7 @@ function onPanKeyUp(event: KeyboardEvent) {
 
 function onPanStart(event: PointerEvent) {
   const container = containerRef.value
-  if (!spaceHeld.value || !container) return
+  if (!container || (!spaceHeld.value && event.button !== MIDDLE_BUTTON)) return
   event.preventDefault()
   panning.value = true
   container.setPointerCapture(event.pointerId)
@@ -401,9 +404,9 @@ function applySingleShotTool(point: Point): boolean {
 // and touch handlers that had already drifted apart (touch cleared the
 // clipboard after a paste, mouse kept it); pointer events collapse them.
 function onPointerDown(event: PointerEvent) {
-  // Space-drag owns the pointer while it is held, or a pan would lay down a
-  // stroke on its way past.
-  if (spaceHeld.value) return
+  // Space-drag and the middle button own the pointer for panning, or a pan
+  // would lay down a stroke on its way past.
+  if (spaceHeld.value || event.button === MIDDLE_BUTTON) return
 
   const point = toGrid(event.clientX, event.clientY)
   if (!point) return
@@ -596,7 +599,7 @@ const selectionHint = computed(() => {
   <!-- The artboard sits alone on the stage's knit ground, framed only by its
        patch stitch; the hint is the one thing allowed to float over it, and
        only while the select tool has something to explain. -->
-  <div ref="containerRef" class="relative grid min-h-0 w-full flex-1 place-items-center overflow-auto p-7" :class="spaceHeld ? (panning ? 'cursor-grabbing' : 'cursor-grab') : ''" @wheel="onWheel" @pointerdown="onPanStart" @pointermove="onPanMove" @pointerup="onPanEnd" @pointercancel="onPanEnd">
+  <div ref="containerRef" class="relative grid min-h-0 w-full flex-1 place-items-center overflow-auto p-7" :class="panning ? 'cursor-grabbing' : spaceHeld ? 'cursor-grab' : ''" @wheel="onWheel" @mousedown.middle.prevent @pointerdown="onPanStart" @pointermove="onPanMove" @pointerup="onPanEnd" @pointercancel="onPanEnd">
     <!-- Two nested boxes: the outer one carries the scaled size so the scroll
          area knows how big the board actually is (a transform alone does not
          affect layout), the inner one carries the transform so the brush cursor
