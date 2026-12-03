@@ -1,0 +1,66 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 5e7f7de..9c4e6eb 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -631,7 +631,7 @@ class CropIndexedFrame {
+           }
+           while (left < right) {
+             let isTrans = true;
+-            for (let y = top; y < bottom; y++) {
++            for (let y = top; y <= bottom; y++) {
+               if (indexes[width * y + left] !== transparentIndex) {
+                 isTrans = false;
+                 break;
+@@ -643,7 +643,7 @@ class CropIndexedFrame {
+           }
+           while (right > left) {
+             let isTrans = true;
+-            for (let y = top; y < bottom; y++) {
++            for (let y = top; y <= bottom; y++) {
+               if (indexes[width * y + right] !== transparentIndex) {
+                 isTrans = false;
+                 break;
+@@ -681,9 +681,7 @@ class CropIndexedFrame {
+                 break;
+               bottom--;
+             }
+-            if (top === bottom) {
+-              left = right;
+-            } else {
++            {
+               while (left < right) {
+                 let sameColumn = true;
+                 for (let y = top; y <= bottom; y++) {
+diff --git a/dist/index.cjs b/dist/index.cjs
+index fe96019..f8e85ea 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -633,7 +633,7 @@ class CropIndexedFrame {
+           }
+           while (left < right) {
+             let isTrans = true;
+-            for (let y = top; y < bottom; y++) {
++            for (let y = top; y <= bottom; y++) {
+               if (indexes[width * y + left] !== transparentIndex) {
+                 isTrans = false;
+                 break;
+@@ -645,7 +645,7 @@ class CropIndexedFrame {
+           }
+           while (right > left) {
+             let isTrans = true;
+-            for (let y = top; y < bottom; y++) {
++            for (let y = top; y <= bottom; y++) {
+               if (indexes[width * y + right] !== transparentIndex) {
+                 isTrans = false;
+                 break;
+@@ -683,9 +683,7 @@ class CropIndexedFrame {
+                 break;
+               bottom--;
+             }
+-            if (top === bottom) {
+-              left = right;
+-            } else {
++            {
+               while (left < right) {
+                 let sameColumn = true;
+                 for (let y = top; y <= bottom; y++) {
