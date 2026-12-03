@@ -13,6 +13,8 @@ import { exportAsGif } from '~/composables/pixelStitch/gifExport'
 import { exportSpriteSheet, importSpriteSheet } from '~/composables/pixelStitch/spriteSheet'
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/pixelStitch/types'
 import type { ExportSettings } from '~/composables/pixelStitch/types'
+import type { ImportSizeOffer } from '~/composables/pixelStitch/importSize'
+import { imageToGrid, noticeOnOpen, offersNewProject, projectFromGrid, projectNameFromFile, singleLayerFrame, takeNoticeOnOpen } from '~/composables/pixelStitch/importSize'
 
 /**
  * One open project: the canvas toolbar, the side panels and the animation
@@ -149,6 +151,7 @@ async function importImage() {
     const file = await host.openFile({ types: [imageFileType(t)] })
     if (!file) return
     const image = await loadImage(await readFileAsDataUrl(file.data))
+    if (await offerNewProject(file.name, image)) return
     const size = editor.canvasSize.value
     const canvas = document.createElement('canvas')
     canvas.width = size
@@ -178,6 +181,53 @@ async function importImage() {
     editor.notify('failedToImport', 'error')
   }
 }
+
+// ─── Image of another size ──────────────────────────────────────────────────
+
+const importSizeOpen = ref(false)
+// Kept after the window closes so its content doesn't vanish mid-animation.
+const importSizeOffer = ref<ImportSizeOffer | null>(null)
+let settleImportSize: ((handled: boolean) => void) | null = null
+
+// Resolves true when the image is dealt with here (opened as a new project,
+// or the window closed without a choice), false to fit it into this board.
+function offerNewProject(fileName: string, image: HTMLImageElement): Promise<boolean> {
+  const boardSize = editor.canvasSize.value
+  if (!offersNewProject(image.width, image.height, boardSize)) return Promise.resolve(false)
+  const grid = imageToGrid(image, image.width)
+  importSizeOffer.value = {
+    fileName,
+    grid,
+    imageFrame: singleLayerFrame(grid),
+    boardFrame: singleLayerFrame(imageToGrid(image, boardSize))
+  }
+  importSizeOpen.value = true
+  return new Promise(resolve => (settleImportSize = resolve))
+}
+
+function finishImportSize(handled: boolean) {
+  settleImportSize?.(handled)
+  settleImportSize = null
+}
+
+// The window sets the choice before it closes, so closing only cancels when
+// nothing was chosen.
+watch(importSizeOpen, (isOpen) => {
+  if (!isOpen) finishImportSize(true)
+})
+
+function openImageAsProject() {
+  const offer = importSizeOffer.value
+  if (!offer) return
+  const { id } = projects.importProject(projectNameFromFile(offer.fileName), projectFromGrid(offer.grid))
+  noticeOnOpen(id, t('pixelStitch.importSize.opened', { file: offer.fileName, size: offer.grid.length }))
+  finishImportSize(true)
+}
+
+onMounted(() => {
+  const opened = takeNoticeOnOpen(props.projectId)
+  if (opened) editor.showNotice(opened)
+})
 
 // ─── Sprite sheets ──────────────────────────────────────────────────────────
 
@@ -534,6 +584,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
       :canvas-size="editor.canvasSize.value"
       :settings="editor.settingsForExport('sheet')"
       @export="onExportSheet"
+    />
+
+    <PixelStitchImportSizeWindow
+      v-if="importSizeOffer"
+      v-model:open="importSizeOpen"
+      :file-name="importSizeOffer.fileName"
+      :image-size="importSizeOffer.grid.length"
+      :image-frame="importSizeOffer.imageFrame"
+      :board-size="editor.canvasSize.value"
+      :board-frame="importSizeOffer.boardFrame"
+      @new-project="openImageAsProject"
+      @fit="finishImportSize(false)"
     />
 
     <PixelStitchSpriteSheetModal
