@@ -590,6 +590,11 @@
       "fit": "Ajustar a este lienzo",
       "openAsNew": "Abrir como proyecto nuevo",
       "opened": "Se abrió {file} como un proyecto nuevo de {size} × {size}"
+    },
+    "opacity": {
+      "label": "Opacidad",
+      "slider": "Opacidad del pincel",
+      "tooltip": "Cuánto se transparenta lo que pintan el lápiz y el relleno. Por debajo del 100 %, el color se mezcla con el píxel de debajo"
     }
   },
   "auth": {
