@@ -20,6 +20,8 @@ export interface FakeShell {
    * picks a file that then can't be read.
    */
   open: { name: string, bytes: number[], unreadable?: boolean } | null
+  /** Whether the system's browser opens the next link, or fails to. */
+  link: 'open' | 'fail'
 }
 
 declare global {
@@ -32,7 +34,7 @@ export async function withFakeShell(page: Page) {
   await page.addInitScript(() => {
     const storage = new Map<string, string>()
     let opened: { bytes: number[], unreadable?: boolean } | null = null
-    const shell: Window['__shell'] = { save: 'save', open: null, calls: [], written: [] }
+    const shell: Window['__shell'] = { save: 'save', open: null, link: 'open', calls: [], written: [] }
     window.__shell = shell
 
     const invoke = async (command: string, args?: unknown) => {
@@ -63,6 +65,9 @@ export async function withFakeShell(page: Page) {
         case 'read_opened_file':
           if (opened?.unreadable) throw new Error('could not read: The process cannot access the file. (os error 32)')
           return new Uint8Array(opened?.bytes ?? []).buffer
+        case 'open_url':
+          if (shell.link === 'fail') throw new Error('couldn\'t open the link: no browser found')
+          return null
         default:
           throw new Error(`unknown command ${command}`)
       }

@@ -4,6 +4,7 @@
 
 mod close;
 mod files;
+mod links;
 mod storage;
 
 use std::path::PathBuf;
@@ -74,7 +75,8 @@ fn main() {
             files::save_dialog,
             files::write_saved_file,
             files::open_dialog,
-            files::read_opened_file
+            files::read_opened_file,
+            links::open_url
         ])
         // Holds the window open until the page has saved what is waiting.
         .on_window_event(close::on_window_event)

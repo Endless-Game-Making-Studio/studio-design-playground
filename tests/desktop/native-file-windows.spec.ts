@@ -92,6 +92,7 @@ test.describe('inside the shell', () => {
     await expect(panel(page).getByText('Project saved')).toBeHidden()
 
     await chooseFrom(page, 'Save', /PNG/)
+    await page.getByRole('dialog', { name: 'Export PNG' }).getByRole('button', { name: 'Export' }).click()
     await expect.poll(() => calls(page, 'write_saved_file')).toHaveLength(2)
     await expect(panel(page).getByText(/Couldn't save the file there/).first()).toBeVisible()
     await expect(panel(page).getByText('Frame exported')).toBeHidden()
@@ -102,6 +103,7 @@ test.describe('inside the shell', () => {
     await createProject(page, 'Hero walk')
 
     await chooseFrom(page, 'Save', /PNG/)
+    await page.getByRole('dialog', { name: 'Export PNG' }).getByRole('button', { name: 'Export' }).click()
     await expect(panel(page).getByText('Frame exported')).toBeVisible()
 
     await chooseFrom(page, 'Save', /Sprite sheet/)
@@ -126,6 +128,7 @@ test.describe('inside the shell', () => {
     await expect(tab(page, 'walk')).toHaveAttribute('aria-selected', 'true')
 
     await chooseFrom(page, 'Save', /GIF/)
+    await page.getByRole('dialog', { name: 'Export GIF' }).getByRole('button', { name: 'Export' }).click()
     await expect(panel(page).getByText('GIF exported')).toBeVisible({ timeout: 20_000 })
 
     expect(await calls(page, 'save_dialog')).toEqual([

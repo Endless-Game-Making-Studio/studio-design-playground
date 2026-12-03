@@ -182,6 +182,14 @@ export function createDesktopHost(invoke: Invoke): PixelStitchHost {
       if (name == null) return null
       const bytes = await invoke<ArrayBuffer>('read_opened_file')
       return { name, data: new Blob([bytes], { type: typeOf(name) }) }
+    },
+
+    // The shell hands the address to the system's browser rather than
+    // loading it in the app's own window, which the content security policy
+    // keeps to the bundle. It only opens addresses it knows
+    // (`src-tauri/src/links.rs`).
+    async openUrl(url) {
+      await invoke('open_url', { url })
     }
   }
 }

@@ -33,12 +33,25 @@ export interface Point {
   y: number
 }
 
+/** The choices an export window remembers: how big, and what's behind the art. */
+export interface ExportSettings {
+  scale: number
+  whiteBackground: boolean
+}
+
+/** Each export window remembers its own last choice. */
+export type ExportKind = 'png' | 'gif' | 'sheet'
+
 export interface ProjectData {
   version: 1
   canvasSize: number
   fps: number
   currentFrameIndex: number
   frames: Frame[]
+  // Optional, and only written once a window has been used: the old app reads
+  // `version: 1` files and ignores fields it doesn't know, so files stay
+  // interchangeable both ways.
+  exportSettings?: Partial<Record<ExportKind, ExportSettings>>
 }
 
 /**
