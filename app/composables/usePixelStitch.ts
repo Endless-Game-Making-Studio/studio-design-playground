@@ -1,4 +1,6 @@
 import type {
+  ExportKind,
+  ExportSettings,
   Frame,
   Layer,
   PixelGrid,
@@ -18,6 +20,7 @@ import {
   isHexColor
 } from '~/composables/pixelStitch/project'
 import { KEPT_COLOR_COUNT } from '~/composables/pixelStitch/color'
+import { cleanExportSettings, exportSettingsFor } from '~/composables/pixelStitch/exportSettings'
 import {
   loadKeptColors,
   loadProject,
@@ -114,6 +117,9 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   const currentFrameIndex = ref(0)
   const currentLayerIndex = ref(0)
   const fps = ref(8)
+  // Empty until a window is used: a project nobody exported from saves
+  // exactly the fields it always had.
+  const exportSettings = ref<ProjectData['exportSettings']>(undefined)
 
   const currentFrame = computed(() => frames.value[currentFrameIndex.value])
   const currentLayer = computed(() => currentFrame.value?.layers[currentLayerIndex.value])
@@ -667,8 +673,17 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
       canvasSize: canvasSize.value,
       fps: fps.value,
       currentFrameIndex: currentFrameIndex.value,
-      frames: frames.value
+      frames: frames.value,
+      ...(exportSettings.value ? { exportSettings: exportSettings.value } : {})
     }
+  }
+
+  function settingsForExport(kind: ExportKind): ExportSettings {
+    return exportSettingsFor(exportSettings.value, kind)
+  }
+
+  function rememberExportSettings(kind: ExportKind, settings: ExportSettings) {
+    exportSettings.value = { ...exportSettings.value, [kind]: { scale: settings.scale, whiteBackground: settings.whiteBackground } }
   }
 
   function applyProjectData(data: ProjectData) {
@@ -685,6 +700,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     frames.value = data.frames
     canvasSize.value = data.canvasSize
     fps.value = data.fps
+    exportSettings.value = cleanExportSettings(data.exportSettings)
     currentFrameIndex.value = Math.min(data.currentFrameIndex, data.frames.length - 1)
     currentLayerIndex.value = 0
     resetHistory()
@@ -742,7 +758,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }
   }
 
-  watch([frames, canvasSize, fps, currentFrameIndex], () => {
+  watch([frames, canvasSize, fps, currentFrameIndex, exportSettings], () => {
     if (!persist) return
     if (autoSaveTimer) clearTimeout(autoSaveTimer)
     autoSaveTimer = setTimeout(saveNow, 1000)
@@ -834,6 +850,9 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     commitPaste,
     // project
     toProjectData,
-    applyProjectData
+    applyProjectData,
+    // export windows
+    settingsForExport,
+    rememberExportSettings
   }
 }

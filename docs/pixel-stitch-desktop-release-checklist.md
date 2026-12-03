@@ -78,7 +78,7 @@ Each of these opens the system's own Save or Open window, not a browser download
 | Save again, and delete `.tps` from the name before saving: the file still ends in `.tps`. | [ ] | [ ] |
 | **Import → Project**: the Open window offers only project files. The file opens in a new tab named after the file, with its drawing, frames, layers and board size. The tab that was open is still there. | [ ] | [ ] |
 | A project file saved from Pixel Stitch on the platform (Make → Pixel Stitch → Save → Project) imports the same way, with its frames, layers and board size. | [ ] | [ ] |
-| **Save → PNG**: the Save window offers only "PNG image". The file is the current frame. | [ ] | [ ] |
+| **Save → PNG** → pick ×4, turn on White background → **Export**: the Save window offers only "PNG image". The file is the current frame, 4 times the board on each side, blocky, on white. Reopening Save → PNG shows ×4 and White background still on. | [ ] | [ ] |
 | **Save → GIF** (with two frames or more): the Save window offers only "GIF animation". The GIF plays all frames. | [ ] | [ ] |
 | **Save → Sprite sheet** → **Export**: the Save window offers only "PNG image". The image holds every frame. | [ ] | [ ] |
 | **Import → Image**: the Open window offers only "Image" (png, jpg, jpeg, gif, webp, bmp). A PNG and a JPG both become pixels. | [ ] | [ ] |

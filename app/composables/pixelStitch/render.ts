@@ -1,4 +1,5 @@
-import type { Frame, Layer } from './types'
+import type { ExportSettings, Frame, Layer } from './types'
+import { DEFAULT_EXPORT_SETTINGS } from './exportSettings'
 
 // Every export path and every preview flattens the same way — layers with any
 // opacity left, bottom-up at that opacity — so the compositing lives here once
@@ -44,17 +45,29 @@ export function drawCheckerboard(ctx: CanvasRenderingContext2D, width: number, h
   }
 }
 
-// Flattens one frame onto an offscreen canvas at 1 pixel per pixel, which is
-// what PNG/GIF/sprite-sheet export all need before they diverge.
-export function renderFrameToCanvas(frame: Frame, canvasSize: number): HTMLCanvasElement {
+// Flattens one frame onto an offscreen canvas, each board pixel drawn as a
+// `scale` × `scale` square (nearest neighbour by construction, since nothing
+// is resampled). What PNG/GIF/sprite-sheet export all need before they diverge.
+// The white goes down before the layers, so a half-opaque layer blends over it
+// the way it does over the board.
+export function renderFrameToCanvas(
+  frame: Frame,
+  canvasSize: number,
+  { scale, whiteBackground }: ExportSettings = DEFAULT_EXPORT_SETTINGS
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  canvas.width = canvasSize
-  canvas.height = canvasSize
+  canvas.width = canvasSize * scale
+  canvas.height = canvasSize * scale
   const ctx = canvas.getContext('2d')
-  if (ctx) compositeLayers(ctx, frame.layers, canvasSize)
+  if (!ctx) return canvas
+  if (whiteBackground) {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+  }
+  compositeLayers(ctx, frame.layers, canvasSize, scale)
   return canvas
 }
 
-export function frameToBlob(frame: Frame, canvasSize: number): Promise<Blob | null> {
-  return new Promise(resolve => renderFrameToCanvas(frame, canvasSize).toBlob(resolve))
+export function frameToBlob(frame: Frame, canvasSize: number, settings?: ExportSettings): Promise<Blob | null> {
+  return new Promise(resolve => renderFrameToCanvas(frame, canvasSize, settings).toBlob(resolve, 'image/png'))
 }

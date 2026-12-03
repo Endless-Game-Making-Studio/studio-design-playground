@@ -12,6 +12,7 @@ import { frameToBlob } from '~/composables/pixelStitch/render'
 import { exportAsGif } from '~/composables/pixelStitch/gifExport'
 import { exportSpriteSheet, importSpriteSheet } from '~/composables/pixelStitch/spriteSheet'
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/pixelStitch/types'
+import type { ExportSettings } from '~/composables/pixelStitch/types'
 
 /**
  * One open project: the canvas toolbar, the side panels and the animation
@@ -73,10 +74,11 @@ const zoomItems = computed<DropdownMenuItem[]>(() => [
 
 // ─── Export / import ────────────────────────────────────────────────────────
 
-async function exportPng() {
+// Without settings this writes the frame as drawn, ×1 and transparent.
+async function exportPng(settings?: ExportSettings) {
   const frame = editor.currentFrame.value
   if (!frame) return
-  const blob = await frameToBlob(frame, editor.canvasSize.value)
+  const blob = await frameToBlob(frame, editor.canvasSize.value, settings)
   if (!blob) return
   try {
     const saved = await host.saveFile({
@@ -88,6 +90,16 @@ async function exportPng() {
   } catch {
     editor.notify('failedToSaveFile', 'error')
   }
+}
+
+// PNG asks for its scale and background first. The choice is the project's
+// from the moment Export is pressed, even if the Save window is then
+// cancelled: it is what the person picked for this drawing.
+const pngWindowOpen = ref(false)
+
+function onExportPng(settings: ExportSettings) {
+  editor.rememberExportSettings('png', settings)
+  exportPng(settings)
 }
 
 const isExporting = ref(false)
@@ -246,7 +258,7 @@ const importItems = computed<FileItem[]>(() => [
 // gesture — writing a file.
 const saveItems = computed<FileItem[]>(() => [
   { label: t('pixelStitch.files.project'), hint: projectFileName(projectName.value), icon: 'lucide:save', onSelect: saveAsProjectFile },
-  { label: t('pixelStitch.files.png'), hint: t('pixelStitch.files.pngHint'), icon: 'lucide:image-down', onSelect: exportPng },
+  { label: t('pixelStitch.files.png'), hint: t('pixelStitch.files.pngHint'), icon: 'lucide:image-down', onSelect: () => (pngWindowOpen.value = true) },
   { label: t('pixelStitch.files.gif'), hint: t('pixelStitch.files.gifHint'), icon: 'lucide:file-image', onSelect: exportGif },
   { label: t('pixelStitch.files.sheet'), hint: t('pixelStitch.files.sheetExportHint'), icon: 'lucide:grid-2x2-plus', onSelect: () => openSheetModal('export') }
 ])
@@ -441,6 +453,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
     <ThreadbarePanel as="footer" edge="top" class="shrink-0">
       <PixelStitchAnimationPanel />
     </ThreadbarePanel>
+
+    <PixelStitchExportWindow
+      v-model:open="pngWindowOpen"
+      :title="t('pixelStitch.export.pngTitle')"
+      :width="editor.canvasSize.value"
+      :height="editor.canvasSize.value"
+      :settings="editor.settingsForExport('png')"
+      :frame="editor.currentFrame.value"
+      :canvas-size="editor.canvasSize.value"
+      @export="onExportPng"
+    />
 
     <PixelStitchSpriteSheetModal
       v-model:open="sheetModalOpen"
