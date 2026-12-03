@@ -25,7 +25,7 @@ const languageItems = computed<DropdownMenuItem[]>(() =>
     // checked update — and unchecking the active locale is a no-op, since
     // there's no such thing as "no language".
     onUpdateChecked: (checked: boolean) => {
-      if (checked) setLocale(l.code as 'en' | 'es')
+      if (checked) setLocale(l.code)
     }
   }))
 )

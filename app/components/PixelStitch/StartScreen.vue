@@ -40,7 +40,9 @@ function create() {
 
 // ─── List ───────────────────────────────────────────────────────────────────
 
-const relative = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
+// Western digits in every language: numbers in the tool stay in Inter, which
+// has no Arabic-Indic digits (spec #59).
+const relative = computed(() => new Intl.RelativeTimeFormat(`${locale.value}-u-nu-latn`, { numeric: 'auto' }))
 
 function editedAgo(timestamp: number) {
   const minutes = Math.round((Date.now() - timestamp) / 60000)

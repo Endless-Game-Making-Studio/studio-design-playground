@@ -103,6 +103,51 @@
   font-family: var(--font-sans);
 }
 
+/* Arabic (spec #59). Jersey 25 and Inter have no Arabic letters, so Changa
+   (titles, labels) and Noto Sans Arabic (body) come after them in each stack:
+   the browser takes them for the Arabic letters only, and digits, hex codes
+   and the learner's Latin names keep the English faces.
+   The stacks sit in `--tb-*` properties because @nuxt/fonts rewrites any
+   `--font-*` one, slipping a system-font stand-in (Segoe UI, which has Arabic
+   letters) right after its first family; that would catch the Arabic before
+   Changa or Noto could. It only bundles a declaration's first family, though,
+   so the two `--font-arabic-*` properties are there to name each Arabic face
+   first: that is what puts them in the desktop build's offline copy. */
+.threadbare:lang(ar) {
+  --font-arabic-display: 'Changa', sans-serif;
+  --font-arabic-body: 'Noto Sans Arabic', sans-serif;
+  --tb-arabic-stack: 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --tb-arabic-sans: 'Inter', var(--tb-arabic-stack);
+  --tb-arabic-jersey: 'Jersey 25', 'Changa', var(--tb-arabic-stack);
+  --font-sans: var(--tb-arabic-sans);
+  --font-jersey: var(--tb-arabic-jersey);
+}
+
+/* The layout stays left to right in Arabic; only the text runs right to left.
+   `plaintext` gives each piece of text the direction of its first letter (as
+   `dir="auto"` would) without touching `direction`, so flex rows, grids and
+   sliders keep their English order while an Arabic sentence with "Ctrl+C" or
+   a learner's Latin name in it reads in the right order. It would also turn
+   `start` alignment to the right for Arabic text, so the root pins it left:
+   every text stays where it is in English (Figma 5.2), and centred text,
+   which sets its own alignment, stays centred. */
+.threadbare:lang(ar) {
+  text-align: left;
+}
+
+/* Inputs don't inherit alignment from the browser's own styles. In the base
+   layer so a field whose own classes centre its value still does. */
+@layer base {
+  .threadbare:lang(ar) :is(input, textarea) {
+    text-align: left;
+  }
+}
+
+.threadbare:lang(ar),
+.threadbare:lang(ar) * {
+  unicode-bidi: plaintext;
+}
+
 /* The page keeps a scrollbar gutter on every page (main.css). Beside a tool
    it showed the platform background, dark in platform dark mode next to the
    light tool; here it takes the tool's panel white (--tb-panel, which only

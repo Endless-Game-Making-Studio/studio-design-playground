@@ -13,10 +13,14 @@ import { portalTargetInjectionKey } from '#ui/composables/usePortal'
 // root exists they fall back to <body>, which nothing opens before mount.
 const portal = useTemplateRef<HTMLElement>('portal')
 provide(portalTargetInjectionKey, computed(() => portal.value ?? 'body'))
+
+// The web leaves <html lang> alone, so the tool says its own language: screen
+// readers switch voice, and threadbare.css picks the Arabic typefaces by it.
+const { locale } = useI18n()
 </script>
 
 <template>
-  <div class="threadbare light">
+  <div class="threadbare light" :lang="locale">
     <!-- `light` is Nuxt UI's own class for its light colour values; the tool
          keeps them whatever mode the platform is in. -->
     <slot />

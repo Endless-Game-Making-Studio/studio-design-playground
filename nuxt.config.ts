@@ -27,6 +27,18 @@ export default defineNuxtConfig({
     // needed — disable it only under Storybook to dodge the crash.
     fonts: process.env.STORYBOOK === 'true' ? false : undefined
   },
+  // The Arabic typefaces in Pixel Stitch (threadbare.css), for both builds; the
+  // desktop build adds these to its own list below and bundles them offline.
+  // Only the Arabic subset: Latin letters and digits stay in Jersey 25 and
+  // Inter. Changa is the design's SemiBold alone, so the labels that ask for
+  // regular get it too instead of a Latin-only regular @nuxt/fonts would add,
+  // which would send their Arabic letters on to the next font.
+  fonts: {
+    families: [
+      { name: 'Changa', provider: 'google', weights: [600], subsets: ['arabic'] },
+      { name: 'Noto Sans Arabic', provider: 'google', weights: [400, 500, 600, 700], subsets: ['arabic'] }
+    ]
+  },
   icon: {
     provider: 'server',
     serverBundle: {
@@ -48,7 +60,11 @@ export default defineNuxtConfig({
     strategy: 'no_prefix',
     locales: [
       { code: 'en', name: 'English', file: 'en.json' },
-      { code: 'es', name: 'Español', file: 'es.json' }
+      { code: 'es', name: 'Español', file: 'es.json' },
+      // Only Pixel Stitch is translated; the rest falls back to English. The
+      // layout stays left to right like the other languages (spec #59), and
+      // the tool sets each Arabic text's own direction (threadbare.css).
+      { code: 'ar', name: 'العربية', file: 'ar.json', dir: 'ltr' }
     ]
   },
   // The desktop build (`npm run build:desktop`, issue #39): the same app, cut
