@@ -105,11 +105,7 @@ function onExportPng(settings: ExportSettings) {
 const isExporting = ref(false)
 const exportProgress = ref(0)
 
-async function exportGif() {
-  if (editor.frames.value.length === 1) {
-    editor.notify('addMoreFrames', 'error')
-    return
-  }
+async function exportGif(settings?: ExportSettings) {
   isExporting.value = true
   exportProgress.value = 0
   try {
@@ -117,7 +113,8 @@ async function exportGif() {
       editor.frames.value,
       editor.canvasSize.value,
       editor.fps.value,
-      progress => (exportProgress.value = progress * 100)
+      progress => (exportProgress.value = progress * 100),
+      settings
     )
     const saved = await host.saveFile({ data: blob, suggestedName: 'pixel-art-animation.gif', types: [gifFileType(t)] })
     if (saved) editor.notify('gifExported')
@@ -127,6 +124,22 @@ async function exportGif() {
     isExporting.value = false
     exportProgress.value = 0
   }
+}
+
+// A single frame is no animation, so that says so before any window opens.
+const gifWindowOpen = ref(false)
+
+function openGifWindow() {
+  if (editor.frames.value.length === 1) {
+    editor.notify('addMoreFrames', 'error')
+    return
+  }
+  gifWindowOpen.value = true
+}
+
+function onExportGif(settings: ExportSettings) {
+  editor.rememberExportSettings('gif', settings)
+  exportGif(settings)
 }
 
 // Imports rasterise the picked image down to the current grid with smoothing
@@ -168,17 +181,15 @@ async function importImage() {
 
 // ─── Sprite sheets ──────────────────────────────────────────────────────────
 
-const sheetModalOpen = ref(false)
-const sheetMode = ref<'export' | 'import'>('export')
+const sheetImportOpen = ref(false)
+// Like PNG and GIF, the scale and background are the project's once Export is
+// pressed. The column count isn't kept.
+const sheetExportOpen = ref(false)
 
-function openSheetModal(mode: 'export' | 'import') {
-  sheetMode.value = mode
-  sheetModalOpen.value = true
-}
-
-async function onExportSheet(columns: number) {
+async function onExportSheet(columns: number, settings: ExportSettings) {
+  editor.rememberExportSettings('sheet', settings)
   try {
-    const dataUrl = exportSpriteSheet(editor.frames.value, editor.canvasSize.value, columns)
+    const dataUrl = exportSpriteSheet(editor.frames.value, editor.canvasSize.value, columns, settings)
     const blob = await (await fetch(dataUrl)).blob()
     const saved = await host.saveFile({ data: blob, suggestedName: 'sprite-sheet.png', types: [pngFileType(t)] })
     if (saved) editor.notify('spriteSheetExported')
@@ -250,7 +261,7 @@ type FileItem = DropdownMenuItem & { hint?: string }
 const importItems = computed<FileItem[]>(() => [
   { label: t('pixelStitch.files.project'), hint: t('pixelStitch.files.projectImportHint'), icon: 'lucide:folder-open', onSelect: importProjectFile },
   { label: t('pixelStitch.files.image'), hint: t('pixelStitch.files.imageHint'), icon: 'lucide:image-plus', onSelect: importImage },
-  { label: t('pixelStitch.files.sheet'), hint: t('pixelStitch.files.sheetImportHint'), icon: 'lucide:grid-2x2-check', onSelect: () => openSheetModal('import') }
+  { label: t('pixelStitch.files.sheet'), hint: t('pixelStitch.files.sheetImportHint'), icon: 'lucide:grid-2x2-check', onSelect: () => (sheetImportOpen.value = true) }
 ])
 
 // The project file comes first: that is what someone is looking for when they
@@ -259,8 +270,8 @@ const importItems = computed<FileItem[]>(() => [
 const saveItems = computed<FileItem[]>(() => [
   { label: t('pixelStitch.files.project'), hint: projectFileName(projectName.value), icon: 'lucide:save', onSelect: saveAsProjectFile },
   { label: t('pixelStitch.files.png'), hint: t('pixelStitch.files.pngHint'), icon: 'lucide:image-down', onSelect: () => (pngWindowOpen.value = true) },
-  { label: t('pixelStitch.files.gif'), hint: t('pixelStitch.files.gifHint'), icon: 'lucide:file-image', onSelect: exportGif },
-  { label: t('pixelStitch.files.sheet'), hint: t('pixelStitch.files.sheetExportHint'), icon: 'lucide:grid-2x2-plus', onSelect: () => openSheetModal('export') }
+  { label: t('pixelStitch.files.gif'), hint: t('pixelStitch.files.gifHint'), icon: 'lucide:file-image', onSelect: openGifWindow },
+  { label: t('pixelStitch.files.sheet'), hint: t('pixelStitch.files.sheetExportHint'), icon: 'lucide:grid-2x2-plus', onSelect: () => (sheetExportOpen.value = true) }
 ])
 
 // ─── Keyboard ───────────────────────────────────────────────────────────────
@@ -465,11 +476,35 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
       @export="onExportPng"
     />
 
-    <PixelStitchSpriteSheetModal
-      v-model:open="sheetModalOpen"
-      :mode="sheetMode"
-      :frame-count="editor.frames.value.length"
+    <PixelStitchExportWindow
+      v-model:open="gifWindowOpen"
+      :title="t('pixelStitch.export.gifTitle')"
+      :width="editor.canvasSize.value"
+      :height="editor.canvasSize.value"
+      :settings="editor.settingsForExport('gif')"
+      :frame="editor.currentFrame.value"
+      :canvas-size="editor.canvasSize.value"
+      @export="onExportGif"
+    >
+      <template #readouts>
+        <div class="flex flex-col gap-1.5 text-[13px] text-tb-ink">
+          <span class="font-medium">{{ t('pixelStitch.export.animation') }}</span>
+          <span class="tabular-nums">{{ t('pixelStitch.export.framesAtFps', { count: editor.frames.value.length, fps: editor.fps.value }, editor.frames.value.length) }}</span>
+        </div>
+      </template>
+    </PixelStitchExportWindow>
+
+    <PixelStitchSheetExportWindow
+      v-model:open="sheetExportOpen"
+      :frames="editor.frames.value"
+      :canvas-size="editor.canvasSize.value"
+      :settings="editor.settingsForExport('sheet')"
       @export="onExportSheet"
+    />
+
+    <PixelStitchSpriteSheetModal
+      v-model:open="sheetImportOpen"
+      :frame-count="editor.frames.value.length"
       @import="onImportSheet"
     />
 

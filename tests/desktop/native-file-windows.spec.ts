@@ -128,6 +128,7 @@ test.describe('inside the shell', () => {
     await expect(tab(page, 'walk')).toHaveAttribute('aria-selected', 'true')
 
     await chooseFrom(page, 'Save', /GIF/)
+    await page.getByRole('dialog', { name: 'Export GIF' }).getByRole('button', { name: 'Export' }).click()
     await expect(panel(page).getByText('GIF exported')).toBeVisible({ timeout: 20_000 })
 
     expect(await calls(page, 'save_dialog')).toEqual([

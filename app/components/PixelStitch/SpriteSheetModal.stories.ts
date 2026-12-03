@@ -22,29 +22,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-// Export names a column count and reports the grid the current frames fall into.
-export const Export: Story = {
-  args: {
-    open: true,
-    mode: 'export',
-    frameCount: 9
-  }
-}
-
-export const ExportSingleRow: Story = {
-  args: {
-    open: true,
-    mode: 'export',
-    frameCount: 4
-  }
-}
-
-// Import adds a file picker and a row count, and keeps the confirm button
-// disabled until a file is chosen — the columns alone can't slice anything.
+// A file picker, the columns and rows to slice it by, and the confirm button
+// disabled until a file is chosen: the grid alone can't slice anything. The
+// export has its own window (SheetExportWindow).
 export const Import: Story = {
   args: {
     open: true,
-    mode: 'import',
     frameCount: 1
   }
 }

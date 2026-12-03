@@ -1,5 +1,6 @@
-import type { Frame, PixelGrid } from './types'
+import type { ExportSettings, Frame, PixelGrid } from './types'
 import { renderFrameToCanvas } from './render'
+import { DEFAULT_EXPORT_SETTINGS } from './exportSettings'
 import { createLayer } from './project'
 
 export interface SpriteSheetConfig {
@@ -9,18 +10,30 @@ export interface SpriteSheetConfig {
   frameHeight: number
 }
 
-export function exportSpriteSheet(frames: Frame[], canvasSize: number, columns: number): string {
+export function exportSpriteSheet(
+  frames: Frame[],
+  canvasSize: number,
+  columns: number,
+  { scale, whiteBackground }: ExportSettings = DEFAULT_EXPORT_SETTINGS
+): string {
   const rows = Math.ceil(frames.length / columns)
+  const cell = canvasSize * scale
   const sheet = document.createElement('canvas')
-  sheet.width = canvasSize * columns
-  sheet.height = canvasSize * rows
+  sheet.width = cell * columns
+  sheet.height = cell * rows
   const ctx = sheet.getContext('2d')
   if (!ctx) throw new Error('Could not get a 2D context for the sprite sheet')
 
+  // The white goes under the whole sheet, so the empty cells after the last
+  // frame are white too rather than holes.
+  if (whiteBackground) {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, sheet.width, sheet.height)
+  }
   frames.forEach((frame, index) => {
     const column = index % columns
     const row = Math.floor(index / columns)
-    ctx.drawImage(renderFrameToCanvas(frame, canvasSize), column * canvasSize, row * canvasSize)
+    ctx.drawImage(renderFrameToCanvas(frame, canvasSize, { scale, whiteBackground: false }), column * cell, row * cell)
   })
 
   return sheet.toDataURL('image/png')

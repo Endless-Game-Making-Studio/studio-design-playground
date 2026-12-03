@@ -562,7 +562,13 @@
       "outputSize": "Tamaño de salida",
       "pixels": "{width} × {height} px",
       "cancel": "Cancelar",
-      "export": "Exportar"
+      "export": "Exportar",
+      "gifTitle": "Exportar GIF",
+      "animation": "Animación",
+      "framesAtFps": "{count} fotograma · {fps} FPS | {count} fotogramas · {fps} FPS",
+      "sheetTitle": "Exportar hoja de sprites",
+      "grid": "Cuadrícula",
+      "gridSize": "{columns} × {rows}"
     }
   },
   "auth": {

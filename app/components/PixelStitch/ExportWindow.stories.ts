@@ -45,6 +45,25 @@ export const PngWhiteBackground: Story = {
   args: { ...Png.args, settings: { scale: 8, whiteBackground: true } }
 }
 
+// Figma 1.4: a GIF lists its frames and speed under the output size.
+export const Gif: Story = {
+  args: { ...Png.args, title: 'Export GIF', settings: { scale: 8, whiteBackground: false } },
+  render: args => ({
+    components: { ExportWindow },
+    setup: () => ({ args }),
+    template: `<div class="h-dvh bg-elevated">
+      <ExportWindow v-bind="args" :open="true">
+        <template #readouts>
+          <div class="flex flex-col gap-1.5 text-[13px] text-tb-ink">
+            <span class="font-medium">Animation</span>
+            <span class="tabular-nums">3 frames · 8 FPS</span>
+          </div>
+        </template>
+      </ExportWindow>
+    </div>`
+  })
+}
+
 // The stacked layout a sprite sheet uses: the size covers the whole grid.
 export const Stacked: Story = {
   args: { ...Png.args, title: 'Export sprite sheet', width: 96, height: 32, layout: 'stacked' }

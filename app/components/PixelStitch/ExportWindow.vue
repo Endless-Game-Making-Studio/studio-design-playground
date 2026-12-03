@@ -121,7 +121,9 @@ const switchUi = { root: 'items-center', wrapper: 'ms-2.5', label: 'tb:font-sans
 
           <USwitch v-model="whiteBackground" :label="t('pixelStitch.export.whiteBackground')" :ui="switchUi" />
 
-          <div class="flex gap-12">
+          <!-- Side by side under a sheet's wide preview (Figma 1.6); in the
+               narrow column beside a single preview they stack (Figma 1.4). -->
+          <div class="flex" :class="layout === 'stacked' ? 'gap-12' : 'flex-col gap-5'">
             <slot v-if="layout === 'stacked'" name="readouts" />
             <div class="flex flex-col gap-1.5 text-[13px] text-tb-ink">
               <span class="font-medium">{{ t('pixelStitch.export.outputSize') }}</span>

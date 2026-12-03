@@ -77,6 +77,7 @@ test('the tool runs under the shell\'s policy without anything refused', async (
   await chooseFrom(page, 'Import', /Project/)
   await expect(page.getByRole('tab', { name: /^walk, / })).toHaveAttribute('aria-selected', 'true')
   await chooseFrom(page, 'Save', /GIF/)
+  await page.getByRole('dialog', { name: 'Export GIF' }).getByRole('button', { name: 'Export' }).click()
   await expect(panel(page).getByText('GIF exported')).toBeVisible({ timeout: 20_000 })
 
   expect(await page.evaluate(() => window.__violations)).toEqual([])
