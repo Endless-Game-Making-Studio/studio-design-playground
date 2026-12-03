@@ -19,11 +19,14 @@ const props = withDefaults(defineProps<{
    * them, so the cells meet edge to edge like the sheet does (Figma 1.6).
    */
   framed?: boolean
+  /** What a screen reader hears; the export windows' own word by default. */
+  label?: string
 }>(), {
   frame: undefined,
   whiteBackground: false,
   size: 160,
-  framed: true
+  framed: true,
+  label: undefined
 })
 
 const { t } = useI18n()
@@ -69,7 +72,7 @@ onMounted(draw)
       class="block size-full"
       :style="{ imageRendering: 'pixelated' }"
       role="img"
-      :aria-label="t('pixelStitch.export.preview')"
+      :aria-label="label ?? t('pixelStitch.export.preview')"
     />
   </div>
 </template>

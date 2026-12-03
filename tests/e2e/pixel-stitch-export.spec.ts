@@ -214,24 +214,24 @@ test('a project file without export settings, or with broken ones, opens at ×1,
   }
 })
 
-/**
- * A 16 board with a magenta 2 × 2 square per frame, at a different place in
- * each. Squares rather than single pixels: modern-gif's frame cropping skips
- * the bottom row when it trims transparent columns, so a lone pixel in a
- * frame's last painted row would go missing for a reason that isn't ours.
- */
-function animation(points: [number, number][], fps = 6) {
+/** A 16 board with the given magenta pixels painted in each frame. */
+function pixelFrames(frames: [number, number][][], fps = 6) {
   return {
     version: 1,
     canvasSize: 16,
     fps,
     currentFrameIndex: 0,
-    frames: points.map(([x, y], index) => {
+    frames: frames.map((points, index) => {
       const data = Array.from({ length: 16 }, () => Array(16).fill(''))
-      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) data[y + dy]![x + dx] = '#FF00FF'
+      for (const [x, y] of points) data[y]![x] = '#FF00FF'
       return { id: index + 1, layers: [{ id: index + 1, name: 'Layer 1', opacity: 1, data }] }
     })
   }
+}
+
+/** A magenta 2 × 2 square per frame, at a different place in each. */
+function animation(points: [number, number][], fps = 6) {
+  return pixelFrames(points.map(([x, y]) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]), fps)
 }
 
 /** Every frame of the GIF, as its size and the RGBA of the asked-for pixels. */
@@ -295,6 +295,40 @@ test('GIF opens the export window and writes every frame at the scale, transpare
   const [download] = await Promise.all([page.waitForEvent('download'), chooseFromSave(page, /Project/)])
   const saved = JSON.parse(await readFile((await download.path())!, 'utf8'))
   expect(saved.exportSettings).toEqual({ gif: { scale: 4, whiteBackground: true } })
+})
+
+// modern-gif trims each frame to its painted area, and unpatched it dropped
+// pixels on a frame's last painted row (issue #69). Lone pixels at ×1 are the
+// only case where that row is one pixel high; patches/modern-gif+2.1.0.patch
+// fixes it.
+test('GIF keeps lone pixels at ×1, on the last painted row or on a row of their own', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Scratch')
+  await importProject(page, 'blink', pixelFrames([
+    // One painted row.
+    [[2, 3]],
+    // The pixel at (12, 9) is alone in its row and its column.
+    [[5, 4], [12, 9]],
+    // Differs from the frame before only on row 9, which the white
+    // background's frame-to-frame trimming used to collapse.
+    [[5, 4], [12, 9], [0, 9]],
+    [[2, 3]]
+  ]))
+  const points: [number, number][] = [[2, 3], [5, 4], [12, 9], [0, 9], [15, 0]]
+  const expected = (empty: number[]) => [
+    { width: 16, height: 16, pixels: [MAGENTA, empty, empty, empty, empty] },
+    { width: 16, height: 16, pixels: [empty, MAGENTA, MAGENTA, empty, empty] },
+    { width: 16, height: 16, pixels: [empty, MAGENTA, MAGENTA, MAGENTA, empty] },
+    { width: 16, height: 16, pixels: [MAGENTA, empty, empty, empty, empty] }
+  ]
+
+  await chooseFromSave(page, /GIF/)
+  await expect(gifWindow(page).getByText('4 frames · 6 FPS')).toBeVisible()
+  expect(await readGif(await exportFromWindow(page, gifWindow(page)), points)).toEqual(expected(TRANSPARENT))
+
+  await chooseFromSave(page, /GIF/)
+  await gifWindow(page).getByRole('switch', { name: 'White background' }).click()
+  expect(await readGif(await exportFromWindow(page, gifWindow(page)), points)).toEqual(expected(WHITE))
 })
 
 test('the sprite sheet window lays every frame out at the scale, transparent or on white', async ({ page }) => {

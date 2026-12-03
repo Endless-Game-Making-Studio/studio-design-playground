@@ -4,6 +4,7 @@ import { ARTBOARD_SIZE, MAX_ZOOM, MIN_ZOOM } from '~/composables/pixelStitch/typ
 import { cloneGrid } from '~/composables/pixelStitch/project'
 import { blendPixel, formatPixel, parsePixel } from '~/composables/pixelStitch/pixel'
 import { compositeLayers, drawCheckerboard } from '~/composables/pixelStitch/render'
+import { ghostOpacities } from '~/composables/pixelStitch/onionSettings'
 import { usePixelStitchContext } from '~/composables/usePixelStitchContext'
 
 const editor = usePixelStitchContext()
@@ -15,11 +16,10 @@ const boardRef = ref<HTMLElement | null>(null)
 
 // Onion-skin ghosts are tinted rather than drawn in their own colours, so past
 // and future frames stay distinguishable from the frame being drawn. The same
-// two colours border the neighbouring tiles on the frame strip, which is how
+// two colours border the ghosted tiles on the frame strip, which is how
 // the strip explains where each shadow came from.
 const GHOST_PREVIOUS = '#6556f0'
 const GHOST_NEXT = '#00bba7'
-const GHOST_OPACITY = 0.3
 
 // Straight hex: the brush's opacity is applied per pixel, over whatever the
 // pixel already holds, by `brushPixel`.
@@ -119,6 +119,16 @@ function onPanEnd() {
 
 // ─── Painting ───────────────────────────────────────────────────────────────
 
+// The ghosts on one side of the current frame (`direction` -1 behind, 1
+// ahead), farthest first so the nearer, stronger ones land on top.
+function drawGhosts(ctx: CanvasRenderingContext2D, direction: -1 | 1, count: number, strength: number, tint: string) {
+  const opacities = ghostOpacities(count, strength)
+  for (let step = count; step >= 1; step--) {
+    const frame = editor.frames.value[editor.currentFrameIndex.value + direction * step]
+    if (frame) compositeLayers(ctx, frame.layers, editor.canvasSize.value, pixelSize.value, tint, opacities[step - 1])
+  }
+}
+
 function paint() {
   const canvas = canvasRef.value
   const ctx = canvas?.getContext('2d')
@@ -131,10 +141,9 @@ function paint() {
   drawCheckerboard(ctx, canvas.width, canvas.height, scale * 2)
 
   if (editor.onionSkin.value) {
-    const previous = editor.frames.value[editor.currentFrameIndex.value - 1]
-    const next = editor.frames.value[editor.currentFrameIndex.value + 1]
-    if (previous) compositeLayers(ctx, previous.layers, size, scale, GHOST_PREVIOUS, GHOST_OPACITY)
-    if (next) compositeLayers(ctx, next.layers, size, scale, GHOST_NEXT, GHOST_OPACITY)
+    const { previous, next, strength } = editor.onionSettings.value
+    drawGhosts(ctx, -1, previous, strength, GHOST_PREVIOUS)
+    drawGhosts(ctx, 1, next, strength, GHOST_NEXT)
   }
 
   const layers = editor.currentFrame.value?.layers ?? []
@@ -512,6 +521,7 @@ watch(
     () => editor.currentFrameIndex.value,
     () => editor.gridVisible.value,
     () => editor.onionSkin.value,
+    () => editor.onionSettings.value,
     () => editor.selection.value,
     () => editor.selectionMode.value,
     () => editor.pastePreview.value,

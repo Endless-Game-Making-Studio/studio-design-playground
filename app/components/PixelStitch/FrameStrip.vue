@@ -42,15 +42,16 @@ function onDrop(target: number) {
   if (from !== null) editor.reorderFrames(from, target)
 }
 
-// With onion skin on, the two neighbours of the current frame carry the colour
-// of the ghost they draw on the canvas: an outline on the tile, not a band
-// inside it, so the thumbnail itself stays readable.
+// With onion skin on, every frame that casts a ghost carries the colour of
+// that ghost: an outline on the tile, not a band inside it, so the thumbnail
+// itself stays readable.
 function tileState(index: number) {
   const current = editor.currentFrameIndex.value
   if (index === current) return 'selected'
   if (editor.onionSkin.value) {
-    if (index === current - 1) return 'previous'
-    if (index === current + 1) return 'next'
+    const { previous, next } = editor.onionSettings.value
+    if (index < current && index >= current - previous) return 'previous'
+    if (index > current && index <= current + next) return 'next'
   }
   return 'default'
 }

@@ -28,6 +28,8 @@ export async function exportAsGif(
   })
 
   // The rendered frames already carry the scale; the GIF takes their size.
+  // modern-gif trims every frame to its painted area; 2.1.0 lost pixels on a
+  // frame's last painted row until patches/modern-gif+2.1.0.patch (issue #69).
   const output = await encode({
     width: gifFrames[0]?.width ?? canvasSize,
     height: gifFrames[0]?.height ?? canvasSize,

@@ -430,7 +430,12 @@
       "title": "Onion skinning",
       "tooltip": "Show ghosts of the neighbouring frames while you draw",
       "legendPrevious": "Previous",
-      "legendNext": "Next"
+      "legendNext": "Next",
+      "previousTooltip": "How many frames before this one show as ghosts",
+      "nextTooltip": "How many frames after this one show as ghosts",
+      "strength": "Strength",
+      "strengthTooltip": "How strongly the nearest ghosts show; farther ones fade",
+      "strengthValue": "{value}%"
     },
     "sheet": {
       "exportTitle": "Export sprite sheet",
@@ -574,6 +579,17 @@
       "label": "Save & Submit to Endless Studios",
       "notice": "Image saved, opening Endless Studios",
       "openFailed": "Image saved, but Endless Studios didn't open. Go to studio.endlessstudios.com to submit it."
+    },
+    "importSize": {
+      "title": "Import image",
+      "size": "{size} × {size}",
+      "newProject": "New project",
+      "thisBoard": "This board",
+      "newProjectPreview": "The image as a new {size} × {size} project",
+      "thisBoardPreview": "The image fitted into this {size} × {size} board",
+      "fit": "Fit into this board",
+      "openAsNew": "Open as new project",
+      "opened": "Opened {file} as a new {size} × {size} project"
     },
     "opacity": {
       "label": "Opacity",

@@ -1,4 +1,5 @@
-# Builds the Pixel Stitch desktop installers (#35, #45).
+# Builds the Pixel Stitch desktop installers (#35, #45), and the offline HTML
+# that opens in any browser from disk (#74).
 # A pixel-stitch-v* tag builds them, checks the version and the size budget, and
 # attaches them to a draft release for that tag. Run by hand on a branch, it
 # does the same checks and leaves the files as workflow artifacts instead.
@@ -95,6 +96,13 @@ jobs:
           mkdir -p "$BUNDLE_DIR/portable"
           cp src-tauri/target/release/pixel-stitch.exe "$BUNDLE_DIR/portable/Pixel Stitch_${version}_x64-portable.exe"
 
+      # One HTML file for any browser, packed from the bundle the installers
+      # were just built from. It is the same on every system, so only one
+      # runner makes it.
+      - name: Pack the offline HTML
+        if: runner.os == 'Linux'
+        run: node scripts/build-offline-html.mjs .output-desktop/public "$BUNDLE_DIR/offline"
+
       - name: Check the installers are named for the tag
         if: github.ref_type == 'tag'
         run: node scripts/check-desktop-version.mjs "$GITHUB_REF_NAME" "$BUNDLE_DIR"
@@ -116,6 +124,7 @@ jobs:
             ${{ env.BUNDLE_DIR }}/deb/*.deb
             ${{ env.BUNDLE_DIR }}/rpm/*.rpm
             ${{ env.BUNDLE_DIR }}/appimage/*.AppImage
+            ${{ env.BUNDLE_DIR }}/offline/*_offline.zip
 
   release:
     name: Draft release
@@ -130,14 +139,14 @@ jobs:
           path: installers
           merge-multiple: true
 
-      - name: Attach the installers to a draft release
+      - name: Attach the installers and the offline HTML to a draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           shopt -s globstar nullglob
-          files=(installers/**/*-setup.exe installers/**/*-portable.exe installers/**/*.deb installers/**/*.rpm installers/**/*.AppImage)
+          files=(installers/**/*-setup.exe installers/**/*-portable.exe installers/**/*.deb installers/**/*.rpm installers/**/*.AppImage installers/**/*_offline.zip)
           ls -l "${files[@]}"
           # A re-run of the same tag replaces the files on the existing draft.
           if gh release view "$TAG" > /dev/null 2>&1; then

@@ -113,7 +113,12 @@
       "title": "تراكب الإطارات",
       "tooltip": "إظهار صور شبحية للإطارات المجاورة لتسهيل التحريك",
       "legendPrevious": "السابق",
-      "legendNext": "التالي"
+      "legendNext": "التالي",
+      "previousTooltip": "عدد الإطارات السابقة التي تظهر كصور شبحية",
+      "nextTooltip": "عدد الإطارات التالية التي تظهر كصور شبحية",
+      "strength": "الشدة",
+      "strengthTooltip": "مدى وضوح أقرب الصور الشبحية؛ والأبعد تتلاشى تدريجيًا",
+      "strengthValue": "{value}%"
     },
     "sheet": {
       "exportTitle": "تصدير ورقة الرسوم",
@@ -257,6 +262,17 @@
       "label": "حفظ وإرسال إلى Endless Studios",
       "notice": "تم حفظ الصورة، جارٍ فتح Endless Studios",
       "openFailed": "تم حفظ الصورة، لكن Endless Studios لم يُفتح. اذهب إلى studio.endlessstudios.com لإرسالها."
+    },
+    "importSize": {
+      "title": "استيراد صورة",
+      "size": "⁦{size} × {size}⁩",
+      "newProject": "مشروع جديد",
+      "thisBoard": "هذه اللوحة",
+      "newProjectPreview": "الصورة كمشروع جديد بحجم ⁦{size} × {size}⁩",
+      "thisBoardPreview": "الصورة بعد ملاءمتها مع هذه اللوحة بحجم ⁦{size} × {size}⁩",
+      "fit": "ملاءمة مع هذه اللوحة",
+      "openAsNew": "فتح كمشروع جديد",
+      "opened": "تم فتح ⁦{file}⁩ كمشروع جديد بحجم ⁦{size} × {size}⁩"
     },
     "opacity": {
       "label": "العتامة",
