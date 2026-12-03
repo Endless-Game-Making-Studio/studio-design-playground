@@ -574,6 +574,11 @@
       "label": "Guardar y enviar a Endless Studios",
       "notice": "Imagen guardada, abriendo Endless Studios",
       "openFailed": "Imagen guardada, pero Endless Studios no se abrió. Ve a studio.endlessstudios.com para enviarla."
+    },
+    "opacity": {
+      "label": "Opacidad",
+      "slider": "Opacidad del pincel",
+      "tooltip": "Cuánto se transparenta lo que pintan el lápiz y el relleno. Por debajo del 100 %, el color se mezcla con el píxel de debajo"
     }
   },
   "auth": {

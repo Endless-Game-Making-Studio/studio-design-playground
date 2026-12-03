@@ -257,6 +257,11 @@
       "label": "حفظ وإرسال إلى Endless Studios",
       "notice": "تم حفظ الصورة، جارٍ فتح Endless Studios",
       "openFailed": "تم حفظ الصورة، لكن Endless Studios لم يُفتح. اذهب إلى studio.endlessstudios.com لإرسالها."
+    },
+    "opacity": {
+      "label": "العتامة",
+      "slider": "عتامة الفرشاة",
+      "tooltip": "مدى شفافية ما يرسمه القلم والتعبئة. تحت 100% يمتزج اللون مع البكسل الذي تحته"
     }
   }
 }

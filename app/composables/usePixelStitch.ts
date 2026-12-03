@@ -16,9 +16,9 @@ import {
   createFrame,
   createLayer,
   emptyGrid,
-  hexToRgb,
   isHexColor
 } from '~/composables/pixelStitch/project'
+import { normalizeFrames, parsePixel } from '~/composables/pixelStitch/pixel'
 import { KEPT_COLOR_COUNT } from '~/composables/pixelStitch/color'
 import { cleanExportSettings, exportSettingsFor } from '~/composables/pixelStitch/exportSettings'
 import {
@@ -127,6 +127,10 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
   // ─── Tool state ───────────────────────────────────────────────────────────
 
   const currentColor = ref('#FF00FF')
+  // The brush's, not the colour's: the code stays solid and the palette and
+  // kept colours never carry it. A whole percent, 0–100. Not saved: a new
+  // session starts painting solid.
+  const brushOpacity = ref(100)
   const currentTool = ref<PixelTool>('pencil')
   const brushSize = ref(1)
   const eraserSize = ref(1)
@@ -549,13 +553,13 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     }
 
     const backgroundColor = ranked[0]![0]
-    const backgroundRgb = hexToRgb(backgroundColor)
+    const backgroundRgb = parsePixel(backgroundColor)
 
     setLayerData(
       layer.data.map(row => row.map((color) => {
         if (!color) return color
         if (color.toUpperCase() === backgroundColor) return ''
-        const rgb = backgroundRgb && hexToRgb(color)
+        const rgb = backgroundRgb && parsePixel(color)
         if (!rgb || !backgroundRgb) return color
         const distance = Math.hypot(rgb[0] - backgroundRgb[0], rgb[1] - backgroundRgb[1], rgb[2] - backgroundRgb[2])
         return distance <= BACKGROUND_TOLERANCE ? '' : color
@@ -696,6 +700,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
         delete legacy.visible
       }
     }
+    normalizeFrames(data.frames)
 
     frames.value = data.frames
     canvasSize.value = data.canvasSize
@@ -797,6 +802,7 @@ export function usePixelStitch(options: PixelStitchOptions = {}) {
     fps,
     // tools
     currentColor,
+    brushOpacity,
     currentTool,
     brushSize,
     eraserSize,

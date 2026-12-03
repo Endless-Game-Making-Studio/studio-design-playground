@@ -574,6 +574,11 @@
       "label": "Save & Submit to Endless Studios",
       "notice": "Image saved, opening Endless Studios",
       "openFailed": "Image saved, but Endless Studios didn't open. Go to studio.endlessstudios.com to submit it."
+    },
+    "opacity": {
+      "label": "Opacity",
+      "slider": "Brush opacity",
+      "tooltip": "How see-through the pencil and fill paint. Below 100% the colour mixes with the pixel under it"
     }
   },
   "auth": {

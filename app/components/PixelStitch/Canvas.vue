@@ -2,6 +2,7 @@
 import type { PixelGrid, Point } from '~/composables/pixelStitch/types'
 import { ARTBOARD_SIZE, MAX_ZOOM, MIN_ZOOM } from '~/composables/pixelStitch/types'
 import { cloneGrid } from '~/composables/pixelStitch/project'
+import { blendPixel, formatPixel, parsePixel } from '~/composables/pixelStitch/pixel'
 import { compositeLayers, drawCheckerboard } from '~/composables/pixelStitch/render'
 import { usePixelStitchContext } from '~/composables/usePixelStitchContext'
 
@@ -20,10 +21,15 @@ const GHOST_PREVIOUS = '#6556f0'
 const GHOST_NEXT = '#00bba7'
 const GHOST_OPACITY = 0.3
 
-// Straight hex, no alpha: a pixel here is painted or empty. A half-opaque
-// value would survive on the canvas but not through an export, so it can't be
-// offered as a colour someone is allowed to pick.
+// Straight hex: the brush's opacity is applied per pixel, over whatever the
+// pixel already holds, by `brushPixel`.
 const drawColor = computed(() => editor.currentColor.value)
+const drawOpacity = computed(() => editor.brushOpacity.value / 100)
+
+// What the brush leaves on a pixel that held `under`.
+function brushPixel(under: string) {
+  return blendPixel(under, drawColor.value, drawOpacity.value)
+}
 
 // ─── Sizing ─────────────────────────────────────────────────────────────────
 
@@ -252,21 +258,26 @@ const lastPoint = ref<Point | null>(null)
 const isSelecting = ref(false)
 const selectionStart = ref<Point | null>(null)
 
-function stampBrush(data: PixelGrid, x: number, y: number, radius: number, color: string) {
+// The layer as the stroke found it. A half-opaque brush mixes over this
+// rather than over what the stroke already laid, so crossing a pixel twice in
+// one drag doesn't darken it.
+let strokeBase: PixelGrid | null = null
+
+function stampBrush(data: PixelGrid, x: number, y: number, radius: number, color: (under: string) => string) {
   const size = editor.canvasSize.value
   const origin = Math.floor(radius / 2)
   for (let dy = 0; dy < radius; dy++) {
     for (let dx = 0; dx < radius; dx++) {
       const px = x - origin + dx
       const py = y - origin + dy
-      if (px >= 0 && px < size && py >= 0 && py < size) data[py]![px] = color
+      if (px >= 0 && px < size && py >= 0 && py < size) data[py]![px] = color(strokeBase?.[py]?.[px] ?? '')
     }
   }
 }
 
 // Bresenham between pointer samples: a fast drag reports far-apart positions,
 // and stamping only those would leave a dotted stroke.
-function strokeLine(data: PixelGrid, from: Point, to: Point, radius: number, color: string) {
+function strokeLine(data: PixelGrid, from: Point, to: Point, radius: number, color: (under: string) => string) {
   const dx = Math.abs(to.x - from.x)
   const dy = Math.abs(to.y - from.y)
   const stepX = from.x < to.x ? 1 : -1
@@ -293,7 +304,10 @@ function paintAt(point: Point, erase = false) {
   const layer = editor.currentLayer.value
   if (!layer) return
   const radius = erase || editor.currentTool.value === 'eraser' ? editor.eraserSize.value : editor.brushSize.value
-  const color = erase || editor.currentTool.value === 'eraser' ? '' : drawColor.value
+  const color = erase || editor.currentTool.value === 'eraser' ? () => '' : brushPixel
+  // Grids are replaced, never edited in place, so the one the stroke started
+  // on stays as it was.
+  if (!lastPoint.value) strokeBase = layer.data
   const data = cloneGrid(layer.data)
 
   if (lastPoint.value) strokeLine(data, lastPoint.value, point, radius, color)
@@ -307,7 +321,9 @@ function floodFill(start: Point) {
   const layer = editor.currentLayer.value
   if (!layer) return
   const target = layer.data[start.y]?.[start.x] ?? ''
-  if (target === drawColor.value) return
+  // Every pixel in the region holds `target`, so they all end up the same.
+  const filled = brushPixel(target)
+  if (target === filled) return
 
   const size = editor.canvasSize.value
   const data = cloneGrid(layer.data)
@@ -317,7 +333,7 @@ function floodFill(start: Point) {
     const { x, y } = stack.pop()!
     if (x < 0 || x >= size || y < 0 || y >= size) continue
     if (data[y]![x] !== target) continue
-    data[y]![x] = drawColor.value
+    data[y]![x] = filled
     stack.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 })
   }
 
@@ -328,25 +344,30 @@ function replaceColor(start: Point) {
   const layer = editor.currentLayer.value
   if (!layer) return
   const target = layer.data[start.y]?.[start.x] ?? ''
-  if (target === drawColor.value) return
+  const replaced = brushPixel(target)
+  if (target === replaced) return
   editor.setLayerData(
-    layer.data.map(row => row.map(color => (color === target ? drawColor.value : color))),
+    layer.data.map(row => row.map(color => (color === target ? replaced : color))),
     true
   )
 }
 
-// Picks from the topmost visible layer, which is what the artist sees.
+// Picks from the topmost visible layer, which is what the artist sees. A
+// half-opaque pixel splits into its solid colour and the brush's opacity, so
+// painting with what was picked lays down the same pixel.
 function pickColor(point: Point) {
   const layers = editor.currentFrame.value?.layers ?? []
   for (let i = layers.length - 1; i >= 0; i--) {
     const layer = layers[i]!
-    const color = layer.data[point.y]?.[point.x]
-    if (layer.opacity > 0 && color) {
-      editor.currentColor.value = color
+    const rgba = parsePixel(layer.data[point.y]?.[point.x] ?? '')
+    if (layer.opacity > 0 && rgba) {
+      editor.currentColor.value = formatPixel([rgba[0], rgba[1], rgba[2], 255])
+      editor.brushOpacity.value = Math.round((rgba[3] / 255) * 100)
       return
     }
   }
   editor.currentColor.value = '#000000'
+  editor.brushOpacity.value = 100
 }
 
 function applySingleShotTool(point: Point): boolean {
@@ -455,6 +476,7 @@ function onPointerUp(event?: PointerEvent) {
   isDrawing.value = false
   isErasingWithRightButton.value = false
   lastPoint.value = null
+  strokeBase = null
 }
 
 function onPointerLeave() {
@@ -606,7 +628,7 @@ const selectionHint = computed(() => {
           data-testid="brush-cursor"
           :style="{
             ...brushCursorStyle,
-            backgroundColor: editor.currentTool.value === 'pencil' ? editor.currentColor.value : undefined,
+            backgroundColor: editor.currentTool.value === 'pencil' ? brushPixel('') : undefined,
             boxShadow: '0 0 0 1px #ffffff, inset 0 0 0 1px #18181b'
           }"
         />

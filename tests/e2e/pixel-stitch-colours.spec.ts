@@ -15,6 +15,8 @@ const palette = (page: Page) => panel(page).getByRole('grid', { name: 'Loom Colo
 const keptRow = (page: Page) => panel(page).getByRole('toolbar', { name: 'Kept colours' })
 const squares = (page: Page) => keptRow(page).getByRole('button')
 const hue = (page: Page) => panel(page).getByRole('slider', { name: 'Hue' })
+// The last control before the palette, so a Tab from it lands there.
+const brushOpacity = (page: Page) => panel(page).getByRole('slider', { name: 'Brush opacity' })
 
 async function openEditor(page: Page) {
   await page.goto(TOOL)
@@ -105,7 +107,7 @@ test('the palette is one Tab stop: arrow keys move through tones and colours, En
   await expect(palette(page).getByRole('row').nth(1).getByRole('gridcell')).toHaveCount(10)
   const cell = (name: string) => palette(page).getByRole('button', { name, exact: true })
 
-  await hue(page).focus()
+  await brushOpacity(page).focus()
   await page.keyboard.press('Tab')
   await expect(cell('#B5D5DE, Highlight')).toBeFocused()
 
@@ -135,7 +137,7 @@ test('the kept squares are one Tab stop, and Left and Right move between them', 
   await squares(page).nth(3).click()
 
   // The Tab stop is the square holding the colour in hand.
-  await hue(page).focus()
+  await brushOpacity(page).focus()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await expect(squares(page).nth(3)).toBeFocused()

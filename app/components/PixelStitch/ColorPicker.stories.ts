@@ -37,6 +37,18 @@ export const PaletteToneSelected: Story = {
   })]
 }
 
+// The brush at half opacity: the current colour sits over the checkerboard,
+// and its code stays solid.
+export const HalfOpacity: Story = {
+  decorators: [withEditor({
+    width: INSPECTOR_WIDTH,
+    seed: (editor) => {
+      editor.currentColor.value = '#E76161'
+      editor.brushOpacity.value = 50
+    }
+  })]
+}
+
 // A few colours kept in the squares; the one in hand is ringed.
 export const KeptColours: Story = {
   decorators: [withEditor({
