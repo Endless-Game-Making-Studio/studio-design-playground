@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { usePixelStitch } from '~/composables/usePixelStitch'
 import { providePixelStitch } from '~/composables/usePixelStitchContext'
 import { usePixelStitchProjectsContext } from '~/composables/usePixelStitchProjects'
-import { cloneGrid, emptyGrid } from '~/composables/pixelStitch/project'
+import { emptyGrid } from '~/composables/pixelStitch/project'
 import { loadImage, readFileAsDataUrl } from '~/composables/files'
 import { openProjectFile, projectFileName, saveProjectFile } from '~/composables/pixelStitch/persistence'
 import { usePixelStitchHost } from '~/composables/pixelStitch/host'
@@ -12,7 +12,8 @@ import { frameToBlob } from '~/composables/pixelStitch/render'
 import { exportAsGif } from '~/composables/pixelStitch/gifExport'
 import { exportSpriteSheet, importSpriteSheet } from '~/composables/pixelStitch/spriteSheet'
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/pixelStitch/types'
-import type { ExportSettings, Frame, PixelGrid } from '~/composables/pixelStitch/types'
+import type { ExportSettings } from '~/composables/pixelStitch/types'
+import type { ImportSizeOffer } from '~/composables/pixelStitch/importSize'
 import { imageToGrid, noticeOnOpen, offersNewProject, projectFromGrid, projectNameFromFile, singleLayerFrame, takeNoticeOnOpen } from '~/composables/pixelStitch/importSize'
 
 /**
@@ -185,7 +186,7 @@ async function importImage() {
 
 const importSizeOpen = ref(false)
 // Kept after the window closes so its content doesn't vanish mid-animation.
-const importSizeOffer = ref<{ fileName: string, grid: PixelGrid, imageFrame: Frame, boardFrame: Frame } | null>(null)
+const importSizeOffer = ref<ImportSizeOffer | null>(null)
 let settleImportSize: ((handled: boolean) => void) | null = null
 
 // Resolves true when the image is dealt with here (opened as a new project,
@@ -218,7 +219,7 @@ watch(importSizeOpen, (isOpen) => {
 function openImageAsProject() {
   const offer = importSizeOffer.value
   if (!offer) return
-  const { id } = projects.importProject(projectNameFromFile(offer.fileName), projectFromGrid(cloneGrid(offer.grid)))
+  const { id } = projects.importProject(projectNameFromFile(offer.fileName), projectFromGrid(offer.grid))
   noticeOnOpen(id, t('pixelStitch.importSize.opened', { file: offer.fileName, size: offer.grid.length }))
   finishImportSize(true)
 }

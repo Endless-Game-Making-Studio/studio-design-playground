@@ -1,6 +1,6 @@
 import type { Frame, PixelGrid, ProjectData } from './types'
 import { CANVAS_SIZES } from './types'
-import { createFrame, emptyGrid } from './project'
+import { cloneGrid, createFrame, emptyGrid } from './project'
 import { emptyProject } from '~/composables/usePixelStitchProjects'
 
 /**
@@ -8,6 +8,14 @@ import { emptyProject } from '~/composables/usePixelStitchProjects'
  * is fixed when a project is created, so a square image the start screen could
  * have made a board for is offered as a project of its own.
  */
+
+/** What the Import image window shows: the image at its own size and fitted to the board. */
+export interface ImportSizeOffer {
+  fileName: string
+  grid: PixelGrid
+  imageFrame: Frame
+  boardFrame: Frame
+}
 
 /** Only the sizes the start screen offers, and only when the board is another one. */
 export function offersNewProject(width: number, height: number, boardSize: number) {
@@ -51,10 +59,11 @@ export function singleLayerFrame(grid: PixelGrid, id = Date.now()): Frame {
   return frame
 }
 
-/** A new project's defaults, with the image on its one layer. */
+// A copy, so the window's preview and the new project's drawing never share
+// rows.
 export function projectFromGrid(grid: PixelGrid): ProjectData {
   const project = emptyProject(grid.length)
-  project.frames[0]!.layers[0]!.data = grid
+  project.frames[0]!.layers[0]!.data = cloneGrid(grid)
   return project
 }
 
