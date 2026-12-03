@@ -554,6 +554,22 @@
         "quit": "Quit anyway"
       }
     },
+    "export": {
+      "pngTitle": "Export PNG",
+      "preview": "Preview",
+      "scale": "Scale",
+      "whiteBackground": "White background",
+      "outputSize": "Output size",
+      "pixels": "{width} × {height} px",
+      "cancel": "Cancel",
+      "export": "Export",
+      "gifTitle": "Export GIF",
+      "animation": "Animation",
+      "framesAtFps": "{count} frame · {fps} FPS | {count} frames · {fps} FPS",
+      "sheetTitle": "Export sprite sheet",
+      "grid": "Grid",
+      "gridSize": "{columns} × {rows}"
+    },
     "submit": {
       "label": "Save & Submit to Endless Studios",
       "notice": "Image saved, opening Endless Studios",
