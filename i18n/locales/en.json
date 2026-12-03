@@ -569,6 +569,11 @@
       "sheetTitle": "Export sprite sheet",
       "grid": "Grid",
       "gridSize": "{columns} × {rows}"
+    },
+    "submit": {
+      "label": "Save & Submit to Endless Studios",
+      "notice": "Image saved, opening Endless Studios",
+      "openFailed": "Image saved, but Endless Studios didn't open. Go to studio.endlessstudios.com to submit it."
     }
   },
   "auth": {

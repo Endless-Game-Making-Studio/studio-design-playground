@@ -65,5 +65,13 @@ export const browserHost: PixelStitchHost = {
   async openFile({ types }) {
     const file = await pickFile(acceptList(types))
     return file ? { name: file.name, data: file } : null
+  },
+
+  // `noopener` keeps the new tab from reaching back into the editor. It also
+  // makes `window.open` return null either way, so a blocked tab can't be
+  // told apart from an opened one.
+  openUrl(url) {
+    window.open(url, '_blank', 'noopener,noreferrer')
+    return Promise.resolve()
   }
 }

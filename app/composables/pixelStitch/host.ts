@@ -77,6 +77,11 @@ export interface PixelStitchHost {
   saveFile(options: { data: Blob, suggestedName: string, types: FileType[] }): Promise<boolean>
   /** Asks the person for one file. Resolves to null when they cancel. */
   openFile(options: { types: FileType[] }): Promise<OpenedFile | null>
+  /**
+   * Opens a web page outside the tool: a new browser tab on the web, the
+   * system's browser on desktop. Rejects when the page couldn't be opened.
+   */
+  openUrl(url: string): Promise<void>
 }
 
 // A plain module variable rather than `useState`: the host is fixed for the
