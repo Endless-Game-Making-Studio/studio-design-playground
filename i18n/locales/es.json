@@ -540,6 +540,8 @@
       },
       "sizeLater": "El tamaño no se puede cambiar después de crear el proyecto.",
       "create": "Crear proyecto",
+      "examplesTitle": "Ejemplos",
+      "openExample": "Abrir una copia de {name}",
       "listTitle": "Tus proyectos",
       "empty": "Todavía no hay proyectos. Los que crees aparecen aquí, incluso después de cerrar su pestaña.",
       "open": "Abrir {name}",

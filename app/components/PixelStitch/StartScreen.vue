@@ -3,6 +3,7 @@ import type { RadioGroupItem, SelectItem } from '@nuxt/ui'
 import { usePixelStitchProjectsContext } from '~/composables/usePixelStitchProjects'
 import { saveLocale, type PixelStitchLocale } from '~/composables/pixelStitch/locale'
 import { CANVAS_SIZES, DEFAULT_CANVAS_SIZE, PROJECT_NAME_MAX } from '~/composables/pixelStitch/types'
+import { EXAMPLE_PROJECTS, loadExampleProject, type ExampleProject } from '~/composables/pixelStitch/examples'
 
 /**
  * What Pixel Stitch shows when no project tab is in front: a form to start a
@@ -36,6 +37,21 @@ const sizeOf = (item: RadioGroupItem) => Number((item as RadioGroupItem & { valu
 function create() {
   if (!nameValid.value) return
   projects.create(name.value, size.value)
+}
+
+// ─── Examples ───────────────────────────────────────────────────────────────
+
+// Each opens as a new project, so the bundled example is never drawn over.
+const opening = ref<string | null>(null)
+
+async function openExample(example: ExampleProject) {
+  if (opening.value) return
+  opening.value = example.id
+  try {
+    projects.importProject(example.name, await loadExampleProject(example))
+  } finally {
+    opening.value = null
+  }
 }
 
 // ─── List ───────────────────────────────────────────────────────────────────
@@ -163,6 +179,29 @@ const language = computed({
             </form>
           </template>
         </UPageCard>
+
+        <section aria-labelledby="pixel-stitch-examples" class="flex flex-col gap-4" data-testid="examples">
+          <h2 id="pixel-stitch-examples" class="font-jersey text-[32px] leading-none font-normal text-tb-ink">
+            {{ t('pixelStitch.projects.examplesTitle') }}
+          </h2>
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <li v-for="example in EXAMPLE_PROJECTS" :key="example.id">
+              <ThreadbareSizeCard
+                as="button"
+                type="button"
+                :label="example.name"
+                :aria-label="t('pixelStitch.projects.openExample', { name: example.name })"
+                :disabled="opening !== null"
+                class="cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus disabled:cursor-wait"
+                @click="openExample(example)"
+              >
+                <template #preview>
+                  <img :src="example.thumbnail" alt="" class="size-14 [image-rendering:pixelated]">
+                </template>
+              </ThreadbareSizeCard>
+            </li>
+          </ul>
+        </section>
 
         <section :aria-label="t('pixelStitch.projects.listTitle')" class="flex flex-col gap-4">
           <div class="flex items-center justify-between gap-3">

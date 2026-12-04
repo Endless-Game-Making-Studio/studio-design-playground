@@ -540,6 +540,8 @@
       },
       "sizeLater": "The size can't be changed once the project is created.",
       "create": "Create project",
+      "examplesTitle": "Examples",
+      "openExample": "Open a copy of {name}",
       "listTitle": "Your projects",
       "empty": "No projects yet. The ones you create show up here, even after you close their tab.",
       "open": "Open {name}",
