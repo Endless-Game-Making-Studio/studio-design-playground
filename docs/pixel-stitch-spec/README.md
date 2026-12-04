@@ -51,3 +51,24 @@ These were found while writing the spec. None has been fixed. Decide whether to 
 - There is no "duplicate layer" action, only "duplicate frame".
 
 Anything the spec couldn't confirm from the code is marked **unverified** in place.
+
+## Using this spec from the Godot repo
+
+The spec lives in this repo, but the port is built in the Threadbare repo, so a coding agent working there won't find it on its own. Do one of these in the Threadbare repo:
+
+1. **Copy the folder in (recommended).** Copy `docs/pixel-stitch-spec/` into the Godot repo, for example as `docs/pixel-stitch-spec/`. The agent can then read the files, screenshots and example projects locally, and the copy stays pinned to the version you ported.
+2. **Point to it online.** The repo is public, so an agent with web access can read the files at <https://github.com/Endless-Game-Making-Studio/studio-design-playground/tree/main/docs/pixel-stitch-spec>.
+
+Then add this to the Threadbare repo's `AGENTS.md` (or `CLAUDE.md`, whichever its agent reads), adjusting the path:
+
+```markdown
+## Pixel Stitch plugin
+
+The Pixel Stitch editor plugin is a port of the web app in
+Endless-Game-Making-Studio/studio-design-playground. Its full spec is in
+`docs/pixel-stitch-spec/`: read `docs/pixel-stitch-spec/README.md` first, and
+follow its reading order. Match the spec exactly unless README.md's
+"Decisions for the Godot version" says otherwise. Use
+`docs/pixel-stitch-spec/05-acceptance-checklist.md` to check the result, and
+`docs/pixel-stitch-spec/strings.csv` for every user-facing string (en, es, ar).
+```
