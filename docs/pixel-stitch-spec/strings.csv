@@ -1,0 +1,240 @@
+keys,en,es,ar
+pixelStitch.title,Threadbare Pixel Stitch,Threadbare Pixel Stitch,Threadbare Pixel Stitch
+pixelStitch.openProject,Open,Abrir,فتح
+pixelStitch.saveProject,Save as .tps file,Guardar como archivo .tps,حفظ كملف .tps
+pixelStitch.savePng,Save as PNG,Guardar como PNG,حفظ بصيغة PNG
+pixelStitch.savePngTooltip,Download the current frame as a PNG,Descargar el fotograma actual como PNG,تنزيل الإطار الحالي بصيغة PNG
+pixelStitch.exportingGif,Exporting GIF…,Exportando GIF…,جارٍ تصدير GIF…
+pixelStitch.holdToConfirm.instruction,Hold for one second to {action}.,Mantén pulsado durante un segundo para {action}.,اضغط مع الاستمرار ثانية واحدة لتأكيد: {action}.
+pixelStitch.holdToConfirm.holding,Holding,Manteniendo,جارٍ الضغط
+pixelStitch.holdToConfirm.completed,Confirmed,Confirmado,تم التأكيد
+pixelStitch.tools.pencil,Pencil,Lápiz,قلم
+pixelStitch.tools.pencilTooltip,Draw pixels one at a time,Dibujar píxeles uno a uno,رسم البكسلات واحدًا تلو الآخر
+pixelStitch.tools.eraser,Eraser,Borrador,ممحاة
+pixelStitch.tools.eraserTooltip,Remove pixels from the canvas,Eliminar píxeles del lienzo,مسح البكسلات من اللوحة
+pixelStitch.tools.fill,Fill,Rellenar,تعبئة
+pixelStitch.tools.fillTooltip,Fill the connected area with the current colour,Rellenar el área conectada con el color actual,تعبئة المنطقة المتصلة باللون الحالي
+pixelStitch.tools.replace,Replace colour,Reemplazar color,استبدال اللون
+pixelStitch.tools.replaceTooltip,Replace every pixel of the clicked colour across the canvas,Reemplazar todos los píxeles del color seleccionado en todo el lienzo,استبدال جميع البكسلات ذات اللون المحدد في اللوحة بأكملها
+pixelStitch.tools.eyedropper,Eyedropper,Cuentagotas,قطّارة الألوان
+pixelStitch.tools.eyedropperTooltip,Pick a colour from any pixel on the canvas,Tomar un color de cualquier píxel del lienzo,اختيار لون أي بكسل على اللوحة
+pixelStitch.tools.select,Select,Seleccionar,تحديد
+pixelStitch.tools.selectTooltip,"Select an area to copy (Ctrl+C) or cut (Ctrl+X), then paste (Ctrl+V)","Selecciona un área para copiar (Ctrl+C) o cortar (Ctrl+X), y luego pegar (Ctrl+V)",تحديد منطقة للنسخ (Ctrl+C) أو القص (Ctrl+X)، ثم اللصق (Ctrl+V)
+pixelStitch.toolbar.import,Import,Importar,استيراد
+pixelStitch.toolbar.removeBackground,Remove the background from the current layer,Eliminar el fondo de la capa actual,إزالة الخلفية من الطبقة الحالية
+pixelStitch.toolbar.flipHorizontal,Flip horizontally,Voltear horizontalmente,قلب أفقي
+pixelStitch.toolbar.flipVertical,Flip vertically,Voltear verticalmente,قلب عمودي
+pixelStitch.toolbar.decreaseSize,Smaller brush,Pincel más pequeño,فرشاة أصغر
+pixelStitch.toolbar.increaseSize,Bigger brush,Pincel más grande,فرشاة أكبر
+pixelStitch.toolbar.undo,Undo,Deshacer,تراجع
+pixelStitch.toolbar.redo,Redo,Rehacer,إعادة
+pixelStitch.toolbar.toggleGrid,Toggle the grid overlay,Alternar la cuadrícula,إظهار أو إخفاء الشبكة
+pixelStitch.toolbar.importImage,Import an image onto the canvas,Importar una imagen al lienzo,استيراد صورة إلى اللوحة
+pixelStitch.toolbar.exportGif,Export the animation as a GIF,Exportar la animación como GIF,تصدير الرسوم المتحركة بصيغة GIF
+pixelStitch.toolbar.clearOptions,Clear the canvas,Borrar el lienzo,مسح اللوحة
+pixelStitch.toolbar.clearCurrentLayer,Clear current layer,Borrar la capa actual,مسح الطبقة الحالية
+pixelStitch.toolbar.clearAllLayers,Clear all layers,Borrar todas las capas,مسح جميع الطبقات
+pixelStitch.toolbar.exportSpriteSheet,Export every frame as a sprite sheet,Exportar todos los fotogramas como hoja de sprites,تصدير جميع الإطارات كورقة رسوم
+pixelStitch.toolbar.importSpriteSheet,Import a sprite sheet as frames,Importar una hoja de sprites como fotogramas,استيراد ورقة رسوم كإطارات
+pixelStitch.toolbar.submit,Save & submit,Guardar y enviar,حفظ وإرسال
+pixelStitch.toolbar.submitTooltip,Download the current frame as a PNG,Descargar el fotograma actual como PNG,تنزيل الإطار الحالي بصيغة PNG
+pixelStitch.canvas.zoomFit,Fit to window,Ajustar a la ventana,ملاءمة للنافذة
+pixelStitch.canvas.zoomPresets,Zoom presets,Ajustes de zoom,مستويات التكبير
+pixelStitch.canvas.zoomIn,Zoom in,Acercar,تكبير
+pixelStitch.canvas.zoomOut,Zoom out,Alejar,تصغير
+pixelStitch.canvas.zoomReset,Reset the zoom to 100%,Restablecer el zoom al 100%,إعادة التكبير إلى 100%
+pixelStitch.canvas.hintIdle,"Drag to select an area, then press Ctrl+C to copy and Ctrl+V to paste.","Arrastra para seleccionar un área, luego pulsa Ctrl+C para copiar y Ctrl+V para pegar.",اسحب لتحديد منطقة، ثم اضغط Ctrl+C للنسخ وCtrl+V للصق.
+pixelStitch.canvas.hintSelecting,Drag to select an area.,Arrastra para seleccionar un área.,اسحب لتحديد منطقة.
+pixelStitch.canvas.hintSelected,"Press Ctrl+C to copy or Ctrl+X to cut, then Ctrl+V to paste.","Pulsa Ctrl+C para copiar o Ctrl+X para cortar, y luego Ctrl+V para pegar.",اضغط Ctrl+C للنسخ أو Ctrl+X للقص، ثم Ctrl+V للصق.
+pixelStitch.canvas.hintPasting,"Move the pointer to position it, click to paste, or press Esc to cancel.","Mueve el puntero para colocarlo, haz clic para pegar o pulsa Esc para cancelar.",حرّك المؤشر إلى الموضع المطلوب، وانقر للصق، أو اضغط Esc للإلغاء.
+pixelStitch.color.title,Colour,Color,اللون
+pixelStitch.color.dragToSave,Drag onto a square to keep this colour,Arrastra a un cuadro para guardar este color,اسحب إلى خانة في لوحة الألوان لحفظ هذا اللون
+pixelStitch.color.hexTooltip,Type a hex colour code,Escribe un código de color hexadecimal,أدخل رمز اللون السداسي
+pixelStitch.color.swatchTooltip,"{color}: click to pick it. Shift+click, a long press or a drop keeps the current colour here","{color}: haz clic para elegirlo. Mayús+clic, una pulsación larga o soltar un color conserva aquí el color actual",{color}: انقر لاختياره. Shift+نقرة أو ضغطة مطوّلة أو إفلات لون يحفظ اللون الحالي هنا
+pixelStitch.color.replaceHint,"Shift+click, Shift+Enter or a long press keeps the current colour here","Mayús+clic, Mayús+Intro o una pulsación larga conserva aquí el color actual",Shift+نقرة أو Shift+Enter أو ضغطة مطوّلة تحفظ اللون الحالي هنا
+pixelStitch.color.hueTooltip,Hue,Tono,الصبغة
+pixelStitch.color.pickerTooltip,Pick a colour,Elegir un color,اختر لونًا
+pixelStitch.color.current,"Current colour {color}, drag to keep it","Color actual {color}, arrástralo para guardarlo",اللون الحالي {color}، اسحبه لحفظه
+pixelStitch.color.hex,Colour code,Código de color,رمز اللون
+pixelStitch.color.palette,Loom Colourways,Loom Colourways,ألوان النول
+pixelStitch.color.toneHighlight,Highlight,Luz,الإضاءة
+pixelStitch.color.toneColour,Colour,Color,اللون
+pixelStitch.color.toneShade1,Shade 1,Sombra 1,درجة اللون 1
+pixelStitch.color.toneShade2,Shade 2,Sombra 2,درجة اللون 2
+pixelStitch.color.kept,Kept colours,Colores guardados,الألوان المحفوظة
+pixelStitch.color.emptySquare,Keep current colour here,Conservar aquí el color actual,احفظ اللون الحالي هنا
+pixelStitch.color.emptyTooltip,"Click to keep the current colour here, or drop a colour on it","Haz clic para guardar aquí el color actual, o suelta un color encima",انقر لحفظ اللون الحالي هنا، أو أفلت لونًا عليه
+pixelStitch.layers.title,Layers,Capas,الطبقات
+pixelStitch.layers.add,Add,Añadir,إضافة طبقة
+pixelStitch.layers.addTooltip,Create a new layer,Crear una capa nueva,إنشاء طبقة جديدة
+pixelStitch.layers.hide,Hide this layer,Ocultar esta capa,إخفاء الطبقة
+pixelStitch.layers.show,Show this layer,Mostrar esta capa,إظهار الطبقة
+pixelStitch.layers.rename,Rename this layer,Renombrar esta capa,تعديل اسم الطبقة
+pixelStitch.layers.reorder,"Drag to reorder, or use the arrow keys","Arrastra para reordenar, o usa las flechas",اسحب لإعادة الترتيب، أو استخدم مفاتيح الأسهم
+pixelStitch.layers.reorderLabel,Reorder {name},Reordenar {name},إعادة ترتيب {name}
+pixelStitch.layers.delete,Delete this layer,Eliminar esta capa,حذف هذه الطبقة
+pixelStitch.layers.opacity,Opacity,Opacidad,العتامة
+pixelStitch.layers.opacityLabel,Opacity of {name},Opacidad de {name},عتامة {name}
+pixelStitch.layers.renameHint,Double-click to rename,Doble clic para renombrar,انقر نقرًا مزدوجًا لإعادة التسمية
+pixelStitch.layers.renameLabel,Rename {name},Renombrar {name},إعادة تسمية {name}
+pixelStitch.frames.count,{count} frame | {count} frames,{count} fotograma | {count} fotogramas,{count} إطار | {count} إطارات
+pixelStitch.frames.collapse,Close the animation panel,Cerrar el panel de animación,إغلاق لوحة الرسوم المتحركة
+pixelStitch.frames.title,Animation,Animación,الرسوم المتحركة
+pixelStitch.frames.frame,Frame,Fotograma,إطار
+pixelStitch.frames.add,Add,Añadir,إضافة إطار
+pixelStitch.frames.addTooltip,Create a new animation frame,Crear un fotograma nuevo,إنشاء إطار رسوم متحركة جديد
+pixelStitch.frames.play,Play the animation,Reproducir la animación,تشغيل الرسوم المتحركة
+pixelStitch.frames.pause,Pause the animation,Pausar la animación,إيقاف الرسوم المتحركة مؤقتًا
+pixelStitch.frames.duplicate,Duplicate this frame,Duplicar este fotograma,تكرار هذا الإطار
+pixelStitch.frames.delete,Delete this frame,Eliminar este fotograma,حذف هذا الإطار
+pixelStitch.frames.openHint,Click to open the timeline,Clic para abrir la línea de tiempo,انقر لفتح الخط الزمني
+pixelStitch.frames.closeHint,Click to fold it away,Clic para plegarlo,انقر لطيّه
+pixelStitch.preview.title,Preview,Vista previa,المعاينة
+pixelStitch.preview.fps,FPS,FPS,السرعة
+pixelStitch.preview.fpsTooltip,Adjust the playback speed in frames per second,Ajustar la velocidad de reproducción en fotogramas por segundo,ضبط سرعة تشغيل الرسوم المتحركة (إطارات في الثانية)
+pixelStitch.onion.title,Onion skinning,Piel de cebolla,تراكب الإطارات
+pixelStitch.onion.tooltip,Show ghosts of the neighbouring frames while you draw,Mostrar fantasmas de los fotogramas vecinos mientras dibujas,إظهار صور شبحية للإطارات المجاورة لتسهيل التحريك
+pixelStitch.onion.legendPrevious,Previous,Anterior,السابق
+pixelStitch.onion.legendNext,Next,Siguiente,التالي
+pixelStitch.onion.previousTooltip,How many frames before this one show as ghosts,Cuántos fotogramas anteriores se ven como fantasmas,عدد الإطارات السابقة التي تظهر كصور شبحية
+pixelStitch.onion.nextTooltip,How many frames after this one show as ghosts,Cuántos fotogramas siguientes se ven como fantasmas,عدد الإطارات التالية التي تظهر كصور شبحية
+pixelStitch.onion.strength,Strength,Intensidad,الشدة
+pixelStitch.onion.strengthTooltip,How strongly the nearest ghosts show; farther ones fade,Cuánto se ven los fantasmas más cercanos; los más lejanos se desvanecen,مدى وضوح أقرب الصور الشبحية؛ والأبعد تتلاشى تدريجيًا
+pixelStitch.onion.strengthValue,{value}%,{value}%,{value}%
+pixelStitch.sheet.exportTitle,Export sprite sheet,Exportar hoja de sprites,تصدير ورقة الرسوم
+pixelStitch.sheet.importTitle,Import sprite sheet,Importar hoja de sprites,استيراد ورقة الرسوم
+pixelStitch.sheet.imageFile,Image file,Archivo de imagen,ملف الصورة
+pixelStitch.sheet.chooseFile,Choose image,Elegir imagen,اختر صورة
+pixelStitch.sheet.noFile,No file chosen,Ningún archivo elegido,لم يتم اختيار ملف
+pixelStitch.sheet.columns,Columns,Columnas,الأعمدة
+pixelStitch.sheet.rows,Rows,Filas,الصفوف
+pixelStitch.sheet.summary,{count} frames will be arranged in a {columns} × {rows} grid.,{count} fotogramas se organizarán en una cuadrícula de {columns} × {rows}.,{count} إطارًا سيتم ترتيبها في شبكة بحجم ⁦{columns} × {rows}⁩.
+pixelStitch.sheet.cancel,Cancel,Cancelar,إلغاء
+pixelStitch.sheet.export,Export,Exportar,تصدير
+pixelStitch.sheet.import,Import,Importar,استيراد
+pixelStitch.toast.layerAdded,Layer added,Capa añadida,تمت إضافة الطبقة
+pixelStitch.toast.cannotDeleteLastLayer,You can't delete the last layer,No puedes eliminar la última capa,لا يمكن حذف الطبقة الأخيرة
+pixelStitch.toast.layerDeleted,Layer deleted,Capa eliminada,تم حذف الطبقة
+pixelStitch.toast.layerCleared,Layer cleared,Capa borrada,تم مسح الطبقة
+pixelStitch.toast.allLayersCleared,All layers cleared,Todas las capas borradas,تم مسح جميع الطبقات
+pixelStitch.toast.frameAdded,Frame added,Fotograma añadido,تمت إضافة الإطار
+pixelStitch.toast.cannotDeleteLastFrame,You can't delete the last frame,No puedes eliminar el último fotograma,لا يمكن حذف الإطار الأخير
+pixelStitch.toast.frameDeleted,Frame deleted,Fotograma eliminado,تم حذف الإطار
+pixelStitch.toast.frameDuplicated,Frame duplicated,Fotograma duplicado,تم تكرار الإطار
+pixelStitch.toast.backgroundRemoved,Background removed,Fondo eliminado,تمت إزالة الخلفية
+pixelStitch.toast.nothingToRemove,No background detected,No se detectó ningún fondo,لم يتم العثور على خلفية
+pixelStitch.toast.flippedHorizontal,Flipped horizontally,Volteado horizontalmente,تم القلب أفقيًا
+pixelStitch.toast.flippedVertical,Flipped vertically,Volteado verticalmente,تم القلب عموديًا
+pixelStitch.toast.colorKept,Colour kept,Color guardado,تم حفظ اللون
+pixelStitch.toast.imageImported,Image imported,Imagen importada,تم استيراد الصورة
+pixelStitch.toast.failedToImport,Couldn't import that image,No se pudo importar esa imagen,تعذّر استيراد الصورة
+pixelStitch.toast.frameExported,Frame exported,Fotograma exportado,تم تصدير الإطار
+pixelStitch.toast.addMoreFrames,Add more frames to make an animation,Añade más fotogramas para crear una animación,أضف المزيد من الإطارات لإنشاء رسوم متحركة
+pixelStitch.toast.gifExported,GIF exported,GIF exportado,تم تصدير GIF
+pixelStitch.toast.failedToExportGif,Couldn't export the GIF,No se pudo exportar el GIF,تعذّر تصدير GIF
+pixelStitch.toast.spriteSheetExported,Sprite sheet exported,Hoja de sprites exportada,تم تصدير ورقة الرسوم
+pixelStitch.toast.failedToExportSpriteSheet,Couldn't export the sprite sheet,No se pudo exportar la hoja de sprites,تعذّر تصدير ورقة الرسوم
+pixelStitch.toast.importedFrames,Imported {count} frames from the sprite sheet,Se importaron {count} fotogramas de la hoja de sprites,تم استيراد {count} إطارًا من ورقة الرسوم
+pixelStitch.toast.failedToImportSpriteSheet,Couldn't import that sprite sheet,No se pudo importar esa hoja de sprites,تعذّر استيراد ورقة الرسوم
+pixelStitch.toast.projectSaved,Project saved,Proyecto guardado,تم حفظ المشروع
+pixelStitch.toast.projectLoaded,Project loaded,Proyecto cargado,تم تحميل المشروع
+pixelStitch.toast.selectionCancelled,Selection cancelled,Selección cancelada,تم إلغاء التحديد
+pixelStitch.toast.selectionMade,Selection made — press Ctrl+C to copy,Selección hecha — pulsa Ctrl+C para copiar,تم التحديد! اضغط Ctrl+C للنسخ
+pixelStitch.toast.copiedMoveToPos,Copied. Move the pointer and click to paste,Copiado. Mueve el puntero y haz clic para pegar,تم النسخ! حرّك المؤشر وانقر للصق
+pixelStitch.toast.cutMoveToPos,Cut. Move the pointer and click to paste,Cortado. Mueve el puntero y haz clic para pegar,تم القص! حرّك المؤشر وانقر للصق
+pixelStitch.toast.moveMouseToPaste,Move the pointer into position and click to paste,Mueve el puntero a su posición y haz clic para pegar,حرّك المؤشر إلى الموضع المطلوب وانقر للصق
+pixelStitch.toast.storageFull,"Couldn't save: this browser's storage is full. Save the project as a file, or delete projects you don't need.",No se pudo guardar: el almacenamiento de este navegador está lleno. Guarda el proyecto como archivo o elimina los proyectos que no necesites.,تعذّر الحفظ: مساحة التخزين في هذا المتصفح ممتلئة. احفظ المشروع كملف، أو احذف المشاريع التي لا تحتاجها.
+pixelStitch.toast.diskSaveFailed,"Couldn't save to disk. Check that there's free space, or save the project as a file somewhere else.",No se pudo guardar en el disco. Comprueba que haya espacio libre o guarda el proyecto como archivo en otro lugar.,تعذّر الحفظ على القرص. تأكد من وجود مساحة فارغة، أو احفظ المشروع كملف في مكان آخر.
+pixelStitch.toast.failedToSaveFile,"Couldn't save the file there. Pick another folder, or check that there's free space.",No se pudo guardar el archivo ahí. Elige otra carpeta o comprueba que haya espacio libre.,تعذّر حفظ الملف هناك. اختر مجلدًا آخر، أو تأكد من وجود مساحة فارغة.
+pixelStitch.toast.failedToOpenFile,Couldn't open that file,No se pudo abrir ese archivo,تعذّر فتح هذا الملف
+pixelStitch.toast.undid,Undo: {action},Deshacer: {action},تراجع: {action}
+pixelStitch.toast.redid,Redo: {action},Rehacer: {action},إعادة: {action}
+pixelStitch.history.addLayer,add layer,añadir capa,إضافة طبقة
+pixelStitch.history.deleteLayer,delete layer,eliminar capa,حذف طبقة
+pixelStitch.history.moveLayer,move layer,mover capa,نقل طبقة
+pixelStitch.history.addFrame,add frame,añadir fotograma,إضافة إطار
+pixelStitch.history.deleteFrame,delete frame,eliminar fotograma,حذف إطار
+pixelStitch.history.duplicateFrame,duplicate frame,duplicar fotograma,تكرار إطار
+pixelStitch.history.moveFrame,move frame,mover fotograma,نقل إطار
+pixelStitch.save,Save,Guardar,حفظ
+pixelStitch.files.project,Project,Proyecto,مشروع
+pixelStitch.files.projectHint,.tps file,archivo .tps,ملف .tps
+pixelStitch.files.image,Image,Imagen,صورة
+pixelStitch.files.imageHint,"PNG or JPG, becomes pixels","PNG o JPG, se convierte en píxeles",PNG أو JPG، تتحول إلى بكسلات
+pixelStitch.files.sheet,Sprite sheet,Hoja de sprites,ورقة رسوم
+pixelStitch.files.sheetImportHint,a sheet becomes frames,una hoja se convierte en fotogramas,تتحول الورقة إلى إطارات
+pixelStitch.files.sheetExportHint,every frame on one sheet,todos los fotogramas en una hoja,كل الإطارات في ورقة واحدة
+pixelStitch.files.png,PNG,PNG,PNG
+pixelStitch.files.pngHint,the current frame,el fotograma actual,الإطار الحالي
+pixelStitch.files.gif,GIF,GIF,GIF
+pixelStitch.files.gifHint,the whole animation,toda la animación,الرسوم المتحركة كاملة
+pixelStitch.files.projectImportHint,opens in a new tab,se abre en una pestaña nueva,يُفتح في تبويب جديد
+pixelStitch.files.projectType,Pixel Stitch project,Proyecto de Pixel Stitch,مشروع Pixel Stitch
+pixelStitch.files.pngType,PNG image,Imagen PNG,صورة PNG
+pixelStitch.files.gifType,GIF animation,Animación GIF,رسوم متحركة GIF
+pixelStitch.files.imageType,Image,Imagen,صورة
+pixelStitch.projects.untitled,Untitled {n},Sin título {n},بلا عنوان {n}
+pixelStitch.projects.tabsLabel,Open projects,Proyectos abiertos,المشاريع المفتوحة
+pixelStitch.projects.tabLabel,"{name}, {size}","{name}, {size}",{name}، {size}
+pixelStitch.projects.rename,Project name,Nombre del proyecto,اسم المشروع
+pixelStitch.projects.close,Close {name},Cerrar {name},إغلاق {name}
+pixelStitch.projects.closeTooltip,Close tab. The project stays saved.,Cerrar pestaña. El proyecto queda guardado.,إغلاق التبويب. يبقى المشروع محفوظًا.
+pixelStitch.projects.closeNewTab,Close the new project tab,Cerrar la pestaña de proyecto nuevo,إغلاق تبويب المشروع الجديد
+pixelStitch.projects.new,New project,Proyecto nuevo,مشروع جديد
+pixelStitch.projects.newTab,New project,Proyecto nuevo,مشروع جديد
+pixelStitch.projects.newTitle,New project,Proyecto nuevo,مشروع جديد
+pixelStitch.projects.newSubtitle,Give it a name and pick the size of its board.,Ponle un nombre y elige el tamaño del lienzo.,سمِّه واختر حجم لوحته.
+pixelStitch.projects.nameLabel,Name,Nombre,الاسم
+pixelStitch.projects.sizeLabel,Board size,Tamaño del lienzo,حجم اللوحة
+pixelStitch.projects.sizeDefault,Default,Por defecto,افتراضي
+pixelStitch.projects.sizeHint.16,Tiny icons and items,Iconos y objetos pequeños,أيقونات وعناصر صغيرة جدًا
+pixelStitch.projects.sizeHint.32,Characters and props,Personajes y accesorios,شخصيات وأدوات
+pixelStitch.projects.sizeHint.64,Detailed sprites,Sprites detallados,رسوم مفصّلة
+pixelStitch.projects.sizeHint.128,Big art and scenes,Arte grande y escenarios,رسوم كبيرة ومشاهد
+pixelStitch.projects.sizeLater,The size can't be changed once the project is created.,El tamaño no se puede cambiar después de crear el proyecto.,لا يمكن تغيير الحجم بعد إنشاء المشروع.
+pixelStitch.projects.create,Create project,Crear proyecto,إنشاء مشروع
+pixelStitch.projects.examplesTitle,Examples,Ejemplos,أمثلة
+pixelStitch.projects.openExample,Open a copy of {name},Abrir una copia de {name},افتح نسخة من {name}
+pixelStitch.projects.listTitle,Your projects,Tus proyectos,مشاريعك
+pixelStitch.projects.empty,"No projects yet. The ones you create show up here, even after you close their tab.","Todavía no hay proyectos. Los que crees aparecen aquí, incluso después de cerrar su pestaña.",لا توجد مشاريع بعد. ستظهر هنا المشاريع التي تنشئها، حتى بعد إغلاق تبويبها.
+pixelStitch.projects.open,Open {name},Abrir {name},فتح {name}
+pixelStitch.projects.switchTo,Switch to {name},Ir a {name},الانتقال إلى {name}
+pixelStitch.projects.openBadge,Open,Abierto,مفتوح
+pixelStitch.projects.delete,Delete {name},Eliminar {name},حذف {name}
+pixelStitch.projects.edited,Edited {when},Editado {when},عُدّل {when}
+pixelStitch.projects.editedJustNow,Edited just now,Editado ahora mismo,عُدّل للتو
+pixelStitch.desktop.language,Language,Idioma,اللغة
+pixelStitch.desktop.version,Version {version},Versión {version},الإصدار {version}
+pixelStitch.desktop.quit.title,Quit without saving?,¿Salir sin guardar?,هل تريد الخروج دون حفظ؟
+pixelStitch.desktop.quit.body,"If you quit now, changes that didn't save are lost.","Si sales ahora, se pierden los cambios que no se guardaron.",إذا خرجت الآن، فستضيع التغييرات التي لم تُحفظ.
+pixelStitch.desktop.quit.stay,Don't quit,No salir,لا تخرج
+pixelStitch.desktop.quit.quit,Quit anyway,Salir de todos modos,اخرج على أي حال
+pixelStitch.export.pngTitle,Export PNG,Exportar PNG,تصدير PNG
+pixelStitch.export.preview,Preview,Vista previa,معاينة
+pixelStitch.export.scale,Scale,Escala,الحجم
+pixelStitch.export.whiteBackground,White background,Fondo blanco,خلفية بيضاء
+pixelStitch.export.outputSize,Output size,Tamaño de salida,حجم الملف الناتج
+pixelStitch.export.pixels,{width} × {height} px,{width} × {height} px,⁦{width} × {height} px⁩
+pixelStitch.export.cancel,Cancel,Cancelar,إلغاء
+pixelStitch.export.export,Export,Exportar,تصدير
+pixelStitch.export.gifTitle,Export GIF,Exportar GIF,تصدير GIF
+pixelStitch.export.animation,Animation,Animación,الرسوم المتحركة
+pixelStitch.export.framesAtFps,{count} frame · {fps} FPS | {count} frames · {fps} FPS,{count} fotograma · {fps} FPS | {count} fotogramas · {fps} FPS,{count} إطار · ⁦{fps} FPS⁩ | {count} إطارات · ⁦{fps} FPS⁩
+pixelStitch.export.sheetTitle,Export sprite sheet,Exportar hoja de sprites,تصدير ورقة الرسوم
+pixelStitch.export.grid,Grid,Cuadrícula,الشبكة
+pixelStitch.export.gridSize,{columns} × {rows},{columns} × {rows},⁦{columns} × {rows}⁩
+pixelStitch.submit.label,Save & Submit to Endless Studios,Guardar y enviar a Endless Studios,حفظ وإرسال إلى Endless Studios
+pixelStitch.submit.notice,"Image saved, opening Endless Studios","Imagen guardada, abriendo Endless Studios",تم حفظ الصورة، جارٍ فتح Endless Studios
+pixelStitch.submit.openFailed,"Image saved, but Endless Studios didn't open. Go to studio.endlessstudios.com to submit it.","Imagen guardada, pero Endless Studios no se abrió. Ve a studio.endlessstudios.com para enviarla.",تم حفظ الصورة، لكن Endless Studios لم يُفتح. اذهب إلى studio.endlessstudios.com لإرسالها.
+pixelStitch.importSize.title,Import image,Importar imagen,استيراد صورة
+pixelStitch.importSize.size,{size} × {size},{size} × {size},⁦{size} × {size}⁩
+pixelStitch.importSize.newProject,New project,Proyecto nuevo,مشروع جديد
+pixelStitch.importSize.thisBoard,This board,Este lienzo,هذه اللوحة
+pixelStitch.importSize.newProjectPreview,The image as a new {size} × {size} project,La imagen como un proyecto nuevo de {size} × {size},الصورة كمشروع جديد بحجم ⁦{size} × {size}⁩
+pixelStitch.importSize.thisBoardPreview,The image fitted into this {size} × {size} board,La imagen ajustada a este lienzo de {size} × {size},الصورة بعد ملاءمتها مع هذه اللوحة بحجم ⁦{size} × {size}⁩
+pixelStitch.importSize.fit,Fit into this board,Ajustar a este lienzo,ملاءمة مع هذه اللوحة
+pixelStitch.importSize.openAsNew,Open as new project,Abrir como proyecto nuevo,فتح كمشروع جديد
+pixelStitch.importSize.opened,Opened {file} as a new {size} × {size} project,Se abrió {file} como un proyecto nuevo de {size} × {size},تم فتح ⁦{file}⁩ كمشروع جديد بحجم ⁦{size} × {size}⁩
+pixelStitch.opacity.label,Opacity,Opacidad,العتامة
+pixelStitch.opacity.slider,Brush opacity,Opacidad del pincel,عتامة الفرشاة
+pixelStitch.opacity.tooltip,How see-through the pencil and fill paint. Below 100% the colour mixes with the pixel under it,"Cuánto se transparenta lo que pintan el lápiz y el relleno. Por debajo del 100 %, el color se mezcla con el píxel de debajo",مدى شفافية ما يرسمه القلم والتعبئة. تحت 100% يمتزج اللون مع البكسل الذي تحته
