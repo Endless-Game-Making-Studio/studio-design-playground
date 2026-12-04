@@ -1,56 +1,25 @@
 <script setup lang="ts">
 /**
- * The same little creature drawn at a board size, so the start screen can show
- * how coarse or fine each size is instead of asking someone to know what
- * "64×64" looks like. Purely illustrative: none of it is project data.
+ * A grid that gets finer with the board size, so the start screen shows how
+ * much detail each size allows without asking anyone to picture "64×64". An
+ * icon rather than a drawing: a character here read as something to copy.
  */
 const props = defineProps<{ size: number }>()
 
-const canvasRef = ref<HTMLCanvasElement | null>(null)
-
-// Cornflower and its 700 shade: they stand apart from the tool colour that
-// tints a chosen size card.
-const BODY = '#6556f0'
-const OUTLINE = '#322b78'
-const SHINE = '#a399ff'
-
-// Shapes are tested in [-1, 1] space at each pixel's centre, which is what
-// lets one description rasterise cleanly at 16 and at 128.
-function colourAt(u: number, v: number, inside: (u: number, v: number) => boolean) {
-  for (const eyeX of [-0.3, 0.3]) {
-    const distance = Math.hypot(u - eyeX, v - 0.08)
-    if (distance < 0.07) return '#020618'
-    if (distance < 0.15) return '#FFFFFF'
-  }
-  if (Math.hypot(u + 0.32, v + 0.2) < 0.12) return SHINE
-  return inside(u, v) ? BODY : ''
-}
-
-function draw() {
-  const canvas = canvasRef.value
-  const ctx = canvas?.getContext('2d')
-  if (!canvas || !ctx) return
-  const n = props.size
-  canvas.width = n
-  canvas.height = n
-  const centre = (index: number) => ((index + 0.5) / n) * 2 - 1
-  const inside = (u: number, v: number) => (u / 0.78) ** 2 + ((v - 0.18) / 0.62) ** 2 <= 1 && v < 0.62
-  const filled = (x: number, y: number) => x >= 0 && y >= 0 && x < n && y < n && inside(centre(x), centre(y))
-
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      if (!filled(x, y)) continue
-      const edge = !filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1)
-      ctx.fillStyle = edge ? OUTLINE : colourAt(centre(x), centre(y), inside)
-      ctx.fillRect(x, y, 1, 1)
-    }
-  }
-}
-
-onMounted(draw)
-watch(() => props.size, draw)
+// Real cell counts (16 to 128) would blur into a flat patch at this size; one
+// line per 8 pixels keeps every step readable.
+const cells = computed(() => Math.max(2, props.size / 8))
+const lines = computed(() => Array.from({ length: cells.value - 1 }, (_, index) => 4 + ((index + 1) * 64) / cells.value))
 </script>
 
 <template>
-  <canvas ref="canvasRef" class="[image-rendering:pixelated]" aria-hidden="true" />
+  <svg viewBox="0 0 72 72" fill="none" stroke="currentColor" aria-hidden="true">
+    <rect x="4" y="4" width="64" height="64" rx="4" stroke-width="3" />
+    <g stroke-width="1.5" opacity="0.55">
+      <template v-for="position in lines" :key="position">
+        <line :x1="position" y1="4" :x2="position" y2="68" />
+        <line x1="4" :y1="position" x2="68" :y2="position" />
+      </template>
+    </g>
+  </svg>
 </template>
