@@ -8,6 +8,12 @@ A Nuxt 4 app implementing the Endless Studios "Studio Home" page, built from a C
 
 See `DESIGN.md` for the full design-token reference (colors, typography, spacing, shadows, component conventions) and `docs/animation.md` for the motion/easing playbook.
 
+## Pixel Stitch rebuild spec
+
+[`docs/pixel-stitch-spec/README.md`](docs/pixel-stitch-spec/README.md) describes Pixel Stitch (`app/components/PixelStitch/`, `/make/pixel-stitch`) completely enough to rebuild it without reading the Vue code. It's the reference for the Godot editor-plugin port for Threadbare. Start there for any question about how Pixel Stitch behaves, looks or stores files.
+
+When a change alters Pixel Stitch's behaviour, look, text or file format, update the matching file in `docs/pixel-stitch-spec/` in the same PR, so the port keeps matching the app.
+
 ## Commands
 
 - `npm install --legacy-peer-deps` — required in this environment; a plain `npm install` hits an npm/arborist bug (`Cannot read properties of null (reading 'edgesOut')`) unrelated to this project's dependencies.
