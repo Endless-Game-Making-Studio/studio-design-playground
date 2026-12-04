@@ -3,6 +3,7 @@ import type { RadioGroupItem, SelectItem } from '@nuxt/ui'
 import { usePixelStitchProjectsContext } from '~/composables/usePixelStitchProjects'
 import { saveLocale, type PixelStitchLocale } from '~/composables/pixelStitch/locale'
 import { CANVAS_SIZES, DEFAULT_CANVAS_SIZE, PROJECT_NAME_MAX } from '~/composables/pixelStitch/types'
+import { EXAMPLE_PROJECTS, loadExampleProject, type ExampleProject } from '~/composables/pixelStitch/examples'
 
 /**
  * What Pixel Stitch shows when no project tab is in front: a form to start a
@@ -36,6 +37,21 @@ const sizeOf = (item: RadioGroupItem) => Number((item as RadioGroupItem & { valu
 function create() {
   if (!nameValid.value) return
   projects.create(name.value, size.value)
+}
+
+// ─── Examples ───────────────────────────────────────────────────────────────
+
+// Each opens as a new project, so the bundled example is never drawn over.
+const opening = ref<string | null>(null)
+
+async function openExample(example: ExampleProject) {
+  if (opening.value) return
+  opening.value = example.id
+  try {
+    projects.importProject(example.name, await loadExampleProject(example))
+  } finally {
+    opening.value = null
+  }
 }
 
 // ─── List ───────────────────────────────────────────────────────────────────
@@ -225,6 +241,34 @@ const language = computed({
               />
             </template>
           </UPageCard>
+        </section>
+
+        <!-- Below the projects and quieter than them: a way in, not the work
+             itself. Plain buttons rather than sewn rows, so they don't read as
+             projects of one's own. -->
+        <section aria-labelledby="pixel-stitch-examples" class="flex flex-col gap-2" data-testid="examples">
+          <h2 id="pixel-stitch-examples" :class="fieldLabel">
+            {{ t('pixelStitch.projects.examplesTitle') }}
+          </h2>
+          <ul class="flex flex-col">
+            <li v-for="example in EXAMPLE_PROJECTS" :key="example.id">
+              <UButton
+                variant="ghost"
+                color="neutral"
+                block
+                :loading="opening === example.id"
+                :disabled="opening !== null"
+                :aria-label="t('pixelStitch.projects.openExample', { name: example.name })"
+                class="justify-start gap-2.5 px-2 text-tb-ink hover:bg-tb-hover"
+                @click="openExample(example)"
+              >
+                <template #leading>
+                  <img :src="example.thumbnail" alt="" class="size-7 shrink-0 rounded-[3px] border border-tb-divider bg-tb-panel [image-rendering:pixelated]">
+                </template>
+                <span class="font-sans text-sm font-normal">{{ example.name }}</span>
+              </UButton>
+            </li>
+          </ul>
         </section>
 
         <footer v-if="isDesktop" class="flex flex-wrap items-center justify-between gap-4">
