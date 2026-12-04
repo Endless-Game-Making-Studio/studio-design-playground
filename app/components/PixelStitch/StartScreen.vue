@@ -180,29 +180,6 @@ const language = computed({
           </template>
         </UPageCard>
 
-        <section aria-labelledby="pixel-stitch-examples" class="flex flex-col gap-4" data-testid="examples">
-          <h2 id="pixel-stitch-examples" class="font-jersey text-[32px] leading-none font-normal text-tb-ink">
-            {{ t('pixelStitch.projects.examplesTitle') }}
-          </h2>
-          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <li v-for="example in EXAMPLE_PROJECTS" :key="example.id">
-              <ThreadbareSizeCard
-                as="button"
-                type="button"
-                :label="example.name"
-                :aria-label="t('pixelStitch.projects.openExample', { name: example.name })"
-                :disabled="opening !== null"
-                class="cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus disabled:cursor-wait"
-                @click="openExample(example)"
-              >
-                <template #preview>
-                  <img :src="example.thumbnail" alt="" class="size-14 [image-rendering:pixelated]">
-                </template>
-              </ThreadbareSizeCard>
-            </li>
-          </ul>
-        </section>
-
         <section :aria-label="t('pixelStitch.projects.listTitle')" class="flex flex-col gap-4">
           <div class="flex items-center justify-between gap-3">
             <h2 class="font-jersey text-[32px] leading-none font-normal text-tb-ink">
@@ -264,6 +241,34 @@ const language = computed({
               />
             </template>
           </UPageCard>
+        </section>
+
+        <!-- Below the projects and quieter than them: a way in, not the work
+             itself. Plain buttons rather than sewn rows, so they don't read as
+             projects of one's own. -->
+        <section aria-labelledby="pixel-stitch-examples" class="flex flex-col gap-2" data-testid="examples">
+          <h2 id="pixel-stitch-examples" :class="fieldLabel">
+            {{ t('pixelStitch.projects.examplesTitle') }}
+          </h2>
+          <ul class="flex flex-col">
+            <li v-for="example in EXAMPLE_PROJECTS" :key="example.id">
+              <UButton
+                variant="ghost"
+                color="neutral"
+                block
+                :loading="opening === example.id"
+                :disabled="opening !== null"
+                :aria-label="t('pixelStitch.projects.openExample', { name: example.name })"
+                class="justify-start gap-2.5 px-2 text-tb-ink hover:bg-tb-hover"
+                @click="openExample(example)"
+              >
+                <template #leading>
+                  <img :src="example.thumbnail" alt="" class="size-7 shrink-0 rounded-[3px] border border-tb-divider bg-tb-panel [image-rendering:pixelated]">
+                </template>
+                <span class="font-sans text-sm font-normal">{{ example.name }}</span>
+              </UButton>
+            </li>
+          </ul>
         </section>
 
         <footer v-if="isDesktop" class="flex flex-wrap items-center justify-between gap-4">
