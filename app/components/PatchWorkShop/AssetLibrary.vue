@@ -17,9 +17,41 @@ const openPart = computed(() => findPart(openPartName.value))
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const view = computed(() => searching.value ? 'search' : (openPart.value?.name ?? 'parts'))
-watch(view, () => {
+
+// ─── Sliding between levels ─────────────────────────────────────────────────
+
+// Opening a part pushes it in from the right and going back reverses that, so
+// the two levels read as side by side. Search results swap in place: they
+// follow every typed letter, and a slide per keystroke would only get in the
+// way. Set before the render that swaps the views, so the leaving one takes
+// the right exit.
+type Slide = 'forward' | 'back' | null
+const slide = ref<Slide>(null)
+
+watch(view, (next, previous) => {
   if (scroller.value) scroller.value.scrollTop = 0
+  if (next === 'search' || previous === 'search') slide.value = null
+  else slide.value = next === 'parts' ? 'back' : 'forward'
 })
+
+// docs/animation.md: --duration-base and the ease-out-quint curve. Only under
+// motion-safe, so with reduced motion the views swap at once; the leaving one
+// is hidden straight away there instead of sharing the cell for a frame.
+const SLIDE_ACTIVE = 'motion-safe:transition-transform motion-safe:duration-(--duration-base) motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]'
+const slideClasses = computed(() => {
+  const forward = slide.value === 'forward'
+  return {
+    enterActiveClass: SLIDE_ACTIVE,
+    enterFromClass: forward ? 'motion-safe:translate-x-full' : 'motion-safe:-translate-x-full',
+    leaveActiveClass: `${SLIDE_ACTIVE} motion-reduce:hidden`,
+    leaveToClass: forward ? 'motion-safe:-translate-x-full' : 'motion-safe:translate-x-full'
+  }
+})
+
+// The view on its way out can't take clicks or focus, and isn't read out.
+function onBeforeLeave(element: Element) {
+  (element as HTMLElement).inert = true
+}
 
 // Read out politely as the search changes, since the results replace the
 // grid without moving focus out of the search box.
@@ -119,7 +151,7 @@ function onDragEnd() {
       />
     </div>
 
-    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4">
+    <div ref="scroller" class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-3 pb-4">
       <!-- Always there, so a screen reader hears each search's outcome: the
            count only to the ear, "no match" on screen as well. -->
       <div role="status">
@@ -129,58 +161,66 @@ function onDragEnd() {
         <span v-else-if="searching" class="sr-only">{{ resultCount }}</span>
       </div>
 
-      <template v-if="searching">
-        <div v-if="searchGroups.length" class="flex flex-col gap-5">
-          <PatchWorkShopStyleSection
-            v-for="group in searchGroups"
-            :key="group.part"
-            :label="group.part"
-            :count="group.pieces.length"
-          >
-            <PatchWorkShopAssetTile
-              v-for="asset in group.pieces"
-              :key="asset.id"
-              :asset="asset"
-              :pressed="draggingId === asset.id"
-              @click="editor.addLayer(asset)"
-              @dragstart="onDragStart($event, asset)"
-              @dragend="onDragEnd"
-            />
-          </PatchWorkShopStyleSection>
-        </div>
-      </template>
-
-      <div v-else-if="openPart" class="flex flex-col gap-5">
-        <PatchWorkShopStyleSection
-          v-for="style in openPart.styles"
-          :key="style.id"
-          :label="style.label"
+      <!-- One grid cell holds both views while they slide, so neither jumps
+           and the panel keeps its height. -->
+      <div class="grid">
+        <Transition
+          v-bind="slideClasses"
+          :css="slide !== null"
+          @before-leave="onBeforeLeave"
         >
-          <PatchWorkShopAssetTile
-            v-for="asset in style.pieces"
-            :key="asset.id"
-            :asset="asset"
-            :pressed="draggingId === asset.id"
-            @click="editor.addLayer(asset)"
-            @dragstart="onDragStart($event, asset)"
-            @dragend="onDragEnd"
-          />
-        </PatchWorkShopStyleSection>
-      </div>
+          <div v-if="searching" key="search" data-testid="library-view" class="col-start-1 row-start-1 flex flex-col gap-5">
+            <PatchWorkShopStyleSection
+              v-for="group in searchGroups"
+              :key="group.part"
+              :label="group.part"
+              :count="group.pieces.length"
+            >
+              <PatchWorkShopAssetTile
+                v-for="asset in group.pieces"
+                :key="asset.id"
+                :asset="asset"
+                :pressed="draggingId === asset.id"
+                @click="editor.addLayer(asset)"
+                @dragstart="onDragStart($event, asset)"
+                @dragend="onDragEnd"
+              />
+            </PatchWorkShopStyleSection>
+          </div>
 
-      <div v-else class="flex flex-col gap-2">
-        <p class="text-xs font-medium text-tb-muted">
-          {{ t('patchworkshop.library.pickPart') }}
-        </p>
-        <div class="grid grid-cols-2 gap-2">
-          <PatchWorkShopPartCard
-            v-for="part in libraryParts"
-            :key="part.name"
-            :ref="element => setPartCard(part.name, element)"
-            :part="part"
-            @click="enterPart(part.name)"
-          />
-        </div>
+          <div v-else-if="openPart" :key="openPart.name" data-testid="library-view" class="col-start-1 row-start-1 flex flex-col gap-5">
+            <PatchWorkShopStyleSection
+              v-for="style in openPart.styles"
+              :key="style.id"
+              :label="style.label"
+            >
+              <PatchWorkShopAssetTile
+                v-for="asset in style.pieces"
+                :key="asset.id"
+                :asset="asset"
+                :pressed="draggingId === asset.id"
+                @click="editor.addLayer(asset)"
+                @dragstart="onDragStart($event, asset)"
+                @dragend="onDragEnd"
+              />
+            </PatchWorkShopStyleSection>
+          </div>
+
+          <div v-else key="parts" data-testid="library-view" class="col-start-1 row-start-1 flex flex-col gap-2">
+            <p class="text-xs font-medium text-tb-muted">
+              {{ t('patchworkshop.library.pickPart') }}
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <PatchWorkShopPartCard
+                v-for="part in libraryParts"
+                :key="part.name"
+                :ref="element => setPartCard(part.name, element)"
+                :part="part"
+                @click="enterPart(part.name)"
+              />
+            </div>
+          </div>
+        </Transition>
       </div>
     </div>
   </section>

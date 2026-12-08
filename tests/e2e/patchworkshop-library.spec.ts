@@ -165,3 +165,49 @@ test('a search says how many pieces it found, or that it found none', async ({ p
   await search(page).fill('')
   await expect(status).toHaveText('')
 })
+
+// Which properties started a CSS transition on a library view, from here on.
+async function recordViewTransitions(page: Page) {
+  await page.evaluate(() => {
+    const runs: string[] = []
+    ;(window as unknown as { viewTransitions: string[] }).viewTransitions = runs
+    document.addEventListener('transitionrun', (event) => {
+      if ((event.target as Element).matches('[data-testid="library-view"]')) runs.push(event.propertyName)
+    })
+  })
+  return () => page.evaluate(() => (window as unknown as { viewTransitions: string[] }).viewTransitions)
+}
+
+test('opening a part slides it in, and quick open and back leave one view', async ({ page }) => {
+  const views = library(page).getByTestId('library-view')
+  const transitions = await recordViewTransitions(page)
+  await openPart(page, 'Structures')
+  await expect.poll(transitions).toContain('translate')
+
+  await library(page).getByRole('button', { name: 'Back to all parts' }).click()
+  const card = library(page).getByRole('button', { name: 'Structures 42 pieces', exact: true })
+  await expect(card).toBeFocused()
+  // Each Enter lands on the control the last one focused: open, back, open,
+  // back, open, all while the views are still moving.
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Enter')
+
+  const back = library(page).getByRole('button', { name: 'Back to all parts' })
+  await expect(back).toBeFocused()
+  await expect(views).toHaveCount(1)
+  await expect(views).toHaveCSS('translate', 'none')
+  await expect(library(page).getByRole('button', { name: /Add .* to canvas/ })).toHaveCount(42)
+})
+
+test('with reduced motion a part opens at once, without sliding', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const views = library(page).getByTestId('library-view')
+  const transitions = await recordViewTransitions(page)
+
+  await openPart(page, 'Windows')
+  await expect(library(page).getByRole('button', { name: 'Back to all parts' })).toBeFocused()
+  await expect(views).toHaveCount(1)
+  await library(page).getByRole('button', { name: 'Back to all parts' }).click()
+  await expect(views).toHaveCount(1)
+  await expect(library(page).getByRole('button', { name: 'Windows 70 pieces', exact: true })).toBeFocused()
+  expect(await transitions()).toEqual([])
+})
