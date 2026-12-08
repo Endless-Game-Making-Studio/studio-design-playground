@@ -1,151 +1,142 @@
 <script setup lang="ts">
-import type { TreeItem } from '@nuxt/ui'
-import { categoryGroups, sampleAssets } from '~/composables/patchWorkShop/assets'
-import type { LibraryAsset, SubcategoryItem } from '~/composables/patchWorkShop/types'
+import { findPart, libraryParts, searchLibrary } from '~/composables/patchWorkShop/library'
+import type { LibraryAsset } from '~/composables/patchWorkShop/types'
 import { usePatchWorkShopContext } from '~/composables/usePatchWorkShopContext'
 
 const editor = usePatchWorkShopContext()
 const { t } = useI18n()
 
-// ─── Category / subcategory tree ───────────────────────────────────────────
-
-// Extends `TreeItem` with the bit of routing the source catalogue doesn't
-// carry on its own: a leaf either filters by category or by subcategory, while
-// a purely organisational node (e.g. "Wood" grouping the three Patchwork Wood
-// subcategories) only expands — it matches no asset on its own.
-interface FilterTreeItem extends TreeItem {
-  id: string
-  kind: 'category' | 'subcategory' | 'group'
-  filterValue?: string
-  children?: FilterTreeItem[]
-}
-
-function buildSubcategoryItem(item: string | SubcategoryItem, path: string): FilterTreeItem {
-  if (typeof item === 'string') {
-    return { id: `${path}/${item}`, label: item, kind: 'subcategory', filterValue: item }
-  }
-  return {
-    id: `${path}/${item.name}`,
-    label: item.name,
-    kind: 'group',
-    children: item.children?.map(child => buildSubcategoryItem(child, `${path}/${item.name}`))
-  }
-}
-
-const treeItems = computed<FilterTreeItem[]>(() => categoryGroups.map(group => ({
-  id: group.name,
-  label: group.name,
-  kind: 'category' as const,
-  filterValue: group.name,
-  children: group.subcategories.map(item => buildSubcategoryItem(item, group.name))
-})))
-
-function treeItemKey(item: FilterTreeItem) {
-  return item.id
-}
-
-const selectedNode = ref<FilterTreeItem>()
-const selectedCategory = ref<string | null>(null)
-const selectedSubcategory = ref<string | null>(null)
-
-// A "group" node (no `filterValue`) is pure navigation — selecting it expands
-// the branch without changing what the grid shows below.
-watch(selectedNode, (node) => {
-  if (!node || node.kind === 'group') return
-  if (node.kind === 'category') {
-    selectedCategory.value = node.filterValue ?? null
-    selectedSubcategory.value = null
-  } else {
-    selectedSubcategory.value = node.filterValue ?? null
-    selectedCategory.value = null
-  }
-})
-
-function clearFilter() {
-  selectedNode.value = undefined
-  selectedCategory.value = null
-  selectedSubcategory.value = null
-}
-
-// ─── Search + filtering ─────────────────────────────────────────────────────
-
 const query = ref('')
+// Kept while searching, so clearing the search goes back into the part the
+// builder had open.
+const openPartName = ref<string | null>(null)
 
-const filteredAssets = computed(() => {
-  let list = sampleAssets
-  if (selectedSubcategory.value) list = list.filter(asset => asset.subcategory === selectedSubcategory.value)
-  else if (selectedCategory.value) list = list.filter(asset => asset.category === selectedCategory.value)
+const searching = computed(() => query.value.trim() !== '')
+const searchGroups = computed(() => searchLibrary(query.value))
+const openPart = computed(() => findPart(openPartName.value))
 
-  const needle = query.value.trim().toLowerCase()
-  if (needle) list = list.filter(asset => asset.name.toLowerCase().includes(needle))
-
-  return list
+const scroller = useTemplateRef<HTMLElement>('scroller')
+const view = computed(() => searching.value ? 'search' : (openPart.value?.name ?? 'parts'))
+watch(view, () => {
+  if (scroller.value) scroller.value.scrollTop = 0
 })
 
 // ─── Placing an asset ───────────────────────────────────────────────────────
 
+const draggingId = ref<string | null>(null)
+
+// The drag image is the art at the size it will land at on the board, centred
+// on the pointer, since the drop point becomes the layer's centre. Drawn on a
+// canvas so the pixels stay crisp at any zoom.
+function setDragPreview(event: DragEvent, art: HTMLImageElement) {
+  if (!event.dataTransfer || !art.complete || art.naturalWidth === 0) return
+  const width = art.naturalWidth * editor.zoom.value
+  const height = art.naturalHeight * editor.zoom.value
+  const ratio = window.devicePixelRatio || 1
+
+  const preview = document.createElement('canvas')
+  preview.width = Math.round(width * ratio)
+  preview.height = Math.round(height * ratio)
+  const ctx = preview.getContext('2d')
+  if (!ctx) return
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(art, 0, 0, preview.width, preview.height)
+
+  // The browser snapshots the element when setDragImage is called, and only
+  // what is rendered: off screen, then removed once the drag has started.
+  Object.assign(preview.style, { position: 'fixed', top: '-10000px', left: '-10000px', width: `${width}px`, height: `${height}px` })
+  document.body.appendChild(preview)
+  event.dataTransfer.setDragImage(preview, width / 2, height / 2)
+  setTimeout(() => preview.remove())
+}
+
 function onDragStart(event: DragEvent, asset: LibraryAsset) {
   event.dataTransfer?.setData('application/json', JSON.stringify(asset))
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy'
+  const art = (event.currentTarget as HTMLElement).querySelector('img')
+  if (art) setDragPreview(event, art)
+  draggingId.value = asset.id
+}
+
+function onDragEnd() {
+  draggingId.value = null
 }
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-3 overflow-hidden p-3.5">
-    <UInput
-      v-model="query"
-      icon="lucide:search"
-      :placeholder="t('patchworkshop.library.searchPlaceholder')"
-      :aria-label="t('patchworkshop.library.searchPlaceholder')"
-    />
-
-    <UButton
-      :label="t('patchworkshop.library.allAssets')"
-      icon="lucide:layout-grid"
-      color="neutral"
-      :variant="selectedNode ? 'ghost' : 'soft'"
-      block
-      class="justify-start"
-      @click="clearFilter"
-    />
-
-    <USeparator />
-
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-      <UTree
-        v-model="selectedNode"
-        :items="treeItems"
-        :get-key="treeItemKey"
+  <section class="flex h-full flex-col overflow-hidden" :aria-label="t('patchworkshop.library.title')">
+    <div class="flex shrink-0 flex-col gap-3 px-4 pt-4">
+      <UInput
+        v-model="query"
+        icon="lucide:search"
+        class="w-full"
+        :placeholder="t('patchworkshop.library.searchPlaceholder')"
+        :aria-label="t('patchworkshop.library.searchPlaceholder')"
       />
+      <PatchWorkShopLibraryBreadcrumb
+        v-if="!searching && openPart"
+        :part="openPart.name"
+        :count="openPart.count"
+        @back="openPartName = null"
+      />
+    </div>
 
-      <USeparator />
-
-      <p v-if="filteredAssets.length === 0" class="px-1 text-sm text-muted">
-        {{ t('patchworkshop.library.noResults') }}
-      </p>
-      <div v-else class="grid grid-cols-3 gap-2">
-        <!-- Raw button, not UButton: native `draggable`/`dragstart` need a
-             plain element carrying them directly, not a component's own
-             wrapper markup sitting between this and the drag image. -->
-        <button
-          v-for="asset in filteredAssets"
-          :key="asset.id"
-          type="button"
-          draggable="true"
-          class="flex aspect-square cursor-pointer items-center justify-center rounded-md border border-default bg-default p-1.5 transition-colors hover:border-primary hover:bg-elevated"
-          :aria-label="t('patchworkshop.library.addAriaLabel', { name: asset.name })"
-          @click="editor.addLayer(asset)"
-          @dragstart="onDragStart($event, asset)"
-        >
-          <img
-            :src="asset.imageUrl"
-            :alt="asset.name"
-            draggable="false"
-            class="max-h-full max-w-full object-contain"
-            style="image-rendering: pixelated"
+    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4">
+      <template v-if="searching">
+        <p v-if="searchGroups.length === 0" class="text-[13px] text-tb-muted">
+          {{ t('patchworkshop.library.noResults') }}
+        </p>
+        <div v-else class="flex flex-col gap-5">
+          <PatchWorkShopStyleSection
+            v-for="group in searchGroups"
+            :key="group.part"
+            :label="group.part"
+            :count="group.pieces.length"
           >
-        </button>
+            <PatchWorkShopAssetTile
+              v-for="asset in group.pieces"
+              :key="asset.id"
+              :asset="asset"
+              :pressed="draggingId === asset.id"
+              @click="editor.addLayer(asset)"
+              @dragstart="onDragStart($event, asset)"
+              @dragend="onDragEnd"
+            />
+          </PatchWorkShopStyleSection>
+        </div>
+      </template>
+
+      <div v-else-if="openPart" class="flex flex-col gap-5">
+        <PatchWorkShopStyleSection
+          v-for="style in openPart.styles"
+          :key="style.id"
+          :label="style.label"
+        >
+          <PatchWorkShopAssetTile
+            v-for="asset in style.pieces"
+            :key="asset.id"
+            :asset="asset"
+            :pressed="draggingId === asset.id"
+            @click="editor.addLayer(asset)"
+            @dragstart="onDragStart($event, asset)"
+            @dragend="onDragEnd"
+          />
+        </PatchWorkShopStyleSection>
+      </div>
+
+      <div v-else class="flex flex-col gap-2">
+        <p class="text-xs font-medium text-tb-muted">
+          {{ t('patchworkshop.library.pickPart') }}
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <PatchWorkShopPartCard
+            v-for="part in libraryParts"
+            :key="part.name"
+            :part="part"
+            @click="openPartName = part.name"
+          />
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 </template>
