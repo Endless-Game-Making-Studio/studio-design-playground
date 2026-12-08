@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LibraryAsset, Point } from '~/composables/patchWorkShop/types'
-import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
-import { alphaAt, getCachedImage, opaqueBounds } from '~/composables/patchWorkShop/imageCache'
+import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/patchWorkShop/types'
+import { alphaAt, getCachedImage, opaqueBounds, stopWaiting } from '~/composables/patchWorkShop/imageCache'
 import { layerOrigin } from '~/composables/patchWorkShop/geometry'
 import { usePatchWorkShopContext } from '~/composables/usePatchWorkShopContext'
 
@@ -75,6 +75,38 @@ onBeforeUnmount(() => stopWaiting(redraw))
 // ─── Zoom and panning ───────────────────────────────────────────────────────
 
 const scaledSize = computed(() => CANVAS_SIZE * editor.zoom.value)
+
+const sizeLineRef = ref<HTMLElement | null>(null)
+const SIZE_LINE_GAP = 18
+
+// The board opens at the editor's zoom when it fits its area there, and
+// otherwise at the largest preset that does, so a tablet or a phone never
+// opens on a cropped board. Worked out once, the first time the area has a
+// size: a tab restored behind another has none until it comes to the front.
+let fitted = false
+let fitObserver: ResizeObserver | null = null
+
+function fitOnce() {
+  const container = containerRef.value
+  if (fitted || !container || container.clientWidth === 0 || container.clientHeight === 0) return
+  fitted = true
+  fitObserver?.disconnect()
+
+  const style = getComputedStyle(container)
+  const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const height = container.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+    - (sizeLineRef.value?.offsetHeight ?? 0) - SIZE_LINE_GAP
+  const room = Math.min(width, height)
+  if (CANVAS_SIZE * editor.zoom.value <= room) return
+  editor.setZoom([...ZOOM_PRESETS].reverse().find(preset => CANVAS_SIZE * preset <= room) ?? MIN_ZOOM)
+}
+
+onMounted(() => {
+  if (!containerRef.value) return
+  fitObserver = new ResizeObserver(fitOnce)
+  fitObserver.observe(containerRef.value)
+})
+onBeforeUnmount(() => fitObserver?.disconnect())
 
 // Anchored to the pointer: zooming to the centre of the area makes people
 // chase the part they were looking at.
@@ -251,7 +283,7 @@ function onDrop(event: DragEvent) {
         </div>
       </div>
 
-      <p class="text-xs text-tb-muted tabular-nums">
+      <p ref="sizeLineRef" class="text-xs text-tb-muted tabular-nums">
         {{ sizeLine }}
       </p>
     </div>
