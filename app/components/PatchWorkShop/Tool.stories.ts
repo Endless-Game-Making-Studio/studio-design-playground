@@ -11,5 +11,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-// The whole tool as the page shows it: the Void header, then one workspace.
+// The whole tool as the page shows it, with Storybook's own storage: on a
+// first visit the start screen under a "New project" tab, then whatever
+// projects were made here.
 export const Default: Story = {}

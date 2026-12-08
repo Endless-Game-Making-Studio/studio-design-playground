@@ -2,18 +2,30 @@
 import type { DropdownMenuItem, TabsItem } from '@nuxt/ui'
 import { usePatchWorkShop } from '~/composables/usePatchWorkShop'
 import { providePatchWorkShop } from '~/composables/usePatchWorkShopContext'
+import { usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
 import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/patchWorkShop/types'
 import { exportCompositionToPng } from '~/composables/patchWorkShop/pngExport'
 import { downloadBlob } from '~/composables/files'
 
 /**
- * One composition: the action bar, the asset library, the board and the
- * layers, around an editor of its own. The editor is created here rather than
- * in the tool, so that one of these can be mounted per open project.
+ * One open project: the action bar, the asset library, the board and the
+ * layers, around an editor of its own. The tool keeps one of these mounted per
+ * tab and only shows the one in front, so switching tabs keeps each project's
+ * undo history, zoom and selection where they were.
  */
-const { t } = useI18n()
+const props = defineProps<{
+  projectId: string
+  active: boolean
+}>()
 
-const editor = usePatchWorkShop()
+const { t } = useI18n()
+const projects = usePatchWorkShopProjectsContext()
+
+const editor = usePatchWorkShop({
+  projectId: props.projectId,
+  persist: projects.persist,
+  onSave: data => projects.touch(props.projectId, data)
+})
 providePatchWorkShop(editor)
 
 // ─── Zoom ───────────────────────────────────────────────────────────────────
@@ -71,8 +83,10 @@ const saveItems = computed<SaveItem[]>(() => [
 
 // Bound to the window so the shortcuts work regardless of where focus happens
 // to sit, but any field that owns arrow keys and Ctrl/Cmd+C/V for its own text
-// editing (the asset search box, a layer rename) has to opt out first.
+// editing (the asset search box, a layer rename) has to opt out first. Every
+// open tab registers one, so each answers only while it is the tab in front.
 function onKeyDown(event: KeyboardEvent) {
+  if (!props.active) return
   const target = event.target as HTMLElement | null
   if (target?.closest('input, textarea, [contenteditable]')) return
   // A control that already owns arrow keys for itself — the opacity slider,

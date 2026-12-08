@@ -722,6 +722,30 @@
       "hide": "Ocultar capa",
       "show": "Mostrar capa",
       "delete": "Eliminar capa"
+    },
+    "projects": {
+      "untitled": "Sin título {n}",
+      "tabsLabel": "Proyectos abiertos",
+      "tabLabel": "{name}, {size}",
+      "rename": "Nombre del proyecto",
+      "close": "Cerrar {name}",
+      "closeTooltip": "Cerrar pestaña. El proyecto queda guardado.",
+      "closeNewTab": "Cerrar la pestaña de proyecto nuevo",
+      "new": "Proyecto nuevo",
+      "newTab": "Proyecto nuevo",
+      "newTitle": "Proyecto nuevo",
+      "newSubtitle": "Ponle un nombre. Cada composición mide 256 × 256 píxeles.",
+      "nameLabel": "Nombre",
+      "saveHint": "Los proyectos se guardan en este equipo mientras trabajas.",
+      "create": "Crear proyecto",
+      "listTitle": "Tus proyectos",
+      "empty": "Todavía no hay proyectos. Los que crees aparecen aquí, incluso después de cerrar su pestaña.",
+      "open": "Abrir {name}",
+      "switchTo": "Ir a {name}",
+      "openBadge": "Abierto",
+      "delete": "Eliminar {name}",
+      "edited": "Editado {when}",
+      "editedJustNow": "Editado ahora mismo"
     }
   },
   "melodyLoom": {

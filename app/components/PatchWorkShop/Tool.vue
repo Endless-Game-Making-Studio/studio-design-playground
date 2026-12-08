@@ -1,11 +1,40 @@
+<script setup lang="ts">
+import { providePatchWorkShopProjects, usePatchWorkShopProjects } from '~/composables/usePatchWorkShopProjects'
+
+const projects = usePatchWorkShopProjects()
+providePatchWorkShopProjects(projects)
+</script>
+
 <template>
   <!-- The Threadbare look reaches only what sits inside this scope; the
        platform bar above it keeps the platform's. No `--tb-tool` here: every
        tool takes the default colour for now. -->
   <ThreadbareScope class="flex min-h-0 flex-1 flex-col bg-tb-panel">
-    <!-- The default slot is where project tabs go once PatchWorkShop has
-         several files. -->
-    <ThreadbareVoidHeader tool-name="PatchWorkShop" />
-    <PatchWorkShopWorkspace />
+    <!-- Nothing renders until storage has been read: showing the start screen
+         first would flash it at someone whose tabs are about to come back. -->
+    <ClientOnly>
+      <template v-if="projects.ready.value">
+        <!-- No size chip on the tabs: every composition is 256 × 256. -->
+        <ThreadbareVoidHeader tool-name="PatchWorkShop">
+          <ThreadbareProjectTabs :projects="projects" i18n-prefix="patchworkshop.projects" />
+        </ThreadbareVoidHeader>
+
+        <PatchWorkShopStartScreen
+          v-if="projects.activeId.value === null"
+          role="tabpanel"
+        />
+
+        <!-- Every open tab stays mounted, hidden while another is in front, so
+             its undo history, zoom and selection survive a switch. -->
+        <PatchWorkShopWorkspace
+          v-for="id in projects.openIds.value"
+          v-show="id === projects.activeId.value"
+          :key="id"
+          :project-id="id"
+          :active="id === projects.activeId.value"
+          role="tabpanel"
+        />
+      </template>
+    </ClientOnly>
   </ThreadbareScope>
 </template>

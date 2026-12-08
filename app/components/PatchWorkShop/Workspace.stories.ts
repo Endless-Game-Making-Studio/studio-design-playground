@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@nuxtjs/storybook'
 import Workspace from './Workspace.vue'
+import { seedProjects, withProjects } from './storyProjects'
 
 const meta = {
   title: 'Threadbare Tools/PatchWorkShop/Workspace',
   component: Workspace,
   tags: ['autodocs'],
-  decorators: [() => ({ template: '<div class="flex h-[780px] w-[1400px] flex-col"><story /></div>' })]
+  // Projects that never touch storage, so the editor doesn't either.
+  decorators: [withProjects({ width: 'w-[1400px]', height: 'h-[780px]', seed: seedProjects(['cottage'], 'cottage') })],
+  args: { projectId: 'cottage', active: true }
 } satisfies Meta<typeof Workspace>
 
 export default meta

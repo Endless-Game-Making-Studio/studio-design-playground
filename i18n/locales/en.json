@@ -722,6 +722,30 @@
       "hide": "Hide layer",
       "show": "Show layer",
       "delete": "Delete layer"
+    },
+    "projects": {
+      "untitled": "Untitled {n}",
+      "tabsLabel": "Open projects",
+      "tabLabel": "{name}, {size}",
+      "rename": "Project name",
+      "close": "Close {name}",
+      "closeTooltip": "Close tab. The project stays saved.",
+      "closeNewTab": "Close the new project tab",
+      "new": "New project",
+      "newTab": "New project",
+      "newTitle": "New project",
+      "newSubtitle": "Give it a name. Every composition is 256 × 256 pixels.",
+      "nameLabel": "Name",
+      "saveHint": "Projects save on this computer while you work.",
+      "create": "Create project",
+      "listTitle": "Your projects",
+      "empty": "No projects yet. The ones you create show up here, even after you close their tab.",
+      "open": "Open {name}",
+      "switchTo": "Switch to {name}",
+      "openBadge": "Open",
+      "delete": "Delete {name}",
+      "edited": "Edited {when}",
+      "editedJustNow": "Edited just now"
     }
   },
   "melodyLoom": {

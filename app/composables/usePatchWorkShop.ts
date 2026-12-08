@@ -1,5 +1,6 @@
-import type { Layer, LibraryAsset, Point } from '~/composables/patchWorkShop/types'
+import type { Layer, LibraryAsset, PatchWorkShopProjectData, Point } from '~/composables/patchWorkShop/types'
 import { DEFAULT_ZOOM, MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
+import { loadProject, readLayers, saveProject, toProjectData } from '~/composables/patchWorkShop/persistence'
 
 function cloneLayers(layers: Layer[]): Layer[] {
   return layers.map(layer => ({ ...layer, position: { ...layer.position } }))
@@ -9,12 +10,25 @@ function newLayerId() {
   return `layer-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
 
+export interface PatchWorkShopOptions {
+  /** The project this editor restores on mount and autosaves to. */
+  projectId?: string
+  /** Called after each autosave lands, with what was written. */
+  onSave?: (data: PatchWorkShopProjectData) => void
+  // Off for Storybook, where a story's sample pieces must not be written over
+  // a real project. Defaults to whether there is a project to save to.
+  persist?: boolean
+}
+
 /**
  * PatchWorkShop's scene state: the layer stack, selection, zoom/pan, the
- * undo/redo history and the single-layer clipboard. One instance per page,
- * shared with every panel underneath through `usePatchWorkShopContext`.
+ * undo/redo history and the single-layer clipboard. One instance per open
+ * project, shared with every panel underneath through
+ * `usePatchWorkShopContext`.
  */
-export function usePatchWorkShop() {
+export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
+  const { projectId, onSave } = options
+  const persist = !!projectId && (options.persist ?? true)
   const layers = ref<Layer[]>([])
   const selectedLayerId = ref<string | null>(null)
 
@@ -80,6 +94,7 @@ export function usePatchWorkShop() {
   function addLayer(asset: LibraryAsset, position: Point = { x: 0, y: 0 }) {
     const layer: Layer = {
       id: newLayerId(),
+      assetId: asset.id,
       name: asset.name,
       imageUrl: asset.imageUrl,
       visible: true,
@@ -214,6 +229,53 @@ export function usePatchWorkShop() {
     selectedLayerId.value = layer.id
     pushHistory()
   }
+
+  // ─── Project ────────────────────────────────────────────────────────────
+
+  // Restored on mount rather than in the refs' initialisers: storage doesn't
+  // exist during SSR, and the server and the client would render different
+  // compositions. Undo starts from what was loaded, not from an empty board.
+  onMounted(async () => {
+    const saved = persist ? loadProject(projectId!) : null
+    if (saved) {
+      layers.value = readLayers(saved).layers
+      history.value = [cloneLayers(layers.value)]
+      historyIndex.value = 0
+    }
+
+    // Loading writes into the layers the autosave watches, but it is not an
+    // edit. Saving it back would mark the project "edited just now" every
+    // time its tab opens.
+    await nextTick()
+    if (autoSaveTimer) clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+  })
+
+  // Debounced: a drag moves a layer on every pointer move.
+  const AUTOSAVE_MS = 1000
+  let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+
+  function saveNow() {
+    if (autoSaveTimer) clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+    if (!persist) return
+    const data = toProjectData(layers.value)
+    // A failed write stays silent for now: the notice line that reports it
+    // comes with project files.
+    if (saveProject(projectId!, data)) onSave?.(data)
+  }
+
+  watch(layers, () => {
+    if (!persist) return
+    if (autoSaveTimer) clearTimeout(autoSaveTimer)
+    autoSaveTimer = setTimeout(saveNow, AUTOSAVE_MS)
+  }, { deep: true })
+
+  // Closing a tab unmounts its editor. A change still waiting on the debounce
+  // is written now, or a piece placed in the last second would be lost.
+  onBeforeUnmount(() => {
+    if (autoSaveTimer) saveNow()
+  })
 
   return {
     layers,
