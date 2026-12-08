@@ -1,6 +1,6 @@
 import type { Layer, LibraryAsset, PatchWorkShopProjectData, Point } from '~/composables/patchWorkShop/types'
 import { DEFAULT_ZOOM, MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
-import { loadProject, onProjectSaveFailed, readLayers, saveProject, takeOpenedFile, toProjectData } from '~/composables/patchWorkShop/persistence'
+import { loadProject, onProjectSaveFailed, readLayers, saveProject, takeNewProject, toProjectData } from '~/composables/patchWorkShop/persistence'
 
 function cloneLayers(layers: Layer[]): Layer[] {
   return layers.map(layer => ({ ...layer, position: { ...layer.position } }))
@@ -282,17 +282,22 @@ export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
   // exist during SSR, and the server and the client would render different
   // compositions. Undo starts from what was loaded, not from an empty board.
   onMounted(async () => {
-    // A project just opened from a file brings its composition along, in case
-    // storage refused it.
-    const opened = persist ? takeOpenedFile(projectId!) : undefined
-    const saved = opened?.data ?? (persist ? loadProject(projectId!) : null)
+    // A project just created or opened from a file brings its composition
+    // along, in case storage refused it.
+    const fresh = persist ? takeNewProject(projectId!) : undefined
+    const saved = fresh?.data ?? (persist ? loadProject(projectId!) : null)
+    // A fresh project's layers were read already; only what came from storage
+    // can still hold layers the library doesn't have.
+    let skipped = fresh?.skipped ?? 0
     if (saved) {
-      layers.value = readLayers(saved).layers
+      const read = readLayers(saved)
+      layers.value = read.layers
+      if (!fresh) skipped = read.skipped
       history.value = [cloneLayers(layers.value)]
       historyIndex.value = 0
     }
-    if (opened && !opened.saved) saveFailed()
-    else if (opened?.skipped) notify('skippedPieces', 'info', opened.skipped)
+    if (fresh && !fresh.saved) saveFailed()
+    else if (skipped) notify('skippedPieces', 'info', skipped)
 
     // Loading writes into the layers the autosave watches, but it is not an
     // edit. Saving it back would mark the project "edited just now" every
@@ -350,6 +355,7 @@ export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
     notice,
     showNotice,
     notify,
+    saveFailed,
 
     layers,
     findLayer,

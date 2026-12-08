@@ -137,22 +137,28 @@ export async function openProjectFile(t: Translate): Promise<{ data: PatchWorkSh
   return { data: parsed, name: file.name.replace(/\.(tpw|json)$/i, '') }
 }
 
-interface OpenedFile {
+interface NewProject {
   data: PatchWorkShopProjectData
   skipped: number
   saved: boolean
 }
 
-// What a new tab's editor needs from the open that created it: how many
-// layers were left out, and the composition itself in case storage refused
-// it (the editor would otherwise restore nothing).
-const openedFiles = new Map<string, OpenedFile>()
+// What a new tab's editor needs from the create or open that made it: how
+// many layers were left out, whether storage took it, and the composition
+// itself in case storage refused it (the editor would otherwise restore
+// nothing).
+const newProjects = new Map<string, NewProject>()
 
-/** Taken once by the editor of a project that was just opened from a file. */
-export function takeOpenedFile(projectId: string) {
-  const opened = openedFiles.get(projectId)
-  openedFiles.delete(projectId)
-  return opened
+/** Called right after a project is created or opened, before its tab mounts. */
+export function handOffNewProject(projectId: string, project: NewProject) {
+  newProjects.set(projectId, project)
+}
+
+/** Taken once by the editor of a project that was just created or opened. */
+export function takeNewProject(projectId: string) {
+  const project = newProjects.get(projectId)
+  newProjects.delete(projectId)
+  return project
 }
 
 /**
@@ -174,6 +180,6 @@ export async function openProjectFileInNewTab(
   const { layers, skipped } = readLayers(file.data)
   const data = toProjectData(layers)
   const { id, saved } = projects.importProject(file.name, data)
-  openedFiles.set(id, { data, skipped, saved })
+  handOffNewProject(id, { data, skipped, saved })
   return 'opened'
 }

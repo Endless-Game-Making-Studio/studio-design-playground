@@ -164,6 +164,87 @@ test('a full storage is reported once, until a save lands again', async ({ page 
   await expect.poll(shown).toBe(2)
 })
 
+/** Makes storage refuse writes to keys starting with `prefix` (all keys when empty) until `allowWrites`. */
+async function refuseWrites(page: Page, prefix = '') {
+  await page.evaluate((refused) => {
+    const w = window as unknown as { refusedPrefix: string | null }
+    w.refusedPrefix = refused
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (w.refusedPrefix !== null && key.startsWith(w.refusedPrefix)) throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    }
+  }, prefix)
+}
+
+async function allowWrites(page: Page) {
+  await page.evaluate(() => { (window as unknown as { refusedPrefix: string | null }).refusedPrefix = null })
+}
+
+test('a project the list couldn\'t take says so, and is listed after a reload once the list saves again', async ({ page }) => {
+  await openTool(page)
+  await refuseWrites(page, 'patchworkshop-projects')
+  const file = { version: 1, canvasSize: 256, layers: [piece('a', 'p1-3')] }
+  await chooseFile(page, 'Open a file', { name: 'Lost Cottage.tpw', text: JSON.stringify(file) })
+
+  await expect(tab(page, 'Lost Cottage')).toHaveAttribute('aria-selected', 'true')
+  await expect(notice(page)).toHaveText(STORAGE_FULL)
+
+  // The next change writes the list again, and the project survives a reload.
+  await allowWrites(page)
+  await addAsset(page, 'Blue Door')
+  await expect.poll(async () => (await storedProject(page, 'Lost Cottage'))?.layers.length).toBe(2)
+  await page.reload()
+  await expect(tab(page, 'Lost Cottage')).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 })
+  await expect(sizeLine(page)).toHaveText('256 × 256 px · 2 layers')
+})
+
+test('a rename the list couldn\'t save shows the storage notice', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Blue Cottage')
+  await refuseWrites(page, 'patchworkshop-projects')
+  await tab(page, 'Blue Cottage').dblclick()
+  const field = page.getByRole('textbox', { name: 'Project name' })
+  await field.fill('Green Cottage')
+  await field.press('Enter')
+  await expect(notice(page)).toHaveText(STORAGE_FULL)
+})
+
+test('a project storage refuses on Create opens with the storage notice', async ({ page }) => {
+  await openTool(page)
+  await refuseWrites(page)
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await expect(sizeLine(page)).toHaveText('256 × 256 px · No layers')
+  await expect(notice(page)).toHaveText(STORAGE_FULL)
+})
+
+test('a stored project with a piece the library doesn\'t have says so when it opens', async ({ page }) => {
+  await page.goto('/make/patchworkshop')
+  await page.evaluate((layers) => {
+    const project = { version: 1, canvasSize: 256, layers }
+    localStorage.setItem('patchworkshop-projects', JSON.stringify([
+      { id: 'kept', name: 'Kept Cottage', createdAt: 1, updatedAt: 2 },
+      { id: 'closed', name: 'Closed Cottage', createdAt: 1, updatedAt: 1 }
+    ]))
+    localStorage.setItem('patchworkshop-project:kept', JSON.stringify(project))
+    localStorage.setItem('patchworkshop-project:closed', JSON.stringify(project))
+    localStorage.setItem('patchworkshop-workspace', JSON.stringify({ open: ['kept'], active: 'kept' }))
+  }, [piece('a', 'p1-3'), piece('b', 'no-such-asset')])
+  const skipped = 'Opened without 1 piece that isn\'t in the library'
+
+  // A tab restored on load.
+  await openTool(page)
+  await expect(tab(page, 'Kept Cottage')).toHaveAttribute('aria-selected', 'true')
+  await expect(sizeLine(page)).toHaveText('256 × 256 px · 1 layer')
+  await expect(notice(page)).toHaveText(skipped)
+
+  // A closed project opened from the list.
+  await page.getByRole('button', { name: 'New project', exact: true }).click()
+  await page.getByRole('button', { name: 'Open Closed Cottage', exact: true }).click()
+  await expect(tab(page, 'Closed Cottage')).toHaveAttribute('aria-selected', 'true')
+  await expect(notice(page)).toHaveText(skipped)
+})
+
 test('the PNG is named after the project', async ({ page }) => {
   await openTool(page)
   await createProject(page, 'Blue Cottage')

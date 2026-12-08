@@ -68,7 +68,13 @@ function onTabKeyDown(event: KeyboardEvent, id: string) {
 
 const renaming = ref<string | null>(null)
 const draft = ref('')
-const renameInput = ref<{ inputRef?: HTMLInputElement } | null>(null)
+// Set through a function ref: a plain `ref` inside the tabs' `v-for` holds an
+// array, and the field would never get focus.
+let renameInput: { inputRef?: HTMLInputElement } | null = null
+
+function setRenameInput(element: unknown) {
+  renameInput = element as { inputRef?: HTMLInputElement } | null
+}
 
 function startRename(id: string) {
   const project = props.projects.byId(id)
@@ -77,8 +83,8 @@ function startRename(id: string) {
   draft.value = project.name
   renaming.value = id
   nextTick(() => {
-    renameInput.value?.inputRef?.focus()
-    renameInput.value?.inputRef?.select()
+    renameInput?.inputRef?.focus()
+    renameInput?.inputRef?.select()
   })
 }
 
@@ -114,7 +120,7 @@ function cancelRename() {
       >
         <UInput
           v-if="renaming === project.id"
-          ref="renameInput"
+          :ref="setRenameInput"
           v-model="draft"
           :maxlength="PROJECT_NAME_MAX"
           :aria-label="text('rename')"

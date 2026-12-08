@@ -154,3 +154,63 @@ test('opening a project doesn\'t change when it was edited', async ({ page }) =>
   await page.waitForTimeout(1500)
   expect(await updatedAt(page, 'Blue Cottage')).toBe(edited)
 })
+
+test('F2 and a double-click put the cursor in the name, and Escape keeps the old name', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Blue Cottage')
+  const field = page.getByRole('textbox', { name: 'Project name' })
+
+  await tab(page, 'Blue Cottage').focus()
+  await page.keyboard.press('F2')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Scrap')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveCount(0)
+  await expect(tab(page, 'Blue Cottage')).toBeFocused()
+
+  // The name starts selected, so typing replaces it.
+  await tab(page, 'Blue Cottage').dblclick()
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Green Hut')
+  await page.keyboard.press('Enter')
+  await expect(tab(page, 'Green Hut')).toBeFocused()
+})
+
+test('restored tabs that share a piece all draw it once its image loads', async ({ page }) => {
+  // Holds the piece's image back so both tabs' boards mount before it arrives.
+  await page.route('**/assets/patchworkshop/patchwork-hut-blue.png', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    await route.continue()
+  })
+  await page.goto(TOOL)
+  await page.evaluate(() => {
+    const project = { version: 1, canvasSize: 256, layers: [{ id: 'a', assetId: 'p1-3', name: 'Blue House', visible: true, opacity: 1, locked: false, position: { x: 0, y: 0 } }] }
+    localStorage.setItem('patchworkshop-projects', JSON.stringify([
+      { id: 'one', name: 'One', createdAt: 1, updatedAt: 1 },
+      { id: 'two', name: 'Two', createdAt: 1, updatedAt: 1 }
+    ]))
+    localStorage.setItem('patchworkshop-project:one', JSON.stringify(project))
+    localStorage.setItem('patchworkshop-project:two', JSON.stringify(project))
+    localStorage.setItem('patchworkshop-workspace', JSON.stringify({ open: ['one', 'two'], active: 'two' }))
+  })
+  await openTool(page)
+  await expect(tab(page, 'Two')).toHaveAttribute('aria-selected', 'true')
+
+  // Painted pixels on each tab's board (the checkerboard is a CSS background, not canvas pixels).
+  const painted = () => page.locator('canvas[aria-label="PatchWorkShop composition canvas"]').evaluateAll(canvases => canvases.map((canvas) => {
+    const data = (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 256, 256).data
+    let count = 0
+    for (let i = 3; i < data.length; i += 4) if (data[i]) count++
+    return count > 0
+  }))
+  await expect.poll(painted, { timeout: 15_000 }).toEqual([true, true])
+})
+
+test('a save that lands after "+" refreshes that project\'s thumbnail', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Blue Cottage')
+  await addAsset(page, 'Blue House')
+  // Straight away, before the one-second autosave has written the piece.
+  await plus(page).click()
+  await expect(listRow(page, 'Blue Cottage').locator('img')).toHaveCount(1)
+})

@@ -691,7 +691,9 @@
       "pickPart": "Elige una parte",
       "pieces": "1 pieza | {count} piezas",
       "allParts": "Todas las partes",
-      "backToParts": "Volver a todas las partes"
+      "backToParts": "Volver a todas las partes",
+      "parts": "1 parte | {count} partes",
+      "searchResults": "{pieces} en {parts}"
     },
     "canvas": {
       "label": "Lienzo de composición de PatchWorkShop",
@@ -721,7 +723,8 @@
       "opacityLabel": "Opacidad de {name}",
       "hide": "Ocultar capa",
       "show": "Mostrar capa",
-      "delete": "Eliminar capa"
+      "delete": "Eliminar capa",
+      "deleteLabel": "Eliminar {name}"
     },
     "projects": {
       "untitled": "Sin título {n}",

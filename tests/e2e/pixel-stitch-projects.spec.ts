@@ -221,6 +221,19 @@ test('a project can be renamed from its tab', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pixel-stitch-projects'))).toContain('Final sprite')
 })
 
+test('F2 puts the cursor in the tab\'s name, and Escape keeps the old name', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Draft')
+  const field = page.getByRole('textbox', { name: 'Project name' })
+  await tab(page, 'Draft').focus()
+  await page.keyboard.press('F2')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Scrap')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveCount(0)
+  await expect(tab(page, 'Draft')).toBeFocused()
+})
+
 test('deleting an open project closes its tab and removes it from storage', async ({ page }) => {
   await openTool(page)
   await createProject(page, 'Doomed')

@@ -30,6 +30,12 @@ const editor = usePatchWorkShop({
 })
 providePatchWorkShop(editor)
 
+// The project list and the open tabs are saved apart from this project; when
+// storage refuses them, the tab in front says so on its notice line.
+watch(projects.listSaveFailures, () => {
+  if (props.active) editor.saveFailed()
+})
+
 // ─── Zoom ───────────────────────────────────────────────────────────────────
 
 // Minus and plus walk the presets rather than adding a fixed step, so someone
@@ -155,9 +161,27 @@ function onKeyDown(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeyDown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
 
+// ─── Focus ──────────────────────────────────────────────────────────────────
+
+const root = useTemplateRef<HTMLElement>('root')
+const mobileAssetsButton = useTemplateRef<{ $el: HTMLElement }>('mobileAssetsButton')
+
+/**
+ * Where focus goes when this project has just been created: the asset search,
+ * since picking a piece is what comes next, or the button that opens the
+ * library where the panels are folded into a sheet.
+ */
+function focusEditor() {
+  const search = root.value?.querySelector<HTMLInputElement>('aside input')
+  if (search && search.getClientRects().length > 0) search.focus()
+  else mobileAssetsButton.value?.$el.focus()
+}
+
+defineExpose({ projectId: props.projectId, focusEditor })
+
 // ─── Mobile panels ──────────────────────────────────────────────────────────
 
-// Below `md` the two desktop asides collapse into one bottom sheet, tabbed
+// Below `lg` the two desktop asides collapse into one bottom sheet, tabbed
 // between the same two panels rather than duplicating them.
 const mobilePanelOpen = ref(false)
 const mobileTab = ref<'assets' | 'layers'>('assets')
@@ -174,10 +198,12 @@ const mobileTabItems = computed<TabsItem[]>(() => [
 </script>
 
 <template>
-  <div class="flex min-h-0 grow flex-col">
+  <div ref="root" class="flex min-h-0 grow flex-col">
     <!-- History on the left, zoom in the middle, what writes a file on the
          right. Equal side columns keep the zoom centred on the screen
-         whatever the buttons beside it measure. -->
+         whatever the buttons beside it measure. On a phone the buttons keep
+         only their icons (the labels stay as their names), so Open and Save
+         fit in 390 px. -->
     <ThreadbarePanel edge="bottom" class="relative z-10 grid h-[63px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-4">
       <div class="flex">
         <UFieldGroup>
@@ -188,7 +214,8 @@ const mobileTabItems = computed<TabsItem[]>(() => [
             variant="ghost"
             size="sm"
             :disabled="!editor.canUndo.value"
-            class="tb:min-w-[86px] tb:justify-center"
+            class="tb:justify-center md:tb:min-w-[86px]"
+            :ui="{ label: 'max-md:sr-only' }"
             @click="editor.undo()"
           />
           <UButton
@@ -198,7 +225,8 @@ const mobileTabItems = computed<TabsItem[]>(() => [
             variant="ghost"
             size="sm"
             :disabled="!editor.canRedo.value"
-            class="tb:min-w-[86px] tb:justify-center"
+            class="tb:justify-center md:tb:min-w-[86px]"
+            :ui="{ label: 'max-md:sr-only' }"
             @click="editor.redo()"
           />
         </UFieldGroup>
@@ -221,7 +249,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
              before it is drawn by hand, as the group draws one before each of
              its buttons. -->
         <span
-          class="relative ml-[5px] flex h-[26px] min-w-[84px] items-center justify-center text-[13px] font-medium tabular-nums after:absolute after:top-1/2 after:-left-[3px] after:h-[15px] after:w-px after:-translate-y-1/2 after:bg-tb-ink"
+          class="relative ml-[5px] flex h-[26px] min-w-[52px] items-center md:min-w-[84px] justify-center text-[13px] font-medium tabular-nums after:absolute after:top-1/2 after:-left-[3px] after:h-[15px] after:w-px after:-translate-y-1/2 after:bg-tb-ink"
           data-testid="zoom-readout"
         >
           {{ Math.round(editor.zoom.value * 100) }}%
@@ -248,6 +276,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
           color="neutral"
           variant="outline"
           class="h-[34px] gap-1.5 rounded-md px-2.5 text-[13px]"
+          :ui="{ label: 'max-md:sr-only' }"
           @click="openFile"
         />
         <!-- Figma 6041:6080: 32 px rows of Inter 13 with the size on the
@@ -270,6 +299,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
             color="primary"
             :loading="exporting"
             class="h-[34px] gap-1.5 rounded-md px-2.5 text-[13px]"
+            :ui="{ label: 'max-md:sr-only' }"
           />
 
           <template #item-trailing="{ item }">
@@ -280,7 +310,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
     </ThreadbarePanel>
 
     <div class="flex min-h-0 grow">
-      <ThreadbarePanel as="aside" edge="right" class="hidden w-[264px] shrink-0 flex-col overflow-hidden md:flex">
+      <ThreadbarePanel as="aside" edge="right" class="hidden w-[264px] shrink-0 flex-col overflow-hidden lg:flex">
         <PatchWorkShopAssetLibrary />
       </ThreadbarePanel>
 
@@ -291,17 +321,18 @@ const mobileTabItems = computed<TabsItem[]>(() => [
         <PatchWorkShopNoticeBar :notice="editor.notice.value" />
       </ThreadbareStage>
 
-      <ThreadbarePanel as="aside" edge="left" class="hidden w-[328px] shrink-0 flex-col overflow-hidden md:flex">
+      <ThreadbarePanel as="aside" edge="left" class="hidden w-[328px] shrink-0 flex-col overflow-hidden lg:flex">
         <PatchWorkShopLayerPanel />
       </ThreadbarePanel>
     </div>
 
-    <!-- Mobile-only: the two desktop asides collapse into this bar, each
+    <!-- Below `lg` the two desktop asides collapse into this bar, each
          button opening the same panel content in a bottom sheet instead of
-         permanently claiming screen width the canvas needs on a small
-         viewport. -->
-    <ThreadbarePanel edge="top" class="flex h-14 shrink-0 items-center gap-2 px-3 md:hidden">
+         permanently claiming screen width the canvas needs: at 768 the two
+         panels would leave the board a 160 px strip. -->
+    <ThreadbarePanel edge="top" class="flex h-14 shrink-0 items-center gap-2 px-3 lg:hidden">
       <UButton
+        ref="mobileAssetsButton"
         :label="t('patchworkshop.library.title')"
         icon="lucide:layout-grid"
         color="neutral"
