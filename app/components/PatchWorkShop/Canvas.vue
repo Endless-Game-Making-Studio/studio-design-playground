@@ -70,6 +70,7 @@ const sizeLine = computed(() => {
 
 watch(editor.layers, redraw, { deep: true })
 onMounted(redraw)
+onBeforeUnmount(() => stopWaiting(redraw))
 
 // ─── Zoom and panning ───────────────────────────────────────────────────────
 
