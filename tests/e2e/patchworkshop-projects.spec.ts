@@ -154,3 +154,12 @@ test('opening a project doesn\'t change when it was edited', async ({ page }) =>
   await page.waitForTimeout(1500)
   expect(await updatedAt(page, 'Blue Cottage')).toBe(edited)
 })
+
+test('a save that lands after "+" refreshes that project\'s thumbnail', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Blue Cottage')
+  await addAsset(page, 'Blue House')
+  // Straight away, before the one-second autosave has written the piece.
+  await plus(page).click()
+  await expect(listRow(page, 'Blue Cottage').locator('img')).toHaveCount(1)
+})

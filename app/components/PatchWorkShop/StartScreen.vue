@@ -54,7 +54,9 @@ async function openFile() {
 // ─── List ───────────────────────────────────────────────────────────────────
 
 // Each row's thumbnail is drawn from the stored project. The screen is mounted
-// afresh every time it shows, so reading once here sees the latest saves.
+// afresh every time it shows, so reading once here sees every save made
+// before; a save still waiting in an open tab lands later and bumps that
+// project's `updatedAt`, which reads it again.
 const stored = ref<Record<string, PatchWorkShopProjectData | null>>({})
 
 onMounted(async () => {
@@ -62,6 +64,14 @@ onMounted(async () => {
   for (const project of projects.recentProjects.value) {
     await preloadProject(project.id)
     stored.value[project.id] = loadProject(project.id)
+  }
+})
+
+watch(() => projects.projects.value.map(project => [project.id, project.updatedAt] as const), (now, before) => {
+  if (!projects.persist) return
+  const was = new Map(before)
+  for (const [id, updatedAt] of now) {
+    if (was.has(id) && was.get(id) !== updatedAt) stored.value[id] = loadProject(id)
   }
 })
 
