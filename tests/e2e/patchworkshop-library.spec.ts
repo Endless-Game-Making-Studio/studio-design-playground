@@ -14,12 +14,6 @@ async function openPart(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
   await openEditor(page)
-  // The web page is server-rendered: the canvas shows before Vue hydrates,
-  // and a click or a typed letter before then is lost.
-  await page.waitForFunction(() => {
-    const app = (document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } } | null)?.__vue_app__
-    return app?.$nuxt?.isHydrating === false
-  })
 })
 
 test('lists the five parts with their piece counts', async ({ page }) => {
