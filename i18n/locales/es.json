@@ -686,9 +686,12 @@
     "library": {
       "title": "Recursos",
       "searchPlaceholder": "Buscar recursos…",
-      "allAssets": "Todos los recursos",
       "noResults": "Ningún recurso coincide con tu búsqueda.",
-      "addAriaLabel": "Añadir {name} al lienzo"
+      "addAriaLabel": "Añadir {name} al lienzo",
+      "pickPart": "Elige una parte",
+      "pieces": "1 pieza | {count} piezas",
+      "allParts": "Todas las partes",
+      "backToParts": "Volver a todas las partes"
     },
     "canvas": {
       "label": "Lienzo de composición de PatchWorkShop"

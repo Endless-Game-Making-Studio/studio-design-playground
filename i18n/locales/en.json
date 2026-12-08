@@ -686,9 +686,12 @@
     "library": {
       "title": "Assets",
       "searchPlaceholder": "Search assets…",
-      "allAssets": "All assets",
       "noResults": "No assets match your search.",
-      "addAriaLabel": "Add {name} to canvas"
+      "addAriaLabel": "Add {name} to canvas",
+      "pickPart": "Pick a part",
+      "pieces": "1 piece | {count} pieces",
+      "allParts": "All parts",
+      "backToParts": "Back to all parts"
     },
     "canvas": {
       "label": "PatchWorkShop composition canvas"
