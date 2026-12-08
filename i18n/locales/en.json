@@ -793,7 +793,8 @@
       "clearPlaceholder": "Admin code",
       "clearConfirm": "Clear the map",
       "clearWrong": "That code didn't work.",
-      "clearFailed": "The map couldn't be cleared. Try again."
+      "clearFailed": "The map couldn't be cleared. Try again.",
+      "loadFailed": "The map couldn't be loaded. Try again."
     }
   },
   "melodyLoom": {

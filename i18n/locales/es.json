@@ -793,7 +793,8 @@
       "clearPlaceholder": "Código de administración",
       "clearConfirm": "Vaciar el mapa",
       "clearWrong": "Ese código no funcionó.",
-      "clearFailed": "No se pudo vaciar el mapa. Inténtalo de nuevo."
+      "clearFailed": "No se pudo vaciar el mapa. Inténtalo de nuevo.",
+      "loadFailed": "No se pudo cargar el mapa. Inténtalo de nuevo."
     }
   },
   "melodyLoom": {

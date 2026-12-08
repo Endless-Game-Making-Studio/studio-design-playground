@@ -26,6 +26,8 @@ const map = useTemplateRef<{ stepZoom: (direction: 1 | -1) => void, reset: () =>
 onMounted(async () => {
   try {
     sprites.value = await town.listSprites()
+  } catch {
+    problem.value = t('patchworkshop.fraysEnd.loadFailed')
   } finally {
     loaded.value = true
   }
