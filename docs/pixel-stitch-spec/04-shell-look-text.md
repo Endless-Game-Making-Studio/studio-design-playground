@@ -17,7 +17,7 @@ From top to bottom, the tool is (`app/components/PixelStitch/Tool.vue:14-40`):
 
 Nothing is drawn until storage has been read, so the start screen never flashes before restored tabs appear (`Tool.vue:15-18`).
 
-The whole tool sits in a root that carries the tokens and forces the light theme. Menus, tooltips and modals opened inside the tool render inside that root, so they get the same look (`app/components/Threadbare/Scope.vue:11-15,22-30`). The root has `lang="<locale>"` set on it (`Scope.vue:17-19,23`). On the web, the platform's own top bar sits above the tool. The desktop app shows the tool on its own (`app/desktop/index.vue:4-18`, `app/pages/make/pixel-stitch.vue:8-12`). The page behind it is `#ffffff` (`app/assets/css/threadbare.css:151-157`). Window title on the web: `pixelStitch.title` = "Threadbare Pixel Stitch" (`pixel-stitch.vue:5`).
+The whole tool sits in a root that carries the tokens and forces the light theme. Menus, tooltips and modals opened inside the tool render inside that root, so they get the same look (`app/components/Threadbare/Scope.vue:11-15,22-30`). The root has `lang="<locale>"` set on it (`Scope.vue:17-19,23`). On the web, the platform's own top bar sits above the tool. The desktop app shows the tool on its own (`app/desktop/index.vue:4-18`, `app/pages/make/pixel-stitch.vue:8-12`). The page behind it is `#ffffff` (`app/assets/css/threadbare.css:156-162`). Window title on the web: `pixelStitch.title` = "Threadbare Pixel Stitch" (`pixel-stitch.vue:5`).
 
 ### Void header (`app/components/Threadbare/VoidHeader.vue`)
 
@@ -25,7 +25,7 @@ The whole tool sits in a root that carries the tokens and forces the light theme
 - Left slot: fills the remaining width at full height, children aligned to the **bottom** (`items-end`), gap 4 (`VoidHeader.vue:22-24`). The tabs go here.
 - Right: logo block, 148 × 70, no shrink, content centred vertically (`VoidHeader.vue:28`).
   - Crop box 137 × 46, `overflow: hidden` (`:29`). Inside it, the image `thread-beside-text.png` (704 × 256 source) is drawn at 117.53% × 126.73% of the box (about 161.0 × 58.3 px), offset by left −10.18% (−13.9 px) and top −14.36% (−6.6 px). This crops away the empty margin in the file (`:26-34`). Drop shadow 0 2 px 0 `rgb(0 0 0 / 0.12)`, no blur. Alt text "Threadbare" (role img, which a test checks: `tests/e2e/pixel-stitch-threadbare.spec.ts:30`).
-  - Tool name "Pixel Stitch" (not translated; passed as a literal, `Tool.vue:19`): absolutely positioned at top 52 / left 92 inside the 148 × 70 block. Jersey 25, 13 px, line-height 1, white, `nowrap`, text shadow 0 0.5 px 0 black (`VoidHeader.vue:36-38`).
+  - Tool name "Pixel Stitch" (not translated; passed as a literal, `Tool.vue:19`): positioned at top 52 / left 92 inside the 148 × 70 block. A longer tool name (PatchWorkShop) instead ends where "Pixel Stitch" ends (1 px past the block's right edge) and grows to the left. Jersey 25, 13 px, line-height 1, white, `nowrap`, text shadow 0 0.5 px 0 black (`VoidHeader.vue:36-45`).
 - The doc comment says the active tab "should reach 2 px past the header's bottom edge" (`VoidHeader.vue:8-9`). The tab code doesn't do this: tabs are 42 px tall and bottom-aligned, flush with the header's bottom (`Threadbare/ProjectTabs.vue:110`). **Unverified** which one is intended. Build what ships: flush.
 
 Art licence: `app/assets/threadbare/ATTRIBUTION.md:1-10`. Both files come from Threadbare and are CC-BY-SA-4.0. The logo must never be redrawn, recoloured or retyped. `void.png` (1040 × 672) is exported from Figma node `378:5011`.
@@ -130,11 +130,11 @@ A section labelled "Your projects", a vertical stack with 16 px gaps.
 
 ### Hold-to-confirm delete (`app/components/HoldToConfirm.vue`)
 
-- Button 32 × 32 (size md), radius 4 inside the tool, lucide `trash-2` icon at 16 px, ink, `--tb-hover` wash on hover (`HoldToConfirm.vue:145-161,201`). Disabled opacity 0.45.
-- Pressing (left mouse button, or Space/Enter held) starts a **1000 ms** hold (`:16,90-96,103-119`). While holding: background error red at 8% (`#de1b41` @ 0.08), icon in error red. A rounded-square outline (stroke 2, radius 5, 1 px inside the button) draws itself in error red as progress goes from 0 to 100% (`:173-192`). The SVG is rotated −90°, which moves where the stroke starts. The exact start corner is **unverified**; use the top-left corner going clockwise.
-- Releasing, the pointer leaving, blur, Esc, the window losing focus or the page being hidden all cancel and reset (`:98-101,121-129,131-134,163-169`).
+- Button 32 × 32 (size md), radius 4 inside the tool, lucide `trash-2` icon at 16 px, ink, `--tb-hover` wash on hover (`HoldToConfirm.vue:145-165,205`). Disabled opacity 0.45.
+- Pressing (left mouse button, or Space/Enter held) starts a **1000 ms** hold (`:16,90-96,103-119`). While holding: background error red at 8% (`#de1b41` @ 0.08), icon in error red. A rounded-square outline (stroke 2, radius 5, 1 px inside the button) draws itself in error red as progress goes from 0 to 100% (`:177-196`). The SVG is rotated −90°, which moves where the stroke starts. The exact start corner is **unverified**; use the top-left corner going clockwise.
+- Releasing, the pointer leaving, blur, Esc, the window losing focus or the page being hidden all cancel and reset (`:98-101,121-129,131-134,167-173`).
 - On reaching 100%, the closed outline stays for **160 ms**, then the delete runs (`:33-35,69-88`).
-- Screen readers: the accessible name is the label ("Delete Untitled 1"). The description is `holdToConfirm.instruction` = "Hold for one second to {action}." with the label as `{action}` (`:37-38,149,203`). A polite live region says "Holding", then "Confirmed", and never a percentage (`:39-46,204`).
+- Screen readers: the accessible name is the label ("Delete Untitled 1"). The description is `holdToConfirm.instruction` = "Hold for one second to {action}." with the label as `{action}` (`:37-38,149,207`). A polite live region says "Holding", then "Confirmed", and never a percentage (`:39-46,208`).
 - Deleting closes the project's tab if it's open and removes its storage (`useToolProjects.ts:154-161`; test `pixel-stitch-projects.spec.ts:218-235`).
 
 ### 3. Examples (`:246-272`)
@@ -160,7 +160,7 @@ Shown only when `isDesktop` (`:83-87`; `nuxt.config.ts:10-18,85-86`). The web ha
 
 ## D4. Colour tokens
 
-There is **one theme: light**. The tool ignores the platform's dark mode, and its Nuxt UI colours are pinned to these values (`threadbare.css:77-103`; test `pixel-stitch-threadbare.spec.ts:39-65`). All tokens are defined at `threadbare.css:43-75`. Mixed colours are computed in sRGB and rounded, so allow ±1 per channel.
+There is **one theme: light**. The tool ignores the platform's dark mode, and its Nuxt UI colours are pinned to these values (`threadbare.css:82-108`; test `pixel-stitch-threadbare.spec.ts:39-65`). All tokens are defined at `threadbare.css:44-80`. Mixed colours are computed in sRGB and rounded, so allow ±1 per channel.
 
 | Token | Value | Hex (opaque) | Used for |
 |---|---|---|---|
@@ -188,19 +188,19 @@ There is **one theme: light**. The tool ignores the platform's dark mode, and it
 | `--tb-patch` | `rgb(22 28 46 / 0.45)` | ≈ #9699a1 over white | dashed patch stitch around the board |
 | `--tb-outline-style` | `dotted` | | outline style of controls (D5.2) |
 
-Contrast of white text on the tool colour (WCAG, computed): 4.74 at rest (#217d94), 5.27 on hover and 5.87 pressed. The hover and pressed values match the CSS comment, "5.3 and 5.9" (`threadbare.css:60-61`). All three clear 4.5:1. Muted on white is 10.0:1 and ink on white 16.9:1.
+Contrast of white text on the tool colour (WCAG, computed): 4.74 at rest (#217d94), 5.27 on hover and 5.87 pressed. The hover and pressed values match the CSS comment, "5.3 and 5.9" (`threadbare.css:61-62`). All three clear 4.5:1. Muted on white is 10.0:1 and ink on white 16.9:1.
 
-The tool colour is **one token**: everything that says "this tool" derives from it (`threadbare.css:55-57`). A test swaps it and expects the primary button, the focus ring and `--tb-selected-stitch` to follow (`pixel-stitch-threadbare.spec.ts:67-91`). In Godot, keep `tool` as a single Theme constant/colour and compute the derived colours from it in code (`ink.lerp`/`Color.lerp`), never as hand-picked hex values.
+The tool colour is **one token**: everything that says "this tool" derives from it (`threadbare.css:56-58`). A test swaps it and expects the primary button, the focus ring and `--tb-selected-stitch` to follow (`pixel-stitch-threadbare.spec.ts:67-91`). In Godot, keep `tool` as a single Theme constant/colour and compute the derived colours from it in code (`ink.lerp`/`Color.lerp`), never as hand-picked hex values.
 
 Other colours that show up inside the tool:
 
 | Name | Value | Use | Source |
 |---|---|---|---|
-| error | `#de1b41` | hold-to-delete, error notices | `main.css:100`, `threadbare.css:84`, test `pixel-stitch-threadbare.spec.ts:64` |
+| error | `#de1b41` | hold-to-delete (as the token `--tb-danger`, `threadbare.css`), error notices | `main.css:100`, `threadbare.css:89`, test `pixel-stitch-threadbare.spec.ts:64` |
 | secondary (cornflower-500) | `#6556f0` | onion skin "previous" frame outline | `main.css:35`, `FrameTile.vue:37` |
 | teal-500 | `#00bba7` | onion skin "next" frame outline | `main.css:48`, `FrameTile.vue:38` |
 | info / warning / success | `#0084d1` / `#e07100` / `#55852e` | Nuxt UI semantic colours (toasts) | `main.css:61,74,87` |
-| text-dimmed | `#62748e` | Nuxt UI dimmed text | `threadbare.css:88` |
+| text-dimmed | `#62748e` | Nuxt UI dimmed text | `threadbare.css:93` |
 | modal backdrop | `rgb(22 28 46 / 0.45)` | behind windows | `app/theme/threadbare/modal.ts:6` |
 | checkerboard | `#e2e8f0` / `#f8fafc`, 13 px tile (2 squares a side) | see-through swatches | `Swatch.vue:25-34` |
 
@@ -218,15 +218,15 @@ Other colours that show up inside the tool:
 | Small size box, example thumbnail, swatches, palette column ends | 3 |
 | Stitch line corners | 2 |
 
-### D5.2 "Sewn" edge (controls) (`threadbare.css:176-184`; Nuxt UI version `app/theme/threadbare/shared.ts:6-8`)
+### D5.2 "Sewn" edge (controls) (`threadbare.css:181-189`; Nuxt UI version `app/theme/threadbare/shared.ts:6-8`)
 
-- Border 2 px, **dotted**, ink. Figma draws it as a tight dash, **2 on / 1 off**. CSS can't set a border's dash pattern, so it uses `dotted` (`threadbare.css:72-75`). Draw 2-on/1-off in Godot, since that's the design.
+- Border 2 px, **dotted**, ink. Figma draws it as a tight dash, **2 on / 1 off**. CSS can't set a border's dash pattern, so it uses `dotted` (`threadbare.css:77-80`). Draw 2-on/1-off in Godot, since that's the design.
 - Radius 6.
 - Hard shadow: offset (0, 3), **no blur, no spread**, `--tb-shadow`.
 - Applies to: buttons (non-ghost), inputs, selects, list rows, switches, slider thumbs (shadow 0 2 0 there) and button groups.
 - **Cards, panels, size cards, frame tiles, tooltips, menus and modals use a solid 2 px ink border instead.** Rule: "Control outlines are dotted, cards/panels/windows solid" (`StartScreen.vue:77`, `SizeCard.vue:28-30`).
 
-### D5.3 "Stitch" (the dashed thread inside an edge) (`threadbare.css:159-174`)
+### D5.3 "Stitch" (the dashed thread inside an edge) (`threadbare.css:164-179`)
 
 Precise geometry, measured from the element's **outer** (border-box) edge:
 
@@ -244,13 +244,13 @@ Precise geometry, measured from the element's **outer** (border-box) edge:
 | A part inside a button group | `--tb-stitch-light`, inset 0 (the stitch hugs the part's own 2 px-radius box) (`button.ts:66-77`) |
 | Ghost/link buttons, inputs, frame tiles | **no stitch** (`button.ts:7`, `input.ts:5-10`, `FrameTile.vue:4-5`) |
 
-### D5.4 Knit ground (`threadbare.css:186-204`, used by `app/components/Threadbare/Stage.vue:15`)
+### D5.4 Knit ground (`threadbare.css:191-209`, used by `app/components/Threadbare/Stage.vue:15`)
 
 - Base fill `--tb-panel` (white).
 - Over it, a repeating tile **25 × 12.5 px** of V stitches in `--tb-knit` (ink at 3%). Tile path (viewBox 0 0 25 12.5): three polylines `M0,-12.5 L12.5,0 L25,-12.5`, `M0,0 L12.5,12.5 L25,0`, `M0,12.5 L12.5,25 L25,12.5`. Stroke **2.1**, round joins, no fill, clipped to the tile. Each row is a line of downward-pointing Vs 25 px wide and 12.5 px tall, and rows stack every 12.5 px with no horizontal offset. The tile starts at the stage's top-left corner (0,0) and doesn't move when content scrolls.
 - In Godot: bake a 50 × 25 texture (2× for crispness) or use a tiny `canvas_item` shader (works in GL Compatibility). Draw it with `TextureRect` `stretch_mode = TILE` at 0.5 scale or with `texture_repeat` enabled.
 
-### D5.5 Patch stitch around the board (`threadbare.css:206-212`)
+### D5.5 Patch stitch around the board (`threadbare.css:211-217`)
 
 The board gets an ink 2 px ring drawn **outside** it (box-shadow spread 2), plus a **2 px dashed** outline in `--tb-patch` placed **6 px** outside the board's edge (so 4 px beyond the ink ring). Neither changes the board's size. The CSS `dashed` dash length is browser-defined (**unverified**; Chromium draws roughly 6 on / 6 off at 2 px width). Detailed with the board in its own part.
 
@@ -321,7 +321,7 @@ States:
 
 ## D6. Typography
 
-Families (`app/assets/css/main.css:1,13`; `threadbare.css:14-16,103`):
+Families (`app/assets/css/main.css:1,13`; `threadbare.css:14-16,108`):
 - **Jersey 25** (Google Fonts, single weight 400): titles and control labels.
 - **Inter** (400/500/600/700): body text and **every number readout**, even on a control (FPS value, zoom %, brush size, opacity). Test: `pixel-stitch-threadbare.spec.ts:93-115`.
 
@@ -338,7 +338,7 @@ The web loads both from Google Fonts. The desktop build bundles them offline (`n
 | Tab label | Jersey | 19 / 1.0 (start tab) | 400 | active ink / inactive muted | `Threadbare/ProjectTabs.vue:140,177` |
 | Button sm/md, switch label | Jersey | 18 / 1.0 | 400 | — | `button.ts:26-27`, `switch.ts:14` |
 | Button xs, menu group label | Jersey | 16 / 1.0 | 400 | — | `button.ts:25`, `menu.ts:9` |
-| Header tool name | Jersey | 13 / 1.0 | 400 | white + shadow | `VoidHeader.vue:36` |
+| Header tool name | Jersey | 13 / 1.0 | 400 | white + shadow | `VoidHeader.vue:42` |
 | Subtitle, empty message, example name | Inter | 14 / 20 | 400 | muted (examples ink) | `StartScreen.vue:118,240,268` |
 | Menu/select item | Inter | 14 | 500 | ink | `shared.ts:19` |
 | Rename field | Inter | 14 | 500 | ink | `Threadbare/ProjectTabs.vue:123` |
@@ -401,9 +401,9 @@ Note "1 minute ago" (not "a minute ago") with `numeric: auto`: only day ±1/±2 
 ### D7.4 Arabic rules
 
 - **The layout never mirrors.** `dir` stays `ltr` everywhere, no element has `dir="rtl"`, and the root's computed direction is `ltr` (tests `tests/e2e/web-pixel-stitch-arabic.spec.ts:15-37`, `tests/desktop/language-and-version.spec.ts:25-29,80-97`). Rows, grids, sliders, tab order and icon positions stay as in English. The Create button keeps its right edge (`web-pixel-stitch-arabic.spec.ts:24-27`), and the h1 text starts at the same x as the English one (`language-and-version.spec.ts:96`).
-- **Each piece of text sets its own direction** from its first strong letter (`unicode-bidi: plaintext` on every element, `threadbare.css:126-149`). So an Arabic sentence reads right-to-left inside its box, while a learner's Latin project name or "Ctrl+C" keeps its order.
-- **Alignment stays left** (`text-align: left` on the root, and on inputs too), so start-aligned text doesn't jump to the right. Centred text stays centred (`threadbare.css:131-144`).
-- **Fonts swap only for Arabic letters** (`threadbare.css:106-124`):
+- **Each piece of text sets its own direction** from its first strong letter (`unicode-bidi: plaintext` on every element, `threadbare.css:131-154`). So an Arabic sentence reads right-to-left inside its box, while a learner's Latin project name or "Ctrl+C" keeps its order.
+- **Alignment stays left** (`text-align: left` on the root, and on inputs too), so start-aligned text doesn't jump to the right. Centred text stays centred (`threadbare.css:136-149`).
+- **Fonts swap only for Arabic letters** (`threadbare.css:111-129`):
   - Display: `'Jersey 25', 'Changa', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif`.
   - Body: `'Inter', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif`.
   - Jersey and Inter have no Arabic glyphs, so Arabic letters fall through to **Changa SemiBold (600, the only weight loaded)** for titles/labels and **Noto Sans Arabic (400–700)** for body. Digits, hex codes and Latin names keep Jersey/Inter (test `language-and-version.spec.ts:120-137`).
@@ -482,7 +482,7 @@ Names, roles and keyboard behaviour worth keeping (tests rely on them, and they 
 | Create | button "Create project", disabled when the name is empty | `StartScreen.vue:170-177` |
 | Your projects | region "Your projects", h2 | `StartScreen.vue:183-186` |
 | Row button | "Open {name}" / "Switch to {name}" | `StartScreen.vue:203` |
-| Delete | button "Delete {name}", description "Hold for one second to …", live status "Holding"/"Confirmed" | `HoldToConfirm.vue:148-149,203-204` |
+| Delete | button "Delete {name}", description "Hold for one second to …", live status "Holding"/"Confirmed" | `HoldToConfirm.vue:148-149,207-208` |
 | Examples | region labelled by h2 "Examples"; buttons "Open a copy of {name}" | `StartScreen.vue:249-261` |
 | Language (desktop) | combobox "Language" | `StartScreen.vue:275-285` |
 | Logo | img "Threadbare" | `VoidHeader.vue:32` |

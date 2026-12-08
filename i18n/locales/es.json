@@ -694,15 +694,17 @@
       "backToParts": "Volver a todas las partes"
     },
     "canvas": {
-      "label": "Lienzo de composición de PatchWorkShop"
+      "label": "Lienzo de composición de PatchWorkShop",
+      "sizeLine": "{width} × {height} px · Sin capas | {width} × {height} px · 1 capa | {width} × {height} px · {count} capas"
     },
     "toolbar": {
       "undo": "Deshacer",
       "redo": "Rehacer",
       "zoomOut": "Alejar",
       "zoomIn": "Acercar",
-      "upscale": "Factor de ampliación de exportación",
-      "exportPng": "Exportar PNG"
+      "save": "Guardar",
+      "pngImage": "Imagen PNG",
+      "pngSize": "{width} × {height} px"
     },
     "layers": {
       "title": "Capas",

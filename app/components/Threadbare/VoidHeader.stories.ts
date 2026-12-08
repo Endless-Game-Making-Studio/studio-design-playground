@@ -37,3 +37,9 @@ export const Overflowing: Story = {
 
 // No tabs: the header alone, as a tool with a single document would show it.
 export const Empty: Story = {}
+
+// A name longer than "Pixel Stitch" ends where that one does and grows to
+// the left, under the logo.
+export const LongToolName: Story = {
+  args: { toolName: 'PatchWorkShop' }
+}

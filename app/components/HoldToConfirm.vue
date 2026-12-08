@@ -147,17 +147,21 @@ onBeforeUnmount(() => {
     :disabled="disabled"
     :aria-label="label"
     :aria-describedby="instructionId"
-    class="relative shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 tb:rounded-[4px] tb:disabled:opacity-45"
+    class="relative shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 tb:disabled:opacity-45"
     :class="[
+      // With its label, inside a Threadbare tool, it is a sewn button like the
+      // tool's own (PatchWorkShop's Clear all); icon-only it stays bare.
       showLabel
-        ? 'inline-flex items-center gap-1.5 overflow-hidden rounded-md px-2.5 text-sm font-medium'
-        : ['inline-grid place-items-center', size === 'sm' ? 'size-6 rounded-[5px]' : 'size-8 rounded-md'],
+        ? 'inline-flex items-center gap-1.5 overflow-hidden rounded-md px-2.5 text-sm font-medium tb:sewn tb:stitch tb:h-[30px] tb:px-3 tb:font-jersey tb:text-[18px] tb:font-normal tb:leading-none tb:[--tb-stitch-color:var(--tb-stitch-dark)]'
+        : ['inline-grid place-items-center tb:rounded-[4px]', size === 'sm' ? 'size-6 rounded-[5px]' : 'size-8 rounded-md'],
       showLabel ? 'h-8' : '',
       // The tint only appears once the hold is under way: idle, this is a plain
       // ghost bin like every other row button. Inside a Threadbare tool that
       // means ink with the wash of the tool colour; the hold stays red there
-      // too, the one colour that says this deletes.
-      holding || completed ? 'bg-error/8 text-error' : 'text-muted hover:text-default tb:text-tb-ink tb:hover:bg-tb-hover'
+      // too, the one colour that says this deletes, from the tool's own token.
+      holding || completed
+        ? 'bg-error/8 text-error tb:bg-tb-danger/8 tb:text-tb-danger'
+        : ['text-muted hover:text-default tb:text-tb-ink tb:hover:bg-tb-hover', showLabel ? 'tb:bg-tb-control' : '']
     ]"
     @click.stop.prevent
     @pointerdown="onPointerDown"
@@ -184,7 +188,7 @@ onBeforeUnmount(() => {
         :rx="size === 'sm' ? 4 : 5"
         pathLength="100"
         fill="none"
-        class="stroke-error transition-[stroke-dashoffset] duration-75"
+        class="stroke-error transition-[stroke-dashoffset] duration-75 tb:stroke-tb-danger"
         stroke-width="2"
         stroke-dasharray="100"
         :stroke-dashoffset="progressOffset"
@@ -194,7 +198,7 @@ onBeforeUnmount(() => {
          the button's own background left-to-right instead. -->
     <span
       v-if="showLabel && (holding || completed)"
-      class="pointer-events-none absolute inset-y-0 left-0 bg-error/15 transition-[width] duration-75"
+      class="pointer-events-none absolute inset-y-0 left-0 bg-error/15 transition-[width] duration-75 tb:bg-tb-danger/15"
       :style="{ width: `${progress * 100}%` }"
       aria-hidden="true"
     />

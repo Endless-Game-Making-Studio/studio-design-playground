@@ -694,15 +694,17 @@
       "backToParts": "Back to all parts"
     },
     "canvas": {
-      "label": "PatchWorkShop composition canvas"
+      "label": "PatchWorkShop composition canvas",
+      "sizeLine": "{width} × {height} px · No layers | {width} × {height} px · 1 layer | {width} × {height} px · {count} layers"
     },
     "toolbar": {
       "undo": "Undo",
       "redo": "Redo",
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
-      "upscale": "Export upscale factor",
-      "exportPng": "Export PNG"
+      "save": "Save",
+      "pngImage": "PNG image",
+      "pngSize": "{width} × {height} px"
     },
     "layers": {
       "title": "Layers",

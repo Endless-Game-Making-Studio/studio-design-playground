@@ -38,6 +38,7 @@
   --color-tb-hover: var(--tb-hover);
   --color-tb-focus: var(--tb-focus);
   --color-tb-patch: var(--tb-patch);
+  --color-tb-danger: var(--tb-danger);
 }
 
 .threadbare {
@@ -65,6 +66,10 @@
   --tb-selected-stitch: var(--tb-tool);
   --tb-hover: color-mix(in srgb, var(--tb-tool) 10%, var(--tb-control));
   --tb-focus: var(--tb-tool);
+  /* What a destructive hold fills with. The platform's red-500, so a hold
+     looks the same inside a tool and out, without the tool reaching for a
+     platform token. */
+  --tb-danger: #de1b41;
 
   --tb-shadow: rgb(22 28 46 / 0.14);
   --tb-knit: rgb(22 28 46 / 0.03);
