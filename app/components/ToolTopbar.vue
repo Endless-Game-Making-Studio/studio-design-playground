@@ -16,8 +16,9 @@ const tools = toolMenuGroups.flatMap(group => group.tools)
 
 // Read off the route rather than taken as a prop: a tool page only has to name
 // the layout, and a page that isn't a tool (a stray direct visit) still gets a
-// working bar, just with nothing selected.
-const currentTool = computed(() => tools.find(tool => tool.href === route.path))
+// working bar, just with nothing selected. A tool's own second screen (such
+// as PatchWorkShop's Fray's End) sits under the tool's address and keeps it.
+const currentTool = computed(() => tools.find(tool => route.path === tool.href || route.path.startsWith(`${tool.href}/`)))
 
 const open = ref(false)
 
