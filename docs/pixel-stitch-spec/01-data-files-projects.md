@@ -45,7 +45,7 @@ Rules:
 
 | Constant | Value | Source |
 |---|---|---|
-| `PROJECT_NAME_MAX` | 40 characters (after trim) | `toolProjects/store.ts:14` (re-exported at `types.ts:86`); applied in `useToolProjects.ts:9-11`; input `maxlength` in `StartScreen.vue:129`, `Threadbare/ProjectTabs.vue:119` |
+| `PROJECT_NAME_MAX` | 40 characters (after trim) | `toolProjects/store.ts:14` (re-exported at `types.ts:86`); applied in `useToolProjects.ts:9-11`; input `maxlength` in `StartScreen.vue:129`, `Threadbare/ProjectTabs.vue:125` |
 | `DEFAULT_CANVAS_SIZE` | 32 | `types.ts:88` |
 | `CANVAS_SIZES` | 16, 32, 64, 128 | `types.ts:90` |
 | `ARTBOARD_SIZE` | 512 px (each size divides it evenly) | `types.ts:92-95` |
@@ -216,7 +216,7 @@ Failure handling for Import → Project file (`persistence.ts:138-149`, `Workspa
 
 - Filter: the project type above (`persistence.ts:139`).
 - Opens as a **new project in a new tab**, never over the current one (`Workspace.vue:295-307`).
-- Name: file name minus a trailing `.tps` or `.json` (case-insensitive) (`persistence.ts:145`), then cleaned (trim, 40 chars); empty → `suggestName()` (`useToolProjects.ts:102-104`). Example: `dragon-idle.tps` → tab "dragon-idle" (`tests/e2e/pixel-stitch-projects.spec.ts:299-302`).
+- Name: file name minus a trailing `.tps` or `.json` (case-insensitive) (`persistence.ts:145`), then cleaned (trim, 40 chars); empty → `suggestName()` (`useToolProjects.ts:106-108`). Example: `dragon-idle.tps` → tab "dragon-idle" (`tests/e2e/pixel-stitch-projects.spec.ts:299-302`).
 
 ---
 
@@ -246,7 +246,7 @@ Project id format: `<Date.now() base36>-<6 random base36 chars>`, e.g. `m9x2k-ab
 - Kept colours: must be an array; slot i (0–9) kept only if it is a string matching `^#[0-9a-f]{6}$` i, else `null` (`persistence.ts:105-112`, `project.ts:34-36`).
 - Any unreadable/corrupt JSON reads as "nothing stored" (`browserHost.ts:23-31`, `desktopHost.ts:98-106`).
 
-### 4.3 Start-up / restore (`useToolProjects.ts:171-185`, `toolProjects/store.ts:55-59`, `persistence.ts:51-57`)
+### 4.3 Start-up / restore (`useToolProjects.ts:175-189`, `toolProjects/store.ts:55-59`, `persistence.ts:51-57`)
 
 1. Remove `pixel-stitch-palette`.
 2. Load `pixel-stitch-projects`, `pixel-stitch-workspace`, `pixel-stitch-kept-colors`, `pixel-stitch-project` (legacy).
@@ -255,23 +255,24 @@ Project id format: `<Date.now() base36>-<6 random base36 chars>`, e.g. `m9x2k-ab
    - `projects = index`.
    - `open = workspace.open` filtered to ids present in the index (order kept).
    - `active = workspace.active` if it is in `open`, else `null` (start screen). When `null`, the "return to" tab is set to the last open tab.
-5. If the index does **not** exist (first visit since projects existed): if a valid legacy project exists, add it as a project named `t('pixelStitch.projects.untitled', {n: 1})` ("Untitled 1"), open and active; only if that write succeeded, delete the legacy key (`usePixelStitchProjects.ts:23-28`, `useToolProjects.ts:181-182`; test `pixel-stitch-projects.spec.ts:243-261`).
+5. If the index does **not** exist (first visit since projects existed): if a valid legacy project exists, add it as a project named `t('pixelStitch.projects.untitled', {n: 1})` ("Untitled 1"), open and active; only if both the project and the index were written, delete the legacy key (`usePixelStitchProjects.ts:23-28`, `useToolProjects.ts:185-186`; test `pixel-stitch-projects.spec.ts:243-261`).
 6. Mark ready. Nothing renders until this finishes, so the start screen never flashes before tabs restore (`Tool.vue:15-18`).
 
 The old React app's storage (`localStorage['threadbare-project']`, desktop `autosave.json` in app data — `OLD:src/lib/persistence.ts:3`, `:53-58`) is **not** migrated. Old work moves over only as a `.tps` file.
 
 ### 4.4 Persistence triggers and autosave timing
 
-- **Index:** written whenever the project list changes in any way (deep watch) once ready (`useToolProjects.ts:190-192`).
-- **Workspace:** written whenever `open` or `active` changes, once ready (`useToolProjects.ts:194-196`).
+- **Index:** written whenever the project list changes in any way (deep watch) once ready (`useToolProjects.ts:208-210`).
+- **Workspace:** written whenever `open` or `active` changes, once ready (`useToolProjects.ts:212-214`).
+- **Index or workspace write refused:** counted in `listSaveFailures`, once per run of failures for each of the two (`useToolProjects.ts:191-203`). Pixel Stitch doesn't read it yet, so nothing shows; PatchWorkShop shows its storage notice.
 - **Kept colours:** written immediately on change (`usePixelStitch.ts:776-778`).
 - **Project data (autosave):** any change to frames (deep), `canvasSize`, `fps`, `currentFrameIndex`, `exportSettings` or `onionSettings` (re)starts a **1000 ms debounce**; when it fires, the full `ProjectData` is written (`usePixelStitch.ts:770-774`, `:757-768`).
   - Note: changing only the current frame triggers a save (and bumps `updatedAt`).
   - Loading a project into a tab is **not** an edit: the timer started by loading is cancelled right after load (`usePixelStitch.ts:731-737`; test `pixel-stitch-projects.spec.ts:156-168`).
   - Closing a tab with a pending save writes it immediately (`usePixelStitch.ts:780-784`; test `:139-145`).
   - Quitting the desktop app flushes every open tab's pending save (`usePixelStitch.ts:786-792`, `persistence.ts:61-82`).
-- **After each successful project save** the project's summary gets `updatedAt = now` and `canvasSize = data.canvasSize` (`useToolProjects.ts:163-169`, with `summarize` at `usePixelStitchProjects.ts:22`, wired in `Workspace.vue:35`), which then rewrites the index.
-- **Creating / importing a project** writes its `ProjectData` at once, before its tab opens (`useToolProjects.ts:83-93`). An example's first write therefore still contains its old `visible: true` keys until the first edit re-saves it.
+- **After each successful project save** the project's summary gets `updatedAt = now` and `canvasSize = data.canvasSize` (`useToolProjects.ts:167-173`, with `summarize` at `usePixelStitchProjects.ts:22`, wired in `Workspace.vue:35`), which then rewrites the index.
+- **Creating / importing a project** writes its `ProjectData` and then the index at once, before its tab opens; the `saved` it reports is true only when both landed, so a project the index left out isn't reported as saved (`useToolProjects.ts:86-97`). An example's first write therefore still contains its old `visible: true` keys until the first edit re-saves it.
 - **Save failure notice:** shown once per run of failures, reset by the next successful save. Text depends on storage kind: browser → `storageFull` ("Couldn't save: this browser's storage is full. Save the project as a file, or delete projects you don't need."), disk → `diskSaveFailed` ("Couldn't save to disk. Check that there's free space, or save the project as a file somewhere else.") (`usePixelStitch.ts:743-768`, `persistence.ts:84-87`, `i18n/locales/en.json:485-486`; test `pixel-stitch-projects.spec.ts:306-318`).
 
 ---
@@ -283,21 +284,21 @@ State: `projects: ProjectSummary[]`, `openIds: string[]`, `activeId: string | nu
 | Action | Behaviour | Source |
 |---|---|---|
 | **suggestName()** | Find the highest N among project names matching the translated pattern `Untitled {n}` exactly (anchored, digits only); return the pattern with N+1. Uses the current language: en "Untitled N", es "Sin título N", ar "بلا عنوان N". Only names in the current language's pattern count. Deleted numbers below the highest are not reused. | `useToolProjects.ts:67-81`; `i18n/locales/{en,es,ar}.json` `pixelStitch.projects.untitled` |
-| **create(name, size)** | name trimmed and cut to 40 chars; empty → refused (button disabled). Adds summary `{id, name, canvasSize, createdAt: now, updatedAt: now}` at the **end** of the list, saves an empty project, appends the tab, makes it active, clears `returnTo`. | `useToolProjects.ts:83-99`; test `pixel-stitch-projects.spec.ts:100-104` |
-| **importProject(name, data)** | Same as create but with given data; name cleaned, empty → `suggestName()`. Used by Import → Project file, examples, and "open image as new project" (Part B). | `useToolProjects.ts:101-104` |
-| **open(id)** (from the start-screen list) | Unknown id → nothing. If not open: load its stored data first, then append to tabs. Make it active. If already open, just switches (no duplicate tab). | `useToolProjects.ts:109-118`; test `:180-187` |
-| **activate(id)** | Only if open; make active; clear `returnTo`. | `:120-124` |
-| **showStart()** (the "+" button) | If a tab is active: remember it as `returnTo`, set active to null. The "+" button is hidden while the start screen shows. | `:126-130`; `Threadbare/ProjectTabs.vue:196-208` |
-| **closeStart()** (× on the "New project" pseudo-tab) | Only if at least one tab is open: go back to `returnTo` if still open, else the last tab. The × is shown only when tabs are open. | `:132-136`; `Threadbare/ProjectTabs.vue:182-193` |
-| **close(id)** | Removes the tab only; the project stays in the list and in storage. If it was active, activate the tab now at the same index (right neighbour), else the left neighbour, else none (start screen). Pending autosave is written on close. | `:138-146`; tests `:139-154`, `:170-178` |
-| **rename(id, name)** | Trim + 40 chars; empty keeps the old name. Triggered by double-click on a tab or F2; Enter and blur commit, Escape cancels. Rename also activates the tab. | `:148-152`; `Threadbare/ProjectTabs.vue:67-99`, `:115-126`; test `:213-222` |
-| **remove(id)** | Close its tab, wait one tick (so the closing editor's final save lands first), delete `pixel-stitch-project:<id>`, drop it from the list. Triggered from the start-screen list by a press-and-hold button (`HoldToConfirm`, default hold 1000 ms). | `:154-161`; `components/HoldToConfirm.vue:16`; `StartScreen.vue:224-228`; test `:224-241` |
+| **create(name, size)** | name trimmed and cut to 40 chars; empty → refused (button disabled). Adds summary `{id, name, canvasSize, createdAt: now, updatedAt: now}` at the **end** of the list, saves an empty project, appends the tab, makes it active, clears `returnTo`. | `useToolProjects.ts:86-103`; test `pixel-stitch-projects.spec.ts:100-104` |
+| **importProject(name, data)** | Same as create but with given data; name cleaned, empty → `suggestName()`. Used by Import → Project file, examples, and "open image as new project" (Part B). | `useToolProjects.ts:105-108` |
+| **open(id)** (from the start-screen list) | Unknown id → nothing. If not open: load its stored data first, then append to tabs. Make it active. If already open, just switches (no duplicate tab). | `useToolProjects.ts:113-122`; test `:180-187` |
+| **activate(id)** | Only if open; make active; clear `returnTo`. | `:124-128` |
+| **showStart()** (the "+" button) | If a tab is active: remember it as `returnTo`, set active to null. The "+" button is hidden while the start screen shows. | `:130-134`; `Threadbare/ProjectTabs.vue:202-214` |
+| **closeStart()** (× on the "New project" pseudo-tab) | Only if at least one tab is open: go back to `returnTo` if still open, else the last tab. The × is shown only when tabs are open. | `:136-140`; `Threadbare/ProjectTabs.vue:188-199` |
+| **close(id)** | Removes the tab only; the project stays in the list and in storage. If it was active, activate the tab now at the same index (right neighbour), else the left neighbour, else none (start screen). Pending autosave is written on close. | `:142-150`; tests `:139-154`, `:170-178` |
+| **rename(id, name)** | Trim + 40 chars; empty keeps the old name. Triggered by double-click on a tab or F2; Enter and blur commit, Escape cancels. Rename also activates the tab. | `:152-156`; `Threadbare/ProjectTabs.vue:67-105`, `:121-132`; test `:213-222` |
+| **remove(id)** | Close its tab, wait one tick (so the closing editor's final save lands first), delete `pixel-stitch-project:<id>`, drop it from the list. Triggered from the start-screen list by a press-and-hold button (`HoldToConfirm`, default hold 1000 ms). | `:158-165`; `components/HoldToConfirm.vue:16`; `StartScreen.vue:224-228`; test `:224-241` |
 | Start-screen list order | Sorted by `updatedAt`, newest first. Each row: size, name, `N×N · edited <relative time>`, an "Open" badge if open. | `useToolProjects.ts:60`; `StartScreen.vue:63-71`, `:191-222` |
 | Start-screen name field | Pre-filled with `suggestName()`, focused and selected; recomputed each time the start screen appears (it remounts). Default size 32. | `StartScreen.vue:16-27` |
 | Tab keyboard | Arrow Left/Right wrap around, Home/End, each selecting as it moves; F2 renames. | `Threadbare/ProjectTabs.vue:48-65`; test `:201-211` |
 | Tab label | Accessible name `"{name}, {N}×{N}"`. | `en.json:523`, size from `PixelStitch/ProjectTabs.vue:11-14`; tests `:79-86` |
 | Tab lifetime | Every open tab keeps its editor alive while hidden, so undo history, zoom and selection survive switching. Undo is per tab. | `Tool.vue:27-36`; test `:106-124` |
-| No limit on open tabs | The strip scrolls sideways; tab width 120–240 px. | `Threadbare/ProjectTabs.vue:104-110` |
+| No limit on open tabs | The strip scrolls sideways; tab width 120–240 px. | `Threadbare/ProjectTabs.vue:110-116` |
 
 ---
 

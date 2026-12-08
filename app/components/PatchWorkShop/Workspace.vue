@@ -30,6 +30,12 @@ const editor = usePatchWorkShop({
 })
 providePatchWorkShop(editor)
 
+// The project list and the open tabs are saved apart from this project; when
+// storage refuses them, the tab in front says so on its notice line.
+watch(projects.listSaveFailures, () => {
+  if (props.active) editor.saveFailed()
+})
+
 // ─── Zoom ───────────────────────────────────────────────────────────────────
 
 // Minus and plus walk the presets rather than adding a fixed step, so someone

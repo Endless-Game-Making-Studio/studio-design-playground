@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PatchWorkShopProjectData } from '~/composables/patchWorkShop/types'
-import { loadProject, openProjectFileInNewTab, preloadProject } from '~/composables/patchWorkShop/persistence'
+import { emptyProjectData, handOffNewProject, loadProject, openProjectFileInNewTab, preloadProject } from '~/composables/patchWorkShop/persistence'
 import { PROJECT_NAME_MAX } from '~/composables/toolProjects/store'
 import { usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
 import { useNoticeLine } from '~/composables/usePatchWorkShop'
@@ -26,14 +26,26 @@ onMounted(() => {
   nameInput.value?.inputRef?.select()
 })
 
+const emit = defineEmits<{
+  created: [id: string]
+}>()
+
+// The new tab's editor says when storage refused the project, as it does for
+// a file that opened.
 function create() {
   if (!nameValid.value) return
-  projects.create(name.value)
+  const created = projects.create(name.value)
+  if (!created) return
+  handOffNewProject(created.id, { data: emptyProjectData(), skipped: 0, saved: created.saved })
+  emit('created', created.id)
 }
 
 // No editor here, so the screen keeps a notice line of its own for a file
-// that couldn't be read. A file that opens leaves this screen for its tab.
+// that couldn't be read, or a project list storage refused. A file that
+// opens leaves this screen for its tab.
 const { notice, notify } = useNoticeLine()
+
+watch(projects.listSaveFailures, () => notify('storageFull', 'error'))
 
 async function openFile() {
   if (await openProjectFileInNewTab(projects, t) === 'failed') notify('failedToOpenFile', 'error')

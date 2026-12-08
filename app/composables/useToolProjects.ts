@@ -80,16 +80,20 @@ export function useToolProjects<Data, Extra extends object, CreateArgs extends u
     return t(`${i18nPrefix}.untitled`, { n: highest + 1 })
   }
 
+  // The index is written here as well as by its watcher: a project whose
+  // data landed but which the index left out is gone from the list after a
+  // reload, so `saved` has to cover both writes.
   function add(name: string, data: Data) {
     const id = newId()
     const now = Date.now()
-    const saved = persist ? store.saveProject(id, data) : true
+    const dataSaved = persist ? store.saveProject(id, data) : true
     // Key order is the stored JSON's order: id and name, the tool's fields, then the dates.
     projects.value.push({ id, name, ...summarize(data), createdAt: now, updatedAt: now } as Summary)
+    const indexSaved = persist ? store.saveIndex(projects.value) : true
     openIds.value.push(id)
     activeId.value = id
     returnTo = null
-    return { id, saved }
+    return { id, saved: dataSaved && indexSaved }
   }
 
   function create(name: string, ...args: CreateArgs) {
@@ -184,15 +188,29 @@ export function useToolProjects<Data, Extra extends object, CreateArgs extends u
     ready.value = true
   }
 
+  // Counts the index and workspace writes that failed, once per run of
+  // failures, so a tool can tell the person the same way it does for a
+  // project's own save. The next write that lands ends the run.
+  const listSaveFailures = ref(0)
+  const listsFailing = new Set<'index' | 'workspace'>()
+
+  function listSaved(list: 'index' | 'workspace', saved: boolean) {
+    if (saved) listsFailing.delete(list)
+    else if (!listsFailing.has(list)) {
+      listsFailing.add(list)
+      listSaveFailures.value++
+    }
+  }
+
   if (persist) {
     onMounted(restore)
 
     watch(projects, (value) => {
-      if (ready.value) store.saveIndex(value)
+      if (ready.value) listSaved('index', store.saveIndex(value))
     }, { deep: true })
 
     watch([openIds, activeId], () => {
-      if (ready.value) store.saveWorkspace({ open: [...openIds.value], active: activeId.value })
+      if (ready.value) listSaved('workspace', store.saveWorkspace({ open: [...openIds.value], active: activeId.value }))
     }, { deep: true })
   }
 
@@ -203,6 +221,7 @@ export function useToolProjects<Data, Extra extends object, CreateArgs extends u
     openProjects,
     activeId,
     ready,
+    listSaveFailures,
     byId,
     suggestName,
     create,
