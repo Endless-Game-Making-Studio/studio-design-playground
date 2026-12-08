@@ -25,7 +25,8 @@ const { t } = useI18n()
   <UTooltip :text="asset.name" :content="{ side: 'bottom' }">
     <!-- Raw button, not UButton: native `draggable`/`dragstart` need a plain
          element carrying them directly, and the tile is art, not a labelled
-         control. -->
+         control. `data-preview="hover"` repeats the hover look so Storybook
+         can pin it; a story can't force `:hover`. -->
     <button
       v-bind="$attrs"
       type="button"
@@ -33,7 +34,7 @@ const { t } = useI18n()
       class="stitch relative grid aspect-square w-full cursor-pointer place-items-center rounded-[6px] border-2 border-tb-ink p-0.5 text-tb-ink transition-[background-color,box-shadow] [--tb-stitch-color:var(--tb-stitch-dark)] [--tw-border-style:var(--tb-outline-style)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus focus-visible:before:block"
       :class="pressed
         ? 'bg-tb-hover shadow-[inset_0_3px_0_var(--tb-shadow)] before:block'
-        : 'bg-tb-control shadow-[0_3px_0_var(--tb-shadow)] before:hidden hover:bg-tb-hover hover:before:block active:bg-tb-hover active:shadow-[inset_0_3px_0_var(--tb-shadow)] active:before:block'"
+        : 'bg-tb-control shadow-[0_3px_0_var(--tb-shadow)] before:hidden hover:bg-tb-hover hover:before:block data-[preview=hover]:bg-tb-hover data-[preview=hover]:before:block active:bg-tb-hover active:shadow-[inset_0_3px_0_var(--tb-shadow)] active:before:block'"
       :aria-label="t('patchworkshop.library.addAriaLabel', { name: asset.name })"
     >
       <img
