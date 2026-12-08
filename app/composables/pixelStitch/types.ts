@@ -83,7 +83,7 @@ export interface Workspace {
   active: string | null
 }
 
-export const PROJECT_NAME_MAX = 40
+export { PROJECT_NAME_MAX } from '../toolProjects/store'
 
 export const DEFAULT_CANVAS_SIZE = 32
 
