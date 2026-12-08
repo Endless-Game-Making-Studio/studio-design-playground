@@ -155,6 +155,27 @@ test('opening a project doesn\'t change when it was edited', async ({ page }) =>
   expect(await updatedAt(page, 'Blue Cottage')).toBe(edited)
 })
 
+test('F2 and a double-click put the cursor in the name, and Escape keeps the old name', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Blue Cottage')
+  const field = page.getByRole('textbox', { name: 'Project name' })
+
+  await tab(page, 'Blue Cottage').focus()
+  await page.keyboard.press('F2')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Scrap')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveCount(0)
+  await expect(tab(page, 'Blue Cottage')).toBeFocused()
+
+  // The name starts selected, so typing replaces it.
+  await tab(page, 'Blue Cottage').dblclick()
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Green Hut')
+  await page.keyboard.press('Enter')
+  await expect(tab(page, 'Green Hut')).toBeFocused()
+})
+
 test('restored tabs that share a piece all draw it once its image loads', async ({ page }) => {
   // Holds the piece's image back so both tabs' boards mount before it arrives.
   await page.route('**/assets/patchworkshop/patchwork-hut-blue.png', async (route) => {
