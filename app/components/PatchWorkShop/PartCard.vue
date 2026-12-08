@@ -13,9 +13,11 @@ defineProps<{
 const { t } = useI18n()
 </script>
 
+<!-- Raw button, not UButton: the Threadbare button theme draws a one-line
+     stitched control, and this is a picture card with two lines of text. The
+     note sits outside the template so the button stays the root element
+     (the library focuses it through its ref). -->
 <template>
-  <!-- Raw button, not UButton: the Threadbare button theme draws a one-line
-       stitched control, and this is a picture card with two lines of text. -->
   <button
     type="button"
     class="relative flex h-[124px] w-full cursor-pointer flex-col items-center gap-1 rounded-[6px] border-2 border-tb-ink bg-tb-control py-2.5 text-tb-ink shadow-[0_3px_0_var(--tb-shadow)] transition-[background-color,box-shadow] [--tw-border-style:var(--tb-outline-style)] hover:bg-tb-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus active:bg-tb-hover active:shadow-[inset_0_3px_0_var(--tb-shadow)]"

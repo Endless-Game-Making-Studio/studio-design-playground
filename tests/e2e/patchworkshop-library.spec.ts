@@ -138,3 +138,30 @@ test('dragging a tile onto the board adds that piece as a layer', async ({ page 
   expect(await page.evaluate(() => (window as unknown as { dragImage: unknown }).dragImage))
     .toEqual({ width: `${side}px`, height: `${side}px`, x: side / 2, y: side / 2 })
 })
+
+test('opening a part with the keyboard focuses the way back, and going back focuses that part', async ({ page }) => {
+  const card = library(page).getByRole('button', { name: 'Structures 42 pieces', exact: true })
+  await card.focus()
+  await page.keyboard.press('Enter')
+  const back = library(page).getByRole('button', { name: 'Back to all parts' })
+  await expect(back).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(card).toBeFocused()
+})
+
+test('a search says how many pieces it found, or that it found none', async ({ page }) => {
+  const status = library(page).getByRole('status')
+  await search(page).fill('red')
+  const pieces = await library(page).getByRole('button', { name: /Add .* to canvas/ }).count()
+  const parts = await sections(page).count()
+  expect(pieces).toBeGreaterThan(1)
+  expect(parts).toBeGreaterThan(1)
+  await expect(status).toHaveText(`${pieces} pieces in ${parts} parts`)
+
+  await search(page).fill('unicorn')
+  await expect(status).toHaveText('No assets match your search.')
+
+  await search(page).fill('')
+  await expect(status).toHaveText('')
+})

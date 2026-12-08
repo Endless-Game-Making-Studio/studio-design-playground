@@ -13,6 +13,9 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+const backButton = useTemplateRef<{ $el: HTMLElement }>('backButton')
+defineExpose({ focus: () => backButton.value?.$el.focus() })
 </script>
 
 <template>
@@ -22,6 +25,7 @@ const { t } = useI18n()
            goes and still contains it. Inter, not the buttons' Jersey: this is
            a trail, not a control label. -->
       <UButton
+        ref="backButton"
         icon="lucide:chevron-left"
         :label="t('patchworkshop.library.allParts')"
         :aria-label="t('patchworkshop.library.backToParts')"

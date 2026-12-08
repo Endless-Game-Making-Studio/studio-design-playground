@@ -161,6 +161,24 @@ function onKeyDown(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeyDown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
 
+// ─── Focus ──────────────────────────────────────────────────────────────────
+
+const root = useTemplateRef<HTMLElement>('root')
+const mobileAssetsButton = useTemplateRef<{ $el: HTMLElement }>('mobileAssetsButton')
+
+/**
+ * Where focus goes when this project has just been created: the asset search,
+ * since picking a piece is what comes next, or the button that opens the
+ * library where the panels are folded into a sheet.
+ */
+function focusEditor() {
+  const search = root.value?.querySelector<HTMLInputElement>('aside input')
+  if (search && search.getClientRects().length > 0) search.focus()
+  else mobileAssetsButton.value?.$el.focus()
+}
+
+defineExpose({ projectId: props.projectId, focusEditor })
+
 // ─── Mobile panels ──────────────────────────────────────────────────────────
 
 // Below `md` the two desktop asides collapse into one bottom sheet, tabbed
@@ -180,7 +198,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
 </script>
 
 <template>
-  <div class="flex min-h-0 grow flex-col">
+  <div ref="root" class="flex min-h-0 grow flex-col">
     <!-- History on the left, zoom in the middle, what writes a file on the
          right. Equal side columns keep the zoom centred on the screen
          whatever the buttons beside it measure. -->
@@ -314,6 +332,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
         variant="outline"
         class="grow justify-center"
         @click="openMobilePanel('assets')"
+        ref="mobileAssetsButton"
       />
       <UButton
         :label="t('patchworkshop.layers.title')"

@@ -165,7 +165,7 @@ function onNameKeyDown(event: KeyboardEvent) {
 
           <UTooltip :text="t('patchworkshop.layers.delete')">
             <HoldToConfirm
-              :label="t('patchworkshop.layers.delete')"
+              :label="t('patchworkshop.layers.deleteLabel', { name: layer.name })"
               size="sm"
               @confirm="editor.deleteLayer(layer.id)"
             />

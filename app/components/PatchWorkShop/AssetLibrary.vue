@@ -21,6 +21,43 @@ watch(view, () => {
   if (scroller.value) scroller.value.scrollTop = 0
 })
 
+// Read out politely as the search changes, since the results replace the
+// grid without moving focus out of the search box.
+const resultCount = computed(() => {
+  const groups = searchGroups.value
+  const pieces = groups.reduce((total, group) => total + group.pieces.length, 0)
+  return t('patchworkshop.library.searchResults', {
+    pieces: t('patchworkshop.library.pieces', pieces),
+    parts: t('patchworkshop.library.parts', groups.length)
+  })
+})
+
+// ─── Moving between levels ──────────────────────────────────────────────────
+
+// The control that was pressed goes away with its level, so focus moves to
+// the way back after opening a part, and to the part's card after going back.
+const breadcrumb = useTemplateRef<{ focus: () => void }>('breadcrumb')
+const partCards = new Map<string, HTMLElement>()
+
+function setPartCard(name: string, element: unknown) {
+  const el = (element as { $el?: HTMLElement } | null)?.$el ?? element
+  if (el instanceof HTMLElement) partCards.set(name, el)
+  else partCards.delete(name)
+}
+
+async function enterPart(name: string) {
+  openPartName.value = name
+  await nextTick()
+  breadcrumb.value?.focus()
+}
+
+async function leavePart() {
+  const name = openPartName.value
+  openPartName.value = null
+  await nextTick()
+  if (name) partCards.get(name)?.focus()
+}
+
 // ─── Placing an asset ───────────────────────────────────────────────────────
 
 const draggingId = ref<string | null>(null)
@@ -75,18 +112,25 @@ function onDragEnd() {
       />
       <PatchWorkShopLibraryBreadcrumb
         v-if="!searching && openPart"
+        ref="breadcrumb"
         :part="openPart.name"
         :count="openPart.count"
-        @back="openPartName = null"
+        @back="leavePart"
       />
     </div>
 
     <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4">
-      <template v-if="searching">
-        <p v-if="searchGroups.length === 0" class="text-[13px] text-tb-muted">
+      <!-- Always there, so a screen reader hears each search's outcome: the
+           count only to the ear, "no match" on screen as well. -->
+      <div role="status">
+        <p v-if="searching && searchGroups.length === 0" class="text-[13px] text-tb-muted">
           {{ t('patchworkshop.library.noResults') }}
         </p>
-        <div v-else class="flex flex-col gap-5">
+        <span v-else-if="searching" class="sr-only">{{ resultCount }}</span>
+      </div>
+
+      <template v-if="searching">
+        <div v-if="searchGroups.length" class="flex flex-col gap-5">
           <PatchWorkShopStyleSection
             v-for="group in searchGroups"
             :key="group.part"
@@ -132,8 +176,9 @@ function onDragEnd() {
           <PatchWorkShopPartCard
             v-for="part in libraryParts"
             :key="part.name"
+            :ref="element => setPartCard(part.name, element)"
             :part="part"
-            @click="openPartName = part.name"
+            @click="enterPart(part.name)"
           />
         </div>
       </div>

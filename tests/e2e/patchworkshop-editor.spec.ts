@@ -64,7 +64,7 @@ test('holding a layer\'s delete removes it, and Undo brings it back', async ({ p
   await addAsset(page, 'Blue House')
   await expect(layerName(page, 'Blue House')).toBeVisible()
 
-  await hold(page, page.getByRole('button', { name: 'Delete layer', exact: true }), () => expect(layerName(page, 'Blue House')).toHaveCount(0))
+  await hold(page, page.getByRole('button', { name: 'Delete Blue House', exact: true }), () => expect(layerName(page, 'Blue House')).toHaveCount(0))
   await expect(sizeLine(page)).toHaveText('256 × 256 px · No layers')
 
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
@@ -114,4 +114,9 @@ test('2× downloads a 512 × 512 PNG', async ({ page }) => {
   expect(download.suggestedFilename()).toMatch(/\.png$/)
   const bytes = await readFile(await download.path())
   expect(pngSize(bytes)).toEqual({ width: 512, height: 512 })
+})
+
+test('Create project puts focus in the editor, on the asset search', async ({ page }) => {
+  await openEditor(page)
+  await expect(page.getByRole('textbox', { name: 'Search assets…' })).toBeFocused()
 })

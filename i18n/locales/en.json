@@ -691,7 +691,9 @@
       "pickPart": "Pick a part",
       "pieces": "1 piece | {count} pieces",
       "allParts": "All parts",
-      "backToParts": "Back to all parts"
+      "backToParts": "Back to all parts",
+      "parts": "1 part | {count} parts",
+      "searchResults": "{pieces} in {parts}"
     },
     "canvas": {
       "label": "PatchWorkShop composition canvas",
@@ -721,7 +723,8 @@
       "opacityLabel": "Opacity for {name}",
       "hide": "Hide layer",
       "show": "Show layer",
-      "delete": "Delete layer"
+      "delete": "Delete layer",
+      "deleteLabel": "Delete {name}"
     },
     "projects": {
       "untitled": "Untitled {n}",

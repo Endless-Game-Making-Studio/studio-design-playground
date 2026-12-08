@@ -3,6 +3,15 @@ import { providePatchWorkShopProjects, usePatchWorkShopProjects } from '~/compos
 
 const projects = usePatchWorkShopProjects()
 providePatchWorkShopProjects(projects)
+
+// Create project takes its button away with the start screen, so focus goes
+// into the new project's editor once that has rendered.
+const workspaces = useTemplateRef<{ projectId: string, focusEditor: () => void }[]>('workspaces')
+
+async function focusEditor(id: string) {
+  await nextTick()
+  workspaces.value?.find(workspace => workspace.projectId === id)?.focusEditor()
+}
 </script>
 
 <template>
@@ -22,6 +31,7 @@ providePatchWorkShopProjects(projects)
         <PatchWorkShopStartScreen
           v-if="projects.activeId.value === null"
           role="tabpanel"
+          @created="focusEditor"
         />
 
         <!-- Every open tab stays mounted, hidden while another is in front, so
@@ -29,6 +39,7 @@ providePatchWorkShopProjects(projects)
         <PatchWorkShopWorkspace
           v-for="id in projects.openIds.value"
           v-show="id === projects.activeId.value"
+          ref="workspaces"
           :key="id"
           :project-id="id"
           :active="id === projects.activeId.value"
