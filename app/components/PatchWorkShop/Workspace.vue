@@ -5,7 +5,9 @@ import { providePatchWorkShop } from '~/composables/usePatchWorkShopContext'
 import { usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
 import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/patchWorkShop/types'
 import { exportCompositionToPng } from '~/composables/patchWorkShop/pngExport'
-import { downloadBlob } from '~/composables/files'
+import { openProjectFileInNewTab, pngFileName, projectFileName, saveProjectFile, toProjectData } from '~/composables/patchWorkShop/persistence'
+import { pngFileType } from '~/composables/patchWorkShop/fileTypes'
+import { usePixelStitchHost } from '~/composables/pixelStitch/host'
 
 /**
  * One open project: the action bar, the asset library, the board and the
@@ -40,24 +42,52 @@ function stepZoom(direction: 1 | -1) {
   editor.setZoom(next ?? (direction === 1 ? MAX_ZOOM : MIN_ZOOM))
 }
 
-// ─── Save ───────────────────────────────────────────────────────────────────
+// ─── Files ──────────────────────────────────────────────────────────────────
+
+const projectName = computed(() => projects.byId(props.projectId)?.name ?? '')
 
 const PNG_SCALES = [1, 2, 4, 8]
 
 const exporting = ref(false)
 
+// A desktop host writes the file itself, so a folder that refuses it shows up
+// here; the browser's download can't fail.
 async function exportPng(scale: number) {
   if (editor.layers.value.length === 0 || exporting.value) return
   exporting.value = true
   try {
     const blob = await exportCompositionToPng(editor.layers.value, scale)
-    downloadBlob(blob, 'patchworkshop-composition.png')
+    await usePixelStitchHost().saveFile({ data: blob, suggestedName: pngFileName(projectName.value), types: [pngFileType(t)] })
+  } catch {
+    editor.notify('failedToSaveFile', 'error')
   } finally {
     exporting.value = false
   }
 }
 
+async function saveAsProjectFile() {
+  try {
+    if (await saveProjectFile(toProjectData(editor.layers.value), projectName.value, t)) editor.notify('projectSaved')
+  } catch {
+    editor.notify('failedToSaveFile', 'error')
+  }
+}
+
+async function openFile() {
+  if (await openProjectFileInNewTab(projects, t) === 'failed') editor.notify('failedToOpenFile', 'error')
+}
+
 type SaveItem = DropdownMenuItem & { hint?: string }
+
+// Figma 6041:6080: the project file comes first, named as it will be saved.
+function projectItem(): SaveItem {
+  return {
+    label: t('patchworkshop.files.project'),
+    hint: projectFileName(projectName.value),
+    icon: 'lucide:folder',
+    onSelect: saveAsProjectFile
+  }
+}
 
 // Each scale says what it gives, so nobody has to work out 256 × 4. Picking
 // one exports straight away: there is nothing left to choose.
@@ -76,6 +106,7 @@ function pngItems(): SaveItem[] {
 }
 
 const saveItems = computed<SaveItem[]>(() => [
+  projectItem(),
   ...pngItems()
 ])
 
@@ -210,6 +241,15 @@ const mobileTabItems = computed<TabsItem[]>(() => [
       </UFieldGroup>
 
       <div class="flex items-center justify-end gap-2.5">
+        <!-- A project file always opens in a new tab, so Open needs no menu. -->
+        <UButton
+          :label="t('patchworkshop.files.open')"
+          icon="lucide:folder"
+          color="neutral"
+          variant="outline"
+          class="h-[34px] gap-1.5 rounded-md px-2.5 text-[13px]"
+          @click="openFile"
+        />
         <!-- Figma 6041:6080: 32 px rows of Inter 13 with the size on the
              right, 6 px below the button, as Pixel Stitch's Save menu. -->
         <UDropdownMenu
@@ -233,7 +273,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
           />
 
           <template #item-trailing="{ item }">
-            <span class="text-xs text-tb-muted tabular-nums">{{ (item as SaveItem).hint }}</span>
+            <span class="max-w-[180px] truncate text-xs text-tb-muted tabular-nums">{{ (item as SaveItem).hint }}</span>
           </template>
         </UDropdownMenu>
       </div>
@@ -244,8 +284,11 @@ const mobileTabItems = computed<TabsItem[]>(() => [
         <PatchWorkShopAssetLibrary />
       </ThreadbarePanel>
 
+      <!-- The notice line sits under the board rather than over it, as in
+           Pixel Stitch. -->
       <ThreadbareStage as="main" class="min-w-0 grow">
         <PatchWorkShopCanvas />
+        <PatchWorkShopNoticeBar :notice="editor.notice.value" />
       </ThreadbareStage>
 
       <ThreadbarePanel as="aside" edge="left" class="hidden w-[328px] shrink-0 flex-col overflow-hidden md:flex">

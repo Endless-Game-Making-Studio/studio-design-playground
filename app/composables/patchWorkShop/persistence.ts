@@ -3,6 +3,8 @@ import { CANVAS_SIZE } from './types'
 import { sampleAssets } from './assets'
 import { createProjectStore } from '../toolProjects/store'
 import type { ToolProjectSummary } from '../toolProjects/store'
+import { usePixelStitchHost } from '../pixelStitch/host'
+import { projectFileType } from './fileTypes'
 
 const assetsById = new Map(sampleAssets.map(asset => [asset.id, asset]))
 
@@ -95,3 +97,83 @@ export const projectStore = createProjectStore<PatchWorkShopProjectData, ToolPro
 })
 
 export const { loadProject, saveProject, preloadProject, onProjectSaveFailed } = projectStore
+
+// ─── Files ──────────────────────────────────────────────────────────────────
+
+type Translate = (key: string) => string
+
+// Characters Windows and macOS refuse in a file name. Everything else in the
+// project's name (spaces, accents) is kept, so the file reads like the tab.
+function fileBaseName(name: string) {
+  return name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'patchworkshop-project'
+}
+
+export function projectFileName(name: string) {
+  return `${fileBaseName(name)}.tpw`
+}
+
+export function pngFileName(name: string) {
+  return `${fileBaseName(name)}.png`
+}
+
+/** Resolves to whether the file was saved; cancelling the window is not an error. */
+export function saveProjectFile(data: PatchWorkShopProjectData, name: string, t: Translate) {
+  return usePixelStitchHost().saveFile({
+    data: new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+    suggestedName: projectFileName(name),
+    types: [projectFileType(t)]
+  })
+}
+
+/**
+ * Asks for a project file and reads it. Resolves to null when the window is
+ * cancelled, and rejects when the file isn't a PatchWorkShop project.
+ */
+export async function openProjectFile(t: Translate): Promise<{ data: PatchWorkShopProjectData, name: string } | null> {
+  const file = await usePixelStitchHost().openFile({ types: [projectFileType(t)] })
+  if (!file) return null
+  const parsed: unknown = JSON.parse(await file.data.text())
+  if (!isProjectData(parsed)) throw new Error('Not a PatchWorkShop project')
+  return { data: parsed, name: file.name.replace(/\.(tpw|json)$/i, '') }
+}
+
+interface OpenedFile {
+  data: PatchWorkShopProjectData
+  skipped: number
+  saved: boolean
+}
+
+// What a new tab's editor needs from the open that created it: how many
+// layers were left out, and the composition itself in case storage refused
+// it (the editor would otherwise restore nothing).
+const openedFiles = new Map<string, OpenedFile>()
+
+/** Taken once by the editor of a project that was just opened from a file. */
+export function takeOpenedFile(projectId: string) {
+  const opened = openedFiles.get(projectId)
+  openedFiles.delete(projectId)
+  return opened
+}
+
+/**
+ * Asks for a project file and opens it as a new project in a new tab, never
+ * over the one on screen. Layers that can't be read are dropped before the
+ * project is stored; the new tab's editor says how many.
+ */
+export async function openProjectFileInNewTab(
+  projects: { importProject: (name: string, data: PatchWorkShopProjectData) => { id: string, saved: boolean } },
+  t: Translate
+): Promise<'opened' | 'cancelled' | 'failed'> {
+  let file
+  try {
+    file = await openProjectFile(t)
+  } catch {
+    return 'failed'
+  }
+  if (!file) return 'cancelled'
+  const { layers, skipped } = readLayers(file.data)
+  const data = toProjectData(layers)
+  const { id, saved } = projects.importProject(file.name, data)
+  openedFiles.set(id, { data, skipped, saved })
+  return 'opened'
+}

@@ -29,11 +29,10 @@ export async function createProject(page: Page, name?: string) {
 }
 
 /**
- * Opens PatchWorkShop with an editor in front, creating a project when the
- * start screen shows. The tab strip renders only on the client, once storage
- * has been read.
+ * Opens PatchWorkShop and waits until it answers: the tab strip renders only
+ * on the client, once storage has been read, and the page has hydrated.
  */
-export async function openEditor(page: Page) {
+export async function openTool(page: Page) {
   await page.goto(TOOL)
   await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
   // The web page is server-rendered: a click or a typed letter before Vue
@@ -42,6 +41,14 @@ export async function openEditor(page: Page) {
     const app = (document.querySelector('#__nuxt') as { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } } | null)?.__vue_app__
     return app?.$nuxt?.isHydrating === false
   })
+}
+
+/**
+ * Opens PatchWorkShop with an editor in front, creating a project when the
+ * start screen shows.
+ */
+export async function openEditor(page: Page) {
+  await openTool(page)
   if (await page.getByRole('button', { name: 'Create project', exact: true }).isVisible()) await createProject(page)
   await expect(panel(page).getByLabel('PatchWorkShop composition canvas')).toBeVisible()
 }

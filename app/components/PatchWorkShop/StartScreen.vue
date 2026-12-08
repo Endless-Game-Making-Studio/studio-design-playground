@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { PatchWorkShopProjectData } from '~/composables/patchWorkShop/types'
-import { loadProject, preloadProject } from '~/composables/patchWorkShop/persistence'
+import { loadProject, openProjectFileInNewTab, preloadProject } from '~/composables/patchWorkShop/persistence'
 import { PROJECT_NAME_MAX } from '~/composables/toolProjects/store'
 import { usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
+import { useNoticeLine } from '~/composables/usePatchWorkShop'
 
 /**
  * What PatchWorkShop shows when no project tab is in front: a form to start a
@@ -28,6 +29,14 @@ onMounted(() => {
 function create() {
   if (!nameValid.value) return
   projects.create(name.value)
+}
+
+// No editor here, so the screen keeps a notice line of its own for a file
+// that couldn't be read. A file that opens leaves this screen for its tab.
+const { notice, notify } = useNoticeLine()
+
+async function openFile() {
+  if (await openProjectFileInNewTab(projects, t) === 'failed') notify('failedToOpenFile', 'error')
 }
 
 // ─── List ───────────────────────────────────────────────────────────────────
@@ -79,52 +88,65 @@ const tag = 'rounded-[4px] bg-tb-track py-0.5 font-semibold text-tb-ink ring-0'
   <ThreadbareStage class="grow">
     <div class="min-h-0 grow overflow-y-auto px-4 py-10 sm:px-6">
       <div class="mx-auto flex min-h-full max-w-[760px] flex-col justify-center gap-10">
-        <!-- UPageCard, the platform's card primitive (DESIGN.md), drawn as a
-             Threadbare panel: solid ink edge, hard shadow, the light stitch. -->
-        <UPageCard
-          variant="naked"
-          :ui="{ root: panel, container: 'p-5 sm:p-8' }"
-          aria-labelledby="patchworkshop-new-project"
-        >
-          <template #body>
-            <h1 id="patchworkshop-new-project" class="font-jersey text-[32px] leading-none font-normal text-tb-ink">
-              {{ t('patchworkshop.projects.newTitle') }}
-            </h1>
-            <p class="mt-1.5 text-sm text-tb-muted">{{ t('patchworkshop.projects.newSubtitle') }}</p>
+        <!-- The notice hangs in the gap under the card, so the list below
+             doesn't move when one comes and goes. -->
+        <div class="relative">
+          <!-- UPageCard, the platform's card primitive (DESIGN.md), drawn as a
+               Threadbare panel: solid ink edge, hard shadow, the light stitch. -->
+          <UPageCard
+            variant="naked"
+            :ui="{ root: panel, container: 'p-5 sm:p-8' }"
+            aria-labelledby="patchworkshop-new-project"
+          >
+            <template #body>
+              <h1 id="patchworkshop-new-project" class="font-jersey text-[32px] leading-none font-normal text-tb-ink">
+                {{ t('patchworkshop.projects.newTitle') }}
+              </h1>
+              <p class="mt-1.5 text-sm text-tb-muted">{{ t('patchworkshop.projects.newSubtitle') }}</p>
 
-            <form class="mt-6 flex flex-col gap-6" @submit.prevent="create">
-              <UFormField
-                :label="t('patchworkshop.projects.nameLabel')"
-                :hint="`${name.length}/${PROJECT_NAME_MAX}`"
-                :ui="{ label: fieldLabel, hint: 'text-xs text-tb-muted tabular-nums', container: 'mt-2' }"
-              >
-                <UInput
-                  ref="nameInput"
-                  v-model="name"
-                  :maxlength="PROJECT_NAME_MAX"
-                  class="w-full"
-                  autocomplete="off"
-                  data-testid="project-name"
-                />
-              </UFormField>
-
-              <div class="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
-                <p class="max-w-[380px] text-xs text-tb-muted">{{ t('patchworkshop.projects.saveHint') }}</p>
-                <div class="flex items-center justify-end gap-2.5">
-                  <!-- The one primary action on this screen: the tool colour. -->
-                  <UButton
-                    type="submit"
-                    :label="t('patchworkshop.projects.create')"
-                    icon="lucide:plus"
-                    color="primary"
-                    :disabled="!nameValid"
-                    class="justify-center"
+              <form class="mt-6 flex flex-col gap-6" @submit.prevent="create">
+                <UFormField
+                  :label="t('patchworkshop.projects.nameLabel')"
+                  :hint="`${name.length}/${PROJECT_NAME_MAX}`"
+                  :ui="{ label: fieldLabel, hint: 'text-xs text-tb-muted tabular-nums', container: 'mt-2' }"
+                >
+                  <UInput
+                    ref="nameInput"
+                    v-model="name"
+                    :maxlength="PROJECT_NAME_MAX"
+                    class="w-full"
+                    autocomplete="off"
+                    data-testid="project-name"
                   />
+                </UFormField>
+
+                <div class="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
+                  <p class="max-w-[380px] text-xs text-tb-muted">{{ t('patchworkshop.projects.saveHint') }}</p>
+                  <div class="flex items-center justify-end gap-2.5">
+                    <UButton
+                      :label="t('patchworkshop.files.openFile')"
+                      icon="lucide:folder"
+                      color="neutral"
+                      variant="outline"
+                      class="justify-center"
+                      @click="openFile"
+                    />
+                    <!-- The one primary action on this screen: the tool colour. -->
+                    <UButton
+                      type="submit"
+                      :label="t('patchworkshop.projects.create')"
+                      icon="lucide:plus"
+                      color="primary"
+                      :disabled="!nameValid"
+                      class="justify-center"
+                    />
+                  </div>
                 </div>
-              </div>
-            </form>
-          </template>
-        </UPageCard>
+              </form>
+            </template>
+          </UPageCard>
+          <PatchWorkShopNoticeBar :notice="notice" class="absolute inset-x-0 top-full" />
+        </div>
 
         <section :aria-label="t('patchworkshop.projects.listTitle')" class="flex flex-col gap-4">
           <div class="flex items-center justify-between gap-3">

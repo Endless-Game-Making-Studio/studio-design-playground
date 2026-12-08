@@ -746,6 +746,20 @@
       "delete": "Delete {name}",
       "edited": "Edited {when}",
       "editedJustNow": "Edited just now"
+    },
+    "files": {
+      "open": "Open",
+      "openFile": "Open a file",
+      "project": "Project",
+      "projectType": "PatchWorkShop project",
+      "pngType": "PNG image"
+    },
+    "notice": {
+      "projectSaved": "Project saved",
+      "failedToSaveFile": "Couldn't save the file there. Pick another folder, or check that there's free space.",
+      "failedToOpenFile": "Couldn't open that file",
+      "skippedPieces": "Opened without {count} piece that isn't in the library | Opened without {count} pieces that aren't in the library",
+      "storageFull": "Couldn't save: this browser's storage is full. Save the project as a file, or delete projects you don't need."
     }
   },
   "melodyLoom": {

@@ -1,6 +1,6 @@
 import type { Layer, LibraryAsset, PatchWorkShopProjectData, Point } from '~/composables/patchWorkShop/types'
 import { DEFAULT_ZOOM, MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
-import { loadProject, readLayers, saveProject, toProjectData } from '~/composables/patchWorkShop/persistence'
+import { loadProject, onProjectSaveFailed, readLayers, saveProject, takeOpenedFile, toProjectData } from '~/composables/patchWorkShop/persistence'
 
 function cloneLayers(layers: Layer[]): Layer[] {
   return layers.map(layer => ({ ...layer, position: { ...layer.position } }))
@@ -8,6 +8,51 @@ function cloneLayers(layers: Layer[]): Layer[] {
 
 function newLayerId() {
   return `layer-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+export type NoticeColor = 'success' | 'error' | 'info'
+
+export interface Notice {
+  id: number
+  text: string
+  color: NoticeColor
+}
+
+/**
+ * A notice line's state: one message at a time, replacing the last, that
+ * clears itself. Long enough to read; errors stay longer, as in Pixel Stitch.
+ */
+export function useNoticeLine() {
+  const { t } = useI18n()
+  const notice = ref<Notice | null>(null)
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let serial = 0
+
+  const NOTICE_MS = 2600
+  const NOTICE_ERROR_MS = 5000
+
+  function showNotice(text: string, color: NoticeColor = 'success') {
+    if (timer) clearTimeout(timer)
+    notice.value = { id: ++serial, text, color }
+    timer = setTimeout(() => {
+      notice.value = null
+      timer = null
+    }, color === 'error' ? NOTICE_ERROR_MS : NOTICE_MS)
+  }
+
+  /** Shows `patchworkshop.notice.<key>`; `count` picks the plural form. */
+  function notify(key: string, color: NoticeColor = 'success', count?: number) {
+    const text = count === undefined
+      ? t(`patchworkshop.notice.${key}`)
+      : t(`patchworkshop.notice.${key}`, { count }, count)
+    showNotice(text, color)
+  }
+
+  onBeforeUnmount(() => {
+    if (timer) clearTimeout(timer)
+  })
+
+  return { notice, showNotice, notify }
 }
 
 export interface PatchWorkShopOptions {
@@ -29,6 +74,7 @@ export interface PatchWorkShopOptions {
 export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
   const { projectId, onSave } = options
   const persist = !!projectId && (options.persist ?? true)
+  const { notice, showNotice, notify } = useNoticeLine()
   const layers = ref<Layer[]>([])
   const selectedLayerId = ref<string | null>(null)
 
@@ -236,12 +282,17 @@ export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
   // exist during SSR, and the server and the client would render different
   // compositions. Undo starts from what was loaded, not from an empty board.
   onMounted(async () => {
-    const saved = persist ? loadProject(projectId!) : null
+    // A project just opened from a file brings its composition along, in case
+    // storage refused it.
+    const opened = persist ? takeOpenedFile(projectId!) : undefined
+    const saved = opened?.data ?? (persist ? loadProject(projectId!) : null)
     if (saved) {
       layers.value = readLayers(saved).layers
       history.value = [cloneLayers(layers.value)]
       historyIndex.value = 0
     }
+    if (opened && !opened.saved) saveFailed()
+    else if (opened?.skipped) notify('skippedPieces', 'info', opened.skipped)
 
     // Loading writes into the layers the autosave watches, but it is not an
     // edit. Saving it back would mark the project "edited just now" every
@@ -255,14 +306,32 @@ export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
   const AUTOSAVE_MS = 1000
   let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
 
+  // A failed save is said once per run of failures, not on every change: the
+  // notice line would otherwise repeat the same error as long as someone
+  // keeps building. The next save that lands resets it.
+  let saveFailing = false
+
+  function saveFailed() {
+    if (saveFailing) return
+    saveFailing = true
+    notify('storageFull', 'error')
+  }
+
+  // A host that writes in the background only learns a save failed after
+  // `saveProject` returned, and reports it here instead.
+  if (persist) onScopeDispose(onProjectSaveFailed(projectId!, saveFailed))
+
   function saveNow() {
     if (autoSaveTimer) clearTimeout(autoSaveTimer)
     autoSaveTimer = null
     if (!persist) return
     const data = toProjectData(layers.value)
-    // A failed write stays silent for now: the notice line that reports it
-    // comes with project files.
-    if (saveProject(projectId!, data)) onSave?.(data)
+    if (saveProject(projectId!, data)) {
+      saveFailing = false
+      onSave?.(data)
+    } else {
+      saveFailed()
+    }
   }
 
   watch(layers, () => {
@@ -278,6 +347,10 @@ export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
   })
 
   return {
+    notice,
+    showNotice,
+    notify,
+
     layers,
     findLayer,
     selectedLayerId,

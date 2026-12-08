@@ -746,6 +746,20 @@
       "delete": "Eliminar {name}",
       "edited": "Editado {when}",
       "editedJustNow": "Editado ahora mismo"
+    },
+    "files": {
+      "open": "Abrir",
+      "openFile": "Abrir un archivo",
+      "project": "Proyecto",
+      "projectType": "Proyecto de PatchWorkShop",
+      "pngType": "Imagen PNG"
+    },
+    "notice": {
+      "projectSaved": "Proyecto guardado",
+      "failedToSaveFile": "No se pudo guardar el archivo ahí. Elige otra carpeta o comprueba que haya espacio libre.",
+      "failedToOpenFile": "No se pudo abrir ese archivo",
+      "skippedPieces": "Abierto sin {count} pieza que no está en la biblioteca | Abierto sin {count} piezas que no están en la biblioteca",
+      "storageFull": "No se pudo guardar: el almacenamiento de este navegador está lleno. Guarda el proyecto como archivo o elimina los proyectos que no necesites."
     }
   },
   "melodyLoom": {
