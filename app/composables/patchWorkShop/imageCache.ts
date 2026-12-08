@@ -6,6 +6,16 @@
 interface CacheEntry {
   image: HTMLImageElement
   imageData: ImageData | null
+  // Found on first request rather than on load: most images are never selected.
+  bounds?: PixelBounds | null
+}
+
+// A box in the image's own pixels, 0,0 = its top-left corner.
+export interface PixelBounds {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 const cache = new Map<string, CacheEntry>()
@@ -43,4 +53,31 @@ export function alphaAt(url: string, localX: number, localY: number): number {
   const y = Math.floor(localY)
   if (x < 0 || y < 0 || x >= data.width || y >= data.height) return 0
   return data.data[(y * data.width + x) * 4 + 3] ?? 0
+}
+
+// The smallest box holding every pixel that isn't fully transparent. Most
+// pieces carry a transparent margin, and the selection outline hugs what can be
+// seen rather than the file's edge. Null until the image has loaded, and for
+// an image with nothing visible in it.
+export function opaqueBounds(url: string): PixelBounds | null {
+  const entry = cache.get(url)
+  const data = entry?.imageData
+  if (!entry || !data) return null
+  if (entry.bounds !== undefined) return entry.bounds
+
+  let left = data.width
+  let top = data.height
+  let right = -1
+  let bottom = -1
+  for (let y = 0; y < data.height; y++) {
+    for (let x = 0; x < data.width; x++) {
+      if (data.data[(y * data.width + x) * 4 + 3] === 0) continue
+      if (x < left) left = x
+      if (x > right) right = x
+      if (y < top) top = y
+      if (y > bottom) bottom = y
+    }
+  }
+  entry.bounds = right < 0 ? null : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
+  return entry.bounds
 }

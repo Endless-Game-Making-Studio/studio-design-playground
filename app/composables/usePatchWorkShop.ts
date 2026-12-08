@@ -1,5 +1,5 @@
 import type { Layer, LibraryAsset, Point } from '~/composables/patchWorkShop/types'
-import { MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
+import { DEFAULT_ZOOM, MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
 
 function cloneLayers(layers: Layer[]): Layer[] {
   return layers.map(layer => ({ ...layer, position: { ...layer.position } }))
@@ -26,7 +26,7 @@ export function usePatchWorkShop() {
 
   const selectedLayer = computed(() => findLayer(selectedLayerId.value))
 
-  const zoom = ref(1)
+  const zoom = ref(DEFAULT_ZOOM)
 
   function setZoom(next: number) {
     zoom.value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next))

@@ -44,4 +44,7 @@ export const CANVAS_SIZE = 256
 export const MIN_ZOOM = 0.5
 export const MAX_ZOOM = 4
 export const ZOOM_PRESETS = [0.5, 1, 1.5, 2, 3, 4]
+// 100% is one screen pixel per art pixel, the size the 1× PNG has. A board
+// opens at twice that, as wide as Pixel Stitch's artboard.
+export const DEFAULT_ZOOM = 2
 export const MAX_HISTORY_STEPS = 50

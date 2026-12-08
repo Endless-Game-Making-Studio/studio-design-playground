@@ -27,31 +27,32 @@ async function onKeyboardReorder(from: number, to: number) {
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-1 flex-col gap-2 p-3.5">
-    <div class="flex shrink-0 items-center">
-      <p class="grow text-xs font-semibold uppercase tracking-[0.06em] text-dimmed">
-        {{ t('patchworkshop.layers.title') }}
-      </p>
-      <!-- No tooltip here — unlike the icon-only bins elsewhere, this one
-           already carries its own label. -->
-      <HoldToConfirm
-        :label="t('patchworkshop.layers.clearAll')"
-        show-label
-        :disabled="editor.layers.value.length === 0"
-        @confirm="editor.clearAll()"
-      />
-    </div>
+  <section class="flex min-h-0 flex-1 flex-col gap-4 px-3.5 pt-6 pb-3.5">
+    <ThreadbarePanelHeader :title="t('patchworkshop.layers.title')" class="shrink-0">
+      <template #action>
+        <!-- No tooltip here — unlike the icon-only bins elsewhere, this one
+             already carries its own label. -->
+        <HoldToConfirm
+          :label="t('patchworkshop.layers.clearAll')"
+          show-label
+          :disabled="editor.layers.value.length === 0"
+          @confirm="editor.clearAll()"
+        />
+      </template>
+    </ThreadbarePanelHeader>
 
-    <p v-if="topFirst.length === 0" class="px-1 text-sm text-muted">
+    <p v-if="topFirst.length === 0" class="px-1 text-sm text-tb-ink">
       {{ t('patchworkshop.layers.empty') }}
     </p>
 
+    <!-- The list is its own scroller, so motion's auto-scroll finds it when a
+         row is dragged to the edge. -->
     <ReorderGroup
       v-else
       v-model:values="topFirst"
       as="ul"
       axis="y"
-      class="-mx-1 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-1 py-0.5"
+      class="-mx-1 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-1 pt-0.5 pb-[5px]"
     >
       <AnimatePresence>
         <PatchWorkShopLayerRow
