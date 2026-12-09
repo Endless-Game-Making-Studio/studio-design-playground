@@ -326,7 +326,11 @@
     "holdToConfirm": {
       "instruction": "Hold for one second to {action}.",
       "holding": "Holding",
-      "completed": "Confirmed"
+      "completed": "Confirmed",
+      "hint": {
+        "delete": "Hold to delete",
+        "clear": "Hold to clear"
+      }
     },
     "tools": {
       "pencil": "Pencil",

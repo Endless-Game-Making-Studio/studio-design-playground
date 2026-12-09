@@ -72,6 +72,38 @@ test('holding a layer\'s delete removes it, and Undo brings it back', async ({ p
   await expect(sizeLine(page)).toHaveText('256 × 256 px · 1 layer')
 })
 
+// A click on a hold-to-delete button teaches the hold instead of doing
+// nothing: a bubble says so and the polite live region reads it once.
+const holdHint = (page: Page) => page.locator('[data-slot="content"]').filter({ hasText: 'Hold to delete' })
+
+test('a quick click on a layer\'s delete shows the hold hint and deletes nothing', async ({ page }) => {
+  await openEditor(page)
+  await addAsset(page, 'Blue House')
+  const remove = page.getByRole('button', { name: 'Delete Blue House', exact: true })
+
+  await remove.click()
+  await expect(holdHint(page)).toBeVisible()
+  await expect(remove.locator('[role="status"]')).toHaveText('Hold to delete')
+  await page.waitForTimeout(1200)
+  await expect(layerName(page, 'Blue House')).toBeVisible()
+  await expect(holdHint(page)).toBeHidden({ timeout: 3000 })
+
+  await hold(page, remove, () => expect(layerName(page, 'Blue House')).toHaveCount(0))
+})
+
+test('a quick Enter on a layer\'s delete shows the hold hint and deletes nothing', async ({ page }) => {
+  await openEditor(page)
+  await addAsset(page, 'Blue House')
+  const remove = page.getByRole('button', { name: 'Delete Blue House', exact: true })
+
+  await remove.focus()
+  await page.keyboard.press('Enter')
+  await expect(holdHint(page)).toBeVisible()
+  await expect(remove).toBeFocused()
+  await page.waitForTimeout(1200)
+  await expect(layerName(page, 'Blue House')).toBeVisible()
+})
+
 test('Clear all only clears after a hold', async ({ page }) => {
   await openEditor(page)
   await addAsset(page, 'Blue House')

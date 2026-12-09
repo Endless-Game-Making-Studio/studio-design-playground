@@ -326,7 +326,11 @@
     "holdToConfirm": {
       "instruction": "Mantén pulsado durante un segundo para {action}.",
       "holding": "Manteniendo",
-      "completed": "Confirmado"
+      "completed": "Confirmado",
+      "hint": {
+        "delete": "Mantén pulsado para borrar",
+        "clear": "Mantén pulsado para vaciar"
+      }
     },
     "tools": {
       "pencil": "Lápiz",

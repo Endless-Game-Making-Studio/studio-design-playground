@@ -8,6 +8,8 @@ pixelStitch.exportingGif,Exporting GIF…,Exportando GIF…,جارٍ تصدير 
 pixelStitch.holdToConfirm.instruction,Hold for one second to {action}.,Mantén pulsado durante un segundo para {action}.,اضغط مع الاستمرار ثانية واحدة لتأكيد: {action}.
 pixelStitch.holdToConfirm.holding,Holding,Manteniendo,جارٍ الضغط
 pixelStitch.holdToConfirm.completed,Confirmed,Confirmado,تم التأكيد
+pixelStitch.holdToConfirm.hint.delete,Hold to delete,Mantén pulsado para borrar,اضغط مع الاستمرار للحذف
+pixelStitch.holdToConfirm.hint.clear,Hold to clear,Mantén pulsado para vaciar,اضغط مع الاستمرار للمسح
 pixelStitch.tools.pencil,Pencil,Lápiz,قلم
 pixelStitch.tools.pencilTooltip,Draw pixels one at a time,Dibujar píxeles uno a uno,رسم البكسلات واحدًا تلو الآخر
 pixelStitch.tools.eraser,Eraser,Borrador,ممحاة

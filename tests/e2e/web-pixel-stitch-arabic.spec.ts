@@ -53,3 +53,17 @@ test('pages outside the tool load no Arabic typeface', async ({ page }) => {
   expect(loaded).not.toContain('Changa')
   expect(loaded).not.toContain('Noto Sans Arabic')
 })
+
+test('a quick click on a hold-to-delete button gives the hint in Arabic', async ({ page }) => {
+  await page.goto('/make/pixel-stitch')
+  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
+  await page.getByRole('button', { name: 'Change language' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'العربية' }).click()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'مشروع جديد' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'حذف Untitled 1', exact: true }).click()
+  await expect(page.locator('[data-slot="content"]').filter({ hasText: 'اضغط مع الاستمرار للحذف' })).toBeVisible()
+})

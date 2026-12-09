@@ -34,6 +34,7 @@ async function onKeyboardReorder(from: number, to: number) {
              already carries its own label. -->
         <HoldToConfirm
           :label="t('patchworkshop.layers.clearAll')"
+          action="clear"
           show-label
           :disabled="editor.layers.value.length === 0"
           @confirm="editor.clearAll()"

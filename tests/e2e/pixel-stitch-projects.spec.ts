@@ -253,6 +253,34 @@ test('deleting an open project closes its tab and removes it from storage', asyn
   expect(leftovers).toBe(1)
 })
 
+test('a quick click or key tap on a project\'s delete shows the hold hint and deletes nothing', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Kept')
+  await page.getByRole('button', { name: 'New project' }).click()
+  const remove = page.getByRole('button', { name: 'Delete Kept' })
+  const hint = page.locator('[data-slot="content"]').filter({ hasText: 'Hold to delete' })
+
+  await remove.click()
+  await expect(hint).toBeVisible()
+  await expect(remove.locator('[role="status"]')).toHaveText('Hold to delete')
+  await expect(hint).toBeHidden({ timeout: 4000 })
+
+  await remove.focus()
+  await page.keyboard.press(' ')
+  await expect(hint).toBeVisible()
+  await expect(remove).toBeFocused()
+
+  await page.waitForTimeout(1200)
+  await expect(tab(page, 'Kept')).toHaveCount(1)
+  await expect.poll(() => storedPixels(page, 'Kept')).not.toBe(-1)
+
+  await remove.hover()
+  await page.mouse.down()
+  await page.waitForTimeout(1500)
+  await page.mouse.up()
+  await expect(tab(page, 'Kept')).toHaveCount(0)
+})
+
 test('a drawing from before projects existed opens as "Untitled 1"', async ({ page }) => {
   const legacy = {
     version: 1,
