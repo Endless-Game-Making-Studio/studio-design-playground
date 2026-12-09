@@ -28,6 +28,10 @@ export default defineConfig({
     command: `npm run dev -- --port ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: true,
+    // Fray's End stays on the town kept in the browser, even with the old
+    // app's `.env` in the checkout: tests must never write to the real town.
+    // An empty NUXT_ value wins over the `.env` (see nuxt.config.ts).
+    env: { NUXT_PUBLIC_FRAYS_END_URL: '', NUXT_PUBLIC_FRAYS_END_KEY: '' },
     // The first request compiles the whole app.
     timeout: 180_000
   }
