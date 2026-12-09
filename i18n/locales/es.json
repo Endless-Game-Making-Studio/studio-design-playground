@@ -326,7 +326,11 @@
     "holdToConfirm": {
       "instruction": "Mantén pulsado durante un segundo para {action}.",
       "holding": "Manteniendo",
-      "completed": "Confirmado"
+      "completed": "Confirmado",
+      "hint": {
+        "delete": "Mantén pulsado para borrar",
+        "clear": "Mantén pulsado para vaciar"
+      }
     },
     "tools": {
       "pencil": "Lápiz",
@@ -686,20 +690,27 @@
     "library": {
       "title": "Recursos",
       "searchPlaceholder": "Buscar recursos…",
-      "allAssets": "Todos los recursos",
       "noResults": "Ningún recurso coincide con tu búsqueda.",
-      "addAriaLabel": "Añadir {name} al lienzo"
+      "addAriaLabel": "Añadir {name} al lienzo",
+      "pickPart": "Elige una parte",
+      "pieces": "1 pieza | {count} piezas",
+      "allParts": "Todas las partes",
+      "backToParts": "Volver a todas las partes",
+      "parts": "1 parte | {count} partes",
+      "searchResults": "{pieces} en {parts}"
     },
     "canvas": {
-      "label": "Lienzo de composición de PatchWorkShop"
+      "label": "Lienzo de composición de PatchWorkShop",
+      "sizeLine": "{width} × {height} px · Sin capas | {width} × {height} px · 1 capa | {width} × {height} px · {count} capas"
     },
     "toolbar": {
       "undo": "Deshacer",
       "redo": "Rehacer",
       "zoomOut": "Alejar",
       "zoomIn": "Acercar",
-      "upscale": "Factor de ampliación de exportación",
-      "exportPng": "Exportar PNG"
+      "save": "Guardar",
+      "pngImage": "Imagen PNG",
+      "pngSize": "{width} × {height} px"
     },
     "layers": {
       "title": "Capas",
@@ -716,7 +727,46 @@
       "opacityLabel": "Opacidad de {name}",
       "hide": "Ocultar capa",
       "show": "Mostrar capa",
-      "delete": "Eliminar capa"
+      "delete": "Eliminar capa",
+      "deleteLabel": "Eliminar {name}"
+    },
+    "projects": {
+      "untitled": "Sin título {n}",
+      "tabsLabel": "Proyectos abiertos",
+      "tabLabel": "{name}, {size}",
+      "rename": "Nombre del proyecto",
+      "close": "Cerrar {name}",
+      "closeTooltip": "Cerrar pestaña. El proyecto queda guardado.",
+      "closeNewTab": "Cerrar la pestaña de proyecto nuevo",
+      "new": "Proyecto nuevo",
+      "newTab": "Proyecto nuevo",
+      "newTitle": "Proyecto nuevo",
+      "newSubtitle": "Ponle un nombre. Cada composición mide 256 × 256 píxeles.",
+      "nameLabel": "Nombre",
+      "saveHint": "Los proyectos se guardan en este equipo mientras trabajas.",
+      "create": "Crear proyecto",
+      "listTitle": "Tus proyectos",
+      "empty": "Todavía no hay proyectos. Los que crees aparecen aquí, incluso después de cerrar su pestaña.",
+      "open": "Abrir {name}",
+      "switchTo": "Ir a {name}",
+      "openBadge": "Abierto",
+      "delete": "Eliminar {name}",
+      "edited": "Editado {when}",
+      "editedJustNow": "Editado ahora mismo"
+    },
+    "files": {
+      "open": "Abrir",
+      "openFile": "Abrir un archivo",
+      "project": "Proyecto",
+      "projectType": "Proyecto de PatchWorkShop",
+      "pngType": "Imagen PNG"
+    },
+    "notice": {
+      "projectSaved": "Proyecto guardado",
+      "failedToSaveFile": "No se pudo guardar el archivo ahí. Elige otra carpeta o comprueba que haya espacio libre.",
+      "failedToOpenFile": "No se pudo abrir ese archivo",
+      "skippedPieces": "Abierto sin {count} pieza que no está en la biblioteca | Abierto sin {count} piezas que no están en la biblioteca",
+      "storageFull": "No se pudo guardar: el almacenamiento de este navegador está lleno. Guarda el proyecto como archivo o elimina los proyectos que no necesites."
     }
   },
   "melodyLoom": {

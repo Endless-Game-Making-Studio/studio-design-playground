@@ -17,7 +17,7 @@ From top to bottom, the tool is (`app/components/PixelStitch/Tool.vue:14-40`):
 
 Nothing is drawn until storage has been read, so the start screen never flashes before restored tabs appear (`Tool.vue:15-18`).
 
-The whole tool sits in a root that carries the tokens and forces the light theme. Menus, tooltips and modals opened inside the tool render inside that root, so they get the same look (`app/components/Threadbare/Scope.vue:11-15,22-30`). The root has `lang="<locale>"` set on it (`Scope.vue:17-19,23`). On the web, the platform's own top bar sits above the tool. The desktop app shows the tool on its own (`app/desktop/index.vue:4-18`, `app/pages/make/pixel-stitch.vue:8-12`). The page behind it is `#ffffff` (`app/assets/css/threadbare.css:151-157`). Window title on the web: `pixelStitch.title` = "Threadbare Pixel Stitch" (`pixel-stitch.vue:5`).
+The whole tool sits in a root that carries the tokens and forces the light theme. Menus, tooltips and modals opened inside the tool render inside that root, so they get the same look (`app/components/Threadbare/Scope.vue:11-15,22-30`). The root has `lang="<locale>"` set on it (`Scope.vue:17-19,23`). On the web, the platform's own top bar sits above the tool. The desktop app shows the tool on its own (`app/desktop/index.vue:4-18`, `app/pages/make/pixel-stitch.vue:8-12`). The page behind it is `#ffffff` (`app/assets/css/threadbare.css:156-162`). Window title on the web: `pixelStitch.title` = "Threadbare Pixel Stitch" (`pixel-stitch.vue:5`).
 
 ### Void header (`app/components/Threadbare/VoidHeader.vue`)
 
@@ -25,59 +25,59 @@ The whole tool sits in a root that carries the tokens and forces the light theme
 - Left slot: fills the remaining width at full height, children aligned to the **bottom** (`items-end`), gap 4 (`VoidHeader.vue:22-24`). The tabs go here.
 - Right: logo block, 148 × 70, no shrink, content centred vertically (`VoidHeader.vue:28`).
   - Crop box 137 × 46, `overflow: hidden` (`:29`). Inside it, the image `thread-beside-text.png` (704 × 256 source) is drawn at 117.53% × 126.73% of the box (about 161.0 × 58.3 px), offset by left −10.18% (−13.9 px) and top −14.36% (−6.6 px). This crops away the empty margin in the file (`:26-34`). Drop shadow 0 2 px 0 `rgb(0 0 0 / 0.12)`, no blur. Alt text "Threadbare" (role img, which a test checks: `tests/e2e/pixel-stitch-threadbare.spec.ts:30`).
-  - Tool name "Pixel Stitch" (not translated; passed as a literal, `Tool.vue:19`): absolutely positioned at top 52 / left 92 inside the 148 × 70 block. Jersey 25, 13 px, line-height 1, white, `nowrap`, text shadow 0 0.5 px 0 black (`VoidHeader.vue:36-38`).
-- The doc comment says the active tab "should reach 2 px past the header's bottom edge" (`VoidHeader.vue:8-9`). The tab code doesn't do this: tabs are 42 px tall and bottom-aligned, flush with the header's bottom (`ProjectTabs.vue:92`). **Unverified** which one is intended. Build what ships: flush.
+  - Tool name "Pixel Stitch" (not translated; passed as a literal, `Tool.vue:19`): positioned at top 52 / left 92 inside the 148 × 70 block. A longer tool name (PatchWorkShop) instead ends where "Pixel Stitch" ends (1 px past the block's right edge) and grows to the left. Jersey 25, 13 px, line-height 1, white, `nowrap`, text shadow 0 0.5 px 0 black (`VoidHeader.vue:36-45`).
+- The doc comment says the active tab "should reach 2 px past the header's bottom edge" (`VoidHeader.vue:8-9`). The tab code doesn't do this: tabs are 42 px tall and bottom-aligned, flush with the header's bottom (`Threadbare/ProjectTabs.vue:116`). **Unverified** which one is intended. Build what ships: flush.
 
 Art licence: `app/assets/threadbare/ATTRIBUTION.md:1-10`. Both files come from Threadbare and are CC-BY-SA-4.0. The logo must never be redrawn, recoloured or retyped. `void.png` (1040 × 672) is exported from Figma node `378:5011`.
 
 ---
 
-## D2. Project tabs (`app/components/PixelStitch/ProjectTabs.vue`)
+## D2. Project tabs (`app/components/Threadbare/ProjectTabs.vue`, used through `app/components/PixelStitch/ProjectTabs.vue`)
 
-Built by hand, not with Nuxt UI's tabs, because each tab has its own close button and a button can't be nested inside another button (`ProjectTabs.vue:5-12`). In Godot this maps directly onto an `HBoxContainer` of tab nodes, each a `PanelContainer` holding [tab button][close button]. Don't use `TabBar`, which can't draw the start tab or the size chip.
+Built by hand, not with Nuxt UI's tabs, because each tab has its own close button and a button can't be nested inside another button (`ProjectTabs.vue:6-13`). In Godot this maps directly onto an `HBoxContainer` of tab nodes, each a `PanelContainer` holding [tab button][close button]. Don't use `TabBar`, which can't draw the start tab or the size chip.
 
 ### Structure
 
-`nav` (label `pixelStitch.projects.tabsLabel` = "Open projects"), full height, children bottom-aligned, gap 4 (`:85`):
+`nav` (label `pixelStitch.projects.tabsLabel` = "Open projects"), full height, children bottom-aligned, gap 4 (`:109`):
 
-1. **Tab list** (`role=tablist`, same label), gap 4, children bottom-aligned. It scrolls **horizontally** when it overflows and never vertically, so tabs keep their width instead of being squashed (`:86-88`; test `tests/e2e/pixel-stitch-projects.spec.ts:90-100`). In Godot: `ScrollContainer` with horizontal scrolling on and vertical scrolling disabled.
-2. One **project tab** per open project, in open order (`:89-146`).
-3. The **start tab**, last in the list, only while the start screen is showing (`:148-174`).
-4. The **"+" button**, outside the scrolling list, only while the start screen is *not* showing (`:177-188`).
+1. **Tab list** (`role=tablist`, same label), gap 4, children bottom-aligned. It scrolls **horizontally** when it overflows and never vertically, so tabs keep their width instead of being squashed (`:110-112`; test `tests/e2e/pixel-stitch-projects.spec.ts:90-100`). In Godot: `ScrollContainer` with horizontal scrolling on and vertical scrolling disabled.
+2. One **project tab** per open project, in open order (`:113-171`).
+3. The **start tab**, last in the list, only while the start screen is showing (`:173-199`).
+4. The **"+" button**, outside the scrolling list, only while the start screen is *not* showing (`:202-213`).
 
 ### Project tab
 
 | Part | Value | Source |
 |---|---|---|
-| Box | height 42; width min 120, max 240; no shrink; top corners radius 5, bottom square; colour transition | `:92` |
-| Active | background `--tb-panel` #ffffff, text `--tb-ink` | `:93-94` |
-| Inactive | background `--tb-tab` #f1f5f9, text `--tb-muted` #364356; hover background `--tb-hover` #e3eef2 | `:95` |
-| Tab button | fills the tab; padding left 14, right 4; gap 8; text Jersey 25 **19 px**; left-aligned; inherits the tab's text colour; no fill of its own on hover/press (the wrapper paints the state); focus ring drawn **inside** (offset −4) because the strip clips anything outside | `:114-126` |
-| Size chip | the board size number ("32"), Inter 11 px semibold (600), line-height 1, tabular digits; padding 2 × 5; radius 4. Active: background `--tb-selected` #cde1e7, ink text. Inactive: background `--tb-track` #e2e8f0, muted text. Hidden from screen readers | `:127-131` |
-| Name | truncated with an ellipsis | `:132` |
-| Name tooltip | the full project name, shown **below** the tab | `:110` |
-| Close button | ghost "x" (lucide `x`), 20 × 20, no padding, right margin 8, vertically centred, `currentColor`. Tooltip below: "Close tab. The project stays saved." Accessible name "Close {name}" | `:135-145` |
+| Box | height 42; width min 120, max 240; no shrink; top corners radius 5, bottom square; colour transition | `:116` |
+| Active | background `--tb-panel` #ffffff, text `--tb-ink` | `:117-118` |
+| Inactive | background `--tb-tab` #f1f5f9, text `--tb-muted` #364356; hover background `--tb-hover` #e3eef2 | `:119` |
+| Tab button | fills the tab; padding left 14, right 4; gap 8; text Jersey 25 **19 px**; left-aligned; inherits the tab's text colour; no fill of its own on hover/press (the wrapper paints the state); focus ring drawn **inside** (offset −4) because the strip clips anything outside | `:138-150` |
+| Size chip | the board size number ("32"), Inter 11 px semibold (600), line-height 1, tabular digits; padding 2 × 5; radius 4. Active: background `--tb-selected` #cde1e7, ink text. Inactive: background `--tb-track` #e2e8f0, muted text. Hidden from screen readers | `:151-156`; the number from `PixelStitch/ProjectTabs.vue:11-14` |
+| Name | truncated with an ellipsis | `:157` |
+| Name tooltip | the full project name, shown **below** the tab | `:134` |
+| Close button | ghost "x" (lucide `x`), 20 × 20, no padding, right margin 8, vertically centred, `currentColor`. Tooltip below: "Close tab. The project stays saved." Accessible name "Close {name}" | `:160-170` |
 
 A ghost button (close, "+", row actions) has no border, shadow or stitch. Its radius is 4, its background transparent, and it shows the `--tb-hover` wash on hover and press (`app/theme/threadbare/button.ts:5-7,57-58`).
 
-Accessible name of a tab: `pixelStitch.projects.tabLabel` = "{name}, {size}" where size is "32×32" (multiplication sign U+00D7) (`:121`). Tests depend on this: `pixel-stitch-projects.spec.ts:86`. The visible text reads "32Alpha" (chip + name), which `pixel-stitch-projects.spec.ts:190` checks.
+Accessible name of a tab: `pixelStitch.projects.tabLabel` = "{name}, {size}" where size is "32×32" (multiplication sign U+00D7) (`:31-34`, `:145`; the size from `PixelStitch/ProjectTabs.vue:11-14`). Tests depend on this: `pixel-stitch-projects.spec.ts:86`. The visible text reads "32Alpha" (chip + name), which `pixel-stitch-projects.spec.ts:190` checks.
 
 ### Start tab
 
-Height 42, top radius 5, white panel, ink text, always looks active (`:150-153`). Content: `role=tab`, `aria-selected=true`, focusable. Padding left 14, right 4, gap 8, Jersey 19 px. A 14 px lucide `sparkles` icon, then "New project" (`pixelStitch.projects.newTab`) (`:154-162`). If at least one project is open, a 20 × 20 ghost "x" follows with the accessible name "Close the new project tab" (`:163-172`). Otherwise there's an 8 px spacer (`:173`). This tab exists so the strip always shows where you are (`:148-149`).
+Height 42, top radius 5, white panel, ink text, always looks active (`:175-178`). Content: `role=tab`, `aria-selected=true`, focusable. Padding left 14, right 4, gap 8, Jersey 19 px. A 14 px lucide `sparkles` icon, then "New project" (`pixelStitch.projects.newTab`) (`:179-187`). If at least one project is open, a 20 × 20 ghost "x" follows with the accessible name "Close the new project tab" (`:188-197`). Otherwise there's an 8 px spacer (`:198`). This tab exists so the strip always shows where you are (`:173-174`).
 
 ### "+" button
 
-42 × 42, top radius 5, background `--tb-tab`, lucide `plus`, ghost, focus ring inset by 4. Tooltip below and accessible name both "New project" (`pixelStitch.projects.new`). It opens the start screen (`:179-187`). It's hidden while the start screen shows, because "a control that does nothing in the current state is hidden" (`:177-178`; test `pixel-stitch-projects.spec.ts:69,76`).
+42 × 42, top radius 5, background `--tb-tab`, lucide `plus`, ghost, focus ring inset by 4. Tooltip below and accessible name both "New project" (`pixelStitch.projects.new`). It opens the start screen (`:204-212`). It's hidden while the start screen shows, because "a control that does nothing in the current state is hidden" (`:202-203`; test `pixel-stitch-projects.spec.ts:69,76`).
 
 ### Behaviour
 
-- **Click** a tab: it becomes active (`:123`).
-- **Keyboard** (roving focus, `:18-47`): only the active tab is in the Tab order (`tabindex 0`, the others −1, `:120`). Left/Right move with wrap-around, Home goes to the first tab and End to the last, and each move **activates** the tab it lands on and focuses it. F2 starts a rename. Test: `pixel-stitch-projects.spec.ts:194-204`.
-- **Rename**: double-click or F2. The tab is activated and its button is swapped for a text field (`:97-109`): size xs (height 26), padding 8, text 14 px, no shadow, margins left 8 / right 4, max 40 characters, accessible name "Project name" (`pixelStitch.projects.rename`). The field gets focus with its text selected (`:55-65`). Enter or blur commits, Esc cancels, and focus goes back to the tab either way (`:67-81`). The name is trimmed and cut to 40 characters, and an empty name keeps the old one (`app/composables/usePixelStitchProjects.ts:26-28,143-147`).
-- **Close** a tab: the project stays saved and listed on the start screen. If it was the active tab, the tab to its right becomes active, else the one to its left, else the start screen (`usePixelStitchProjects.ts:133-141`; test `pixel-stitch-projects.spec.ts:166-174`).
-- **"+"**: remembers the current tab, then shows the start screen (`usePixelStitchProjects.ts:121-125`). Closing the start tab returns to that remembered tab if it's still open, else to the last open tab (`:127-131`).
-- Opening, creating or importing a project appends its tab at the end and activates it (`usePixelStitchProjects.ts:79-88,104-113`). Opening a project that's already open only switches to it (`pixel-stitch-projects.spec.ts:176-183`).
+- **Click** a tab: it becomes active (`:147`).
+- **Keyboard** (roving focus, `:36-65`): only the active tab is in the Tab order (`tabindex 0`, the others −1, `:144`). Left/Right move with wrap-around, Home goes to the first tab and End to the last, and each move **activates** the tab it lands on and focuses it. F2 starts a rename. Test: `pixel-stitch-projects.spec.ts:194-204`.
+- **Rename**: double-click or F2. The tab is activated and its button is swapped for a text field (`:121-133`): size xs (height 26), padding 8, text 14 px, no shadow, margins left 8 / right 4, max 40 characters, accessible name "Project name" (`pixelStitch.projects.rename`). The field gets focus with its text selected (`:79-89`). Enter or blur commits, Esc cancels, and focus goes back to the tab either way (`:91-105`). The name is trimmed and cut to 40 characters, and an empty name keeps the old one (`app/composables/useToolProjects.ts:9-11,152-156`).
+- **Close** a tab: the project stays saved and listed on the start screen. If it was the active tab, the tab to its right becomes active, else the one to its left, else the start screen (`useToolProjects.ts:142-150`; test `pixel-stitch-projects.spec.ts:166-174`).
+- **"+"**: remembers the current tab, then shows the start screen (`useToolProjects.ts:130-134`). Closing the start tab returns to that remembered tab if it's still open, else to the last open tab (`:136-140`).
+- Opening, creating or importing a project appends its tab at the end and activates it (`useToolProjects.ts:86-97,113-122`). Opening a project that's already open only switches to it (`pixel-stitch-projects.spec.ts:176-183`).
 - The open tabs, their order and the active one survive a reload (`pixel-stitch-projects.spec.ts:185-193`). Storage itself is covered in another part of this spec.
 
 ---
@@ -111,14 +111,14 @@ A Threadbare panel (`:77-78`): white `--tb-panel`, **solid** 2 px ink border, ra
    - **Size icon** (`app/components/PixelStitch/SizePreview.vue:1-25`): SVG, viewBox 72 × 72, no fill, stroke `currentColor` (ink). An outer square at x/y 4, 64 × 64, corner radius 4, stroke 3. Inside it, grid lines at stroke 1.5 and opacity 0.55. Cells per side = max(2, size / 8), so **2 / 4 / 8 / 16** cells for 16 / 32 / 64 / 128. Line positions = `4 + i*64/cells` for i = 1…cells−1, vertical and horizontal. Hidden from screen readers. It's an abstract icon on purpose, not a character (`SizePreview.vue:2-5,9-12`).
    - **Footer row** (`:167-178`). Below 640 px: a stack with 16 px gaps where children stretch (so the button is full width). From 640 up: a row, items centred, space-between. Left: "The size can't be changed once the project is created." (`projects.sizeLater`), Inter 12 px, muted, max width 380. Right: **Create project** button, primary (tool colour), leading lucide `plus` icon, content centred, `type=submit`, **disabled while the trimmed name is empty** (`:20,175`; test `pixel-stitch-projects.spec.ts:102-106`). Button look in D5.6.
 
-Suggested name rule (`usePixelStitchProjects.ts:63-77`): take the translated pattern `projects.untitled` ("Untitled {n}" / "Sin título {n}" / "بلا عنوان {n}"), find the highest N among existing names matching it exactly, and suggest N+1. A new suggestion is made each time the screen comes back (`StartScreen.vue:16-18`). The first visit shows "Untitled 1", and after creating that, "Untitled 2" (test `pixel-stitch-projects.spec.ts:64-77`). Create trims the name and cuts it to 40 characters (`usePixelStitchProjects.ts:26-28,90-94`).
+Suggested name rule (`useToolProjects.ts:67-81`): take the translated pattern `projects.untitled` ("Untitled {n}" / "Sin título {n}" / "بلا عنوان {n}"), find the highest N among existing names matching it exactly, and suggest N+1. A new suggestion is made each time the screen comes back (`StartScreen.vue:16-18`). The first visit shows "Untitled 1", and after creating that, "Untitled 2" (test `pixel-stitch-projects.spec.ts:64-77`). Create trims the name and cuts it to 40 characters (`useToolProjects.ts:9-11,99-103`).
 
 ### 2. Your projects (`:183-244`)
 
 A section labelled "Your projects", a vertical stack with 16 px gaps.
 
 - **Header row**: h2 "Your projects" (`projects.listTitle`), Jersey 32 px, line-height 1, ink. On the far right sits a **count badge** with the number of saved projects: radius 4, background `--tb-track`, padding 2 × 8, Inter 12 px semibold, ink, no ring (`:81,184-189`).
-- **List** (only when there are projects): vertical stack, gap 8, sorted by **last edited, newest first** (`usePixelStitchProjects.ts:56`). Each row is a `ThreadbareListRow` (`app/components/Threadbare/ListRow.vue:32-47`): min height 44, full width, children vertically centred, gap 10, padding left/right 12, ink text, background `--tb-control`, hover `--tb-hover`. It has the **sewn** edge (2 px **dotted** ink, radius 6, shadow 0 3 0) plus the stitch in `--tb-stitch-light`.
+- **List** (only when there are projects): vertical stack, gap 8, sorted by **last edited, newest first** (`useToolProjects.ts:60`). Each row is a `ThreadbareListRow` (`app/components/Threadbare/ListRow.vue:32-47`): min height 44, full width, children vertically centred, gap 10, padding left/right 12, ink text, background `--tb-control`, hover `--tb-hover`. It has the **sewn** edge (2 px **dotted** ink, radius 6, shadow 0 3 0) plus the stitch in `--tb-stitch-light`.
   - Row content is one big button that covers the whole row: its click area stretches 2 px past the row on every side and draws the focus ring as a 2 px solid outline in `--tb-focus`, offset 2, radius 6 (`StartScreen.vue:192-205`). Inside, left to right with 10 px gaps:
     1. **Size box** 28 × 28: centred number (canvas size), radius 3, 1 px `--tb-divider` border, white background, Inter 10 px semibold, muted, tabular (`:206-208`).
     2. **Name**: Jersey 20 px, line-height 1, truncated (`:209`).
@@ -130,12 +130,18 @@ A section labelled "Your projects", a vertical stack with 16 px gaps.
 
 ### Hold-to-confirm delete (`app/components/HoldToConfirm.vue`)
 
-- Button 32 × 32 (size md), radius 4 inside the tool, lucide `trash-2` icon at 16 px, ink, `--tb-hover` wash on hover (`HoldToConfirm.vue:145-161,201`). Disabled opacity 0.45.
-- Pressing (left mouse button, or Space/Enter held) starts a **1000 ms** hold (`:16,90-96,103-119`). While holding: background error red at 8% (`#de1b41` @ 0.08), icon in error red. A rounded-square outline (stroke 2, radius 5, 1 px inside the button) draws itself in error red as progress goes from 0 to 100% (`:173-192`). The SVG is rotated −90°, which moves where the stroke starts. The exact start corner is **unverified**; use the top-left corner going clockwise.
-- Releasing, the pointer leaving, blur, Esc, the window losing focus or the page being hidden all cancel and reset (`:98-101,121-129,131-134,163-169`).
+- Button 32 × 32 (size md), radius 4 inside the tool, lucide `trash-2` icon at 16 px, ink, `--tb-hover` wash on hover (`HoldToConfirm.vue:145-165,205`). Disabled opacity 0.45.
+- Pressing (left mouse button, or Space/Enter held) starts a **1000 ms** hold (`:16,90-96,103-119`). While holding: background error red at 8% (`#de1b41` @ 0.08), icon in error red. A rounded-square outline (stroke 2, radius 5, 1 px inside the button) draws itself in error red as progress goes from 0 to 100% (`:177-196`). The SVG is rotated −90°, which moves where the stroke starts. The exact start corner is **unverified**; use the top-left corner going clockwise.
+- Releasing, the pointer leaving, blur, Esc, the window losing focus or the page being hidden all cancel and reset (`:98-101,121-129,131-134,167-173`).
 - On reaching 100%, the closed outline stays for **160 ms**, then the delete runs (`:33-35,69-88`).
-- Screen readers: the accessible name is the label ("Delete Untitled 1"). The description is `holdToConfirm.instruction` = "Hold for one second to {action}." with the label as `{action}` (`:37-38,149,203`). A polite live region says "Holding", then "Confirmed", and never a percentage (`:39-46,204`).
-- Deleting closes the project's tab if it's open and removes its storage (`usePixelStitchProjects.ts:149-156`; test `pixel-stitch-projects.spec.ts:218-235`).
+- **Short-press hint** (`:50-55,93-117,166-171,292-305`). A press released before **300 ms** (pointer up, or Space/Enter let go) with nothing confirmed means the person didn't know to hold, so the button teaches it. Letting go later, or the pointer leaving, blur and Esc, cancel quietly as before.
+  - The button nudges sideways twice: translateX 0 → −3 px → 3 px → 0, 180 ms per pass, 2 passes.
+  - The progress mark flashes to 20% and drains to 0 over 450 ms, ease-out-quint `cubic-bezier(0.22, 1, 0.36, 1)`: the outline (stroke-dashoffset 80 → 100) when icon-only, the background fill (scaleX 0.2 → 0 from the left) on a labelled button.
+  - A bubble above the button (side top, 6 px gap, with an arrow) says `holdToConfirm.hint.delete` = "Hold to delete", or `holdToConfirm.hint.clear` = "Hold to clear" for controls that empty something (prop `action`, default `delete`). Background ink `--tb-ink`, white Inter 12 px semibold text, radius 4, no shadow. It fades in over 150 ms, stays **1800 ms**, then fades out. It never takes focus or pointer events; pressing anywhere (including the button again, to hold) or Esc closes it early. It is a Nuxt UI `UTooltip` anchored to the button through `reference`, opened only by this logic.
+  - Screen readers: the live region says the hint text while the bubble shows, so it is announced once; another tap in that time doesn't change the text and isn't read again.
+  - Reduced motion: no nudge and no flash; the bubble still appears (the app's global reduced-motion rule makes its fade instant).
+- Screen readers: the accessible name is the label ("Delete Untitled 1"). The description is `holdToConfirm.instruction` = "Hold for one second to {action}." with the label as `{action}` (`:37-38,149,207`). A polite live region says "Holding", then "Confirmed", and never a percentage (`:39-46,208`).
+- Deleting closes the project's tab if it's open and removes its storage (`useToolProjects.ts:158-165`; test `pixel-stitch-projects.spec.ts:218-235`).
 
 ### 3. Examples (`:246-272`)
 
@@ -160,7 +166,7 @@ Shown only when `isDesktop` (`:83-87`; `nuxt.config.ts:10-18,85-86`). The web ha
 
 ## D4. Colour tokens
 
-There is **one theme: light**. The tool ignores the platform's dark mode, and its Nuxt UI colours are pinned to these values (`threadbare.css:77-103`; test `pixel-stitch-threadbare.spec.ts:39-65`). All tokens are defined at `threadbare.css:43-75`. Mixed colours are computed in sRGB and rounded, so allow ±1 per channel.
+There is **one theme: light**. The tool ignores the platform's dark mode, and its Nuxt UI colours are pinned to these values (`threadbare.css:82-108`; test `pixel-stitch-threadbare.spec.ts:39-65`). All tokens are defined at `threadbare.css:44-80`. Mixed colours are computed in sRGB and rounded, so allow ±1 per channel.
 
 | Token | Value | Hex (opaque) | Used for |
 |---|---|---|---|
@@ -188,19 +194,19 @@ There is **one theme: light**. The tool ignores the platform's dark mode, and it
 | `--tb-patch` | `rgb(22 28 46 / 0.45)` | ≈ #9699a1 over white | dashed patch stitch around the board |
 | `--tb-outline-style` | `dotted` | | outline style of controls (D5.2) |
 
-Contrast of white text on the tool colour (WCAG, computed): 4.74 at rest (#217d94), 5.27 on hover and 5.87 pressed. The hover and pressed values match the CSS comment, "5.3 and 5.9" (`threadbare.css:60-61`). All three clear 4.5:1. Muted on white is 10.0:1 and ink on white 16.9:1.
+Contrast of white text on the tool colour (WCAG, computed): 4.74 at rest (#217d94), 5.27 on hover and 5.87 pressed. The hover and pressed values match the CSS comment, "5.3 and 5.9" (`threadbare.css:61-62`). All three clear 4.5:1. Muted on white is 10.0:1 and ink on white 16.9:1.
 
-The tool colour is **one token**: everything that says "this tool" derives from it (`threadbare.css:55-57`). A test swaps it and expects the primary button, the focus ring and `--tb-selected-stitch` to follow (`pixel-stitch-threadbare.spec.ts:67-91`). In Godot, keep `tool` as a single Theme constant/colour and compute the derived colours from it in code (`ink.lerp`/`Color.lerp`), never as hand-picked hex values.
+The tool colour is **one token**: everything that says "this tool" derives from it (`threadbare.css:56-58`). A test swaps it and expects the primary button, the focus ring and `--tb-selected-stitch` to follow (`pixel-stitch-threadbare.spec.ts:67-91`). In Godot, keep `tool` as a single Theme constant/colour and compute the derived colours from it in code (`ink.lerp`/`Color.lerp`), never as hand-picked hex values.
 
 Other colours that show up inside the tool:
 
 | Name | Value | Use | Source |
 |---|---|---|---|
-| error | `#de1b41` | hold-to-delete, error notices | `main.css:100`, `threadbare.css:84`, test `pixel-stitch-threadbare.spec.ts:64` |
+| error | `#de1b41` | hold-to-delete (as the token `--tb-danger`, `threadbare.css`), error notices | `main.css:100`, `threadbare.css:89`, test `pixel-stitch-threadbare.spec.ts:64` |
 | secondary (cornflower-500) | `#6556f0` | onion skin "previous" frame outline | `main.css:35`, `FrameTile.vue:37` |
 | teal-500 | `#00bba7` | onion skin "next" frame outline | `main.css:48`, `FrameTile.vue:38` |
 | info / warning / success | `#0084d1` / `#e07100` / `#55852e` | Nuxt UI semantic colours (toasts) | `main.css:61,74,87` |
-| text-dimmed | `#62748e` | Nuxt UI dimmed text | `threadbare.css:88` |
+| text-dimmed | `#62748e` | Nuxt UI dimmed text | `threadbare.css:93` |
 | modal backdrop | `rgb(22 28 46 / 0.45)` | behind windows | `app/theme/threadbare/modal.ts:6` |
 | checkerboard | `#e2e8f0` / `#f8fafc`, 13 px tile (2 squares a side) | see-through swatches | `Swatch.vue:25-34` |
 
@@ -218,15 +224,15 @@ Other colours that show up inside the tool:
 | Small size box, example thumbnail, swatches, palette column ends | 3 |
 | Stitch line corners | 2 |
 
-### D5.2 "Sewn" edge (controls) (`threadbare.css:176-184`; Nuxt UI version `app/theme/threadbare/shared.ts:6-8`)
+### D5.2 "Sewn" edge (controls) (`threadbare.css:181-189`; Nuxt UI version `app/theme/threadbare/shared.ts:6-8`)
 
-- Border 2 px, **dotted**, ink. Figma draws it as a tight dash, **2 on / 1 off**. CSS can't set a border's dash pattern, so it uses `dotted` (`threadbare.css:72-75`). Draw 2-on/1-off in Godot, since that's the design.
+- Border 2 px, **dotted**, ink. Figma draws it as a tight dash, **2 on / 1 off**. CSS can't set a border's dash pattern, so it uses `dotted` (`threadbare.css:77-80`). Draw 2-on/1-off in Godot, since that's the design.
 - Radius 6.
 - Hard shadow: offset (0, 3), **no blur, no spread**, `--tb-shadow`.
 - Applies to: buttons (non-ghost), inputs, selects, list rows, switches, slider thumbs (shadow 0 2 0 there) and button groups.
 - **Cards, panels, size cards, frame tiles, tooltips, menus and modals use a solid 2 px ink border instead.** Rule: "Control outlines are dotted, cards/panels/windows solid" (`StartScreen.vue:77`, `SizeCard.vue:28-30`).
 
-### D5.3 "Stitch" (the dashed thread inside an edge) (`threadbare.css:159-174`)
+### D5.3 "Stitch" (the dashed thread inside an edge) (`threadbare.css:164-179`)
 
 Precise geometry, measured from the element's **outer** (border-box) edge:
 
@@ -244,13 +250,13 @@ Precise geometry, measured from the element's **outer** (border-box) edge:
 | A part inside a button group | `--tb-stitch-light`, inset 0 (the stitch hugs the part's own 2 px-radius box) (`button.ts:66-77`) |
 | Ghost/link buttons, inputs, frame tiles | **no stitch** (`button.ts:7`, `input.ts:5-10`, `FrameTile.vue:4-5`) |
 
-### D5.4 Knit ground (`threadbare.css:186-204`, used by `app/components/Threadbare/Stage.vue:15`)
+### D5.4 Knit ground (`threadbare.css:191-209`, used by `app/components/Threadbare/Stage.vue:15`)
 
 - Base fill `--tb-panel` (white).
 - Over it, a repeating tile **25 × 12.5 px** of V stitches in `--tb-knit` (ink at 3%). Tile path (viewBox 0 0 25 12.5): three polylines `M0,-12.5 L12.5,0 L25,-12.5`, `M0,0 L12.5,12.5 L25,0`, `M0,12.5 L12.5,25 L25,12.5`. Stroke **2.1**, round joins, no fill, clipped to the tile. Each row is a line of downward-pointing Vs 25 px wide and 12.5 px tall, and rows stack every 12.5 px with no horizontal offset. The tile starts at the stage's top-left corner (0,0) and doesn't move when content scrolls.
 - In Godot: bake a 50 × 25 texture (2× for crispness) or use a tiny `canvas_item` shader (works in GL Compatibility). Draw it with `TextureRect` `stretch_mode = TILE` at 0.5 scale or with `texture_repeat` enabled.
 
-### D5.5 Patch stitch around the board (`threadbare.css:206-212`)
+### D5.5 Patch stitch around the board (`threadbare.css:211-217`)
 
 The board gets an ink 2 px ring drawn **outside** it (box-shadow spread 2), plus a **2 px dashed** outline in `--tb-patch` placed **6 px** outside the board's edge (so 4 px beyond the ink ring). Neither changes the board's size. The CSS `dashed` dash length is browser-defined (**unverified**; Chromium draws roughly 6 on / 6 off at 2 px width). Detailed with the board in its own part.
 
@@ -321,7 +327,7 @@ States:
 
 ## D6. Typography
 
-Families (`app/assets/css/main.css:1,13`; `threadbare.css:14-16,103`):
+Families (`app/assets/css/main.css:1,13`; `threadbare.css:14-16,108`):
 - **Jersey 25** (Google Fonts, single weight 400): titles and control labels.
 - **Inter** (400/500/600/700): body text and **every number readout**, even on a control (FPS value, zoom %, brush size, opacity). Test: `pixel-stitch-threadbare.spec.ts:93-115`.
 
@@ -335,20 +341,20 @@ The web loads both from Google Fonts. The desktop build bundles them offline (`n
 | Panel header ("Colour", "Layers") | Jersey | 22 / 1.0, tracking 0.44 | 400 | ink | `PanelHeader.vue:17` |
 | Project row name | Jersey | 20 / 1.0 | 400 | ink | `StartScreen.vue:209` |
 | Button lg/xl | Jersey | 20 / 1.0 | 400 | — | `button.ts:28-29` |
-| Tab label | Jersey | 19 / 1.0 (start tab) | 400 | active ink / inactive muted | `ProjectTabs.vue:122,158` |
+| Tab label | Jersey | 19 / 1.0 (start tab) | 400 | active ink / inactive muted | `Threadbare/ProjectTabs.vue:146,183` |
 | Button sm/md, switch label | Jersey | 18 / 1.0 | 400 | — | `button.ts:26-27`, `switch.ts:14` |
 | Button xs, menu group label | Jersey | 16 / 1.0 | 400 | — | `button.ts:25`, `menu.ts:9` |
-| Header tool name | Jersey | 13 / 1.0 | 400 | white + shadow | `VoidHeader.vue:36` |
+| Header tool name | Jersey | 13 / 1.0 | 400 | white + shadow | `VoidHeader.vue:42` |
 | Subtitle, empty message, example name | Inter | 14 / 20 | 400 | muted (examples ink) | `StartScreen.vue:118,240,268` |
 | Menu/select item | Inter | 14 | 500 | ink | `shared.ts:19` |
-| Rename field | Inter | 14 | 500 | ink | `ProjectTabs.vue:105` |
+| Rename field | Inter | 14 | 500 | ink | `Threadbare/ProjectTabs.vue:129` |
 | Field label, Examples heading | Inter | 13 | 500 | ink | `StartScreen.vue:79` |
 | Input value | Inter | 13 | 500 | ink | `input.ts:7` |
 | Row meta "64×64 · Edited …" | Inter | 13 | 400, tabular | muted | `StartScreen.vue:211` |
 | Size hint, "can't be changed" note, name counter, version | Inter | 12 / 16 | 400 (counter/version tabular) | muted | `SizeCard.vue:42`, `StartScreen.vue:124,168,287` |
 | Count badge | Inter | 12 / 16 | 600 | ink | `StartScreen.vue:81,188` |
 | Frame tile number | Inter | 12 | 500 (600 selected), tabular | muted (ink selected) | `FrameTile.vue:61-62` |
-| Tab size chip | Inter | 11 / 1.0 | 600, tabular | see D2 | `ProjectTabs.vue:128` |
+| Tab size chip | Inter | 11 / 1.0 | 600, tabular | see D2 | `Threadbare/ProjectTabs.vue:153` |
 | Size box in row, "Open" badge, "Default" badge | Inter | 10 (badge line-height 1) | 600 (size box tabular) | muted / ink | `StartScreen.vue:206,220`, `SizeCard.vue:45` |
 
 "Tabular" means `font-variant-numeric: tabular-nums` (Inter `tnum`). In Godot, set it with `FontVariation.opentype_features = {"tnum": 1}`.
@@ -401,9 +407,9 @@ Note "1 minute ago" (not "a minute ago") with `numeric: auto`: only day ±1/±2 
 ### D7.4 Arabic rules
 
 - **The layout never mirrors.** `dir` stays `ltr` everywhere, no element has `dir="rtl"`, and the root's computed direction is `ltr` (tests `tests/e2e/web-pixel-stitch-arabic.spec.ts:15-37`, `tests/desktop/language-and-version.spec.ts:25-29,80-97`). Rows, grids, sliders, tab order and icon positions stay as in English. The Create button keeps its right edge (`web-pixel-stitch-arabic.spec.ts:24-27`), and the h1 text starts at the same x as the English one (`language-and-version.spec.ts:96`).
-- **Each piece of text sets its own direction** from its first strong letter (`unicode-bidi: plaintext` on every element, `threadbare.css:126-149`). So an Arabic sentence reads right-to-left inside its box, while a learner's Latin project name or "Ctrl+C" keeps its order.
-- **Alignment stays left** (`text-align: left` on the root, and on inputs too), so start-aligned text doesn't jump to the right. Centred text stays centred (`threadbare.css:131-144`).
-- **Fonts swap only for Arabic letters** (`threadbare.css:106-124`):
+- **Each piece of text sets its own direction** from its first strong letter (`unicode-bidi: plaintext` on every element, `threadbare.css:131-154`). So an Arabic sentence reads right-to-left inside its box, while a learner's Latin project name or "Ctrl+C" keeps its order.
+- **Alignment stays left** (`text-align: left` on the root, and on inputs too), so start-aligned text doesn't jump to the right. Centred text stays centred (`threadbare.css:136-149`).
+- **Fonts swap only for Arabic letters** (`threadbare.css:111-129`):
   - Display: `'Jersey 25', 'Changa', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif`.
   - Body: `'Inter', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif`.
   - Jersey and Inter have no Arabic glyphs, so Arabic letters fall through to **Changa SemiBold (600, the only weight loaded)** for titles/labels and **Noto Sans Arabic (400–700)** for body. Digits, hex codes and Latin names keep Jersey/Inter (test `language-and-version.spec.ts:120-137`).
@@ -469,12 +475,12 @@ Names, roles and keyboard behaviour worth keeping (tests rely on them, and they 
 
 | Element | Role / name | Source |
 |---|---|---|
-| Tab strip | nav + tablist "Open projects" | `ProjectTabs.vue:85,88` |
-| Project tab | tab "{name}, {size}×{size}", aria-selected, roving tabindex | `ProjectTabs.vue:116-121` |
-| Start tab | tab, selected, text "New project" | `ProjectTabs.vue:155-161` |
-| Close tab | button "Close {name}"; start tab: "Close the new project tab" | `ProjectTabs.vue:141,169` |
-| "+" | button "New project" | `ProjectTabs.vue:184` |
-| Rename field | textbox "Project name" | `ProjectTabs.vue:102` |
+| Tab strip | nav + tablist "Open projects" | `Threadbare/ProjectTabs.vue:109,112` |
+| Project tab | tab "{name}, {size}×{size}", aria-selected, roving tabindex | `Threadbare/ProjectTabs.vue:140-145` |
+| Start tab | tab, selected, text "New project" | `Threadbare/ProjectTabs.vue:180-186` |
+| Close tab | button "Close {name}"; start tab: "Close the new project tab" | `Threadbare/ProjectTabs.vue:166,194` |
+| "+" | button "New project" | `Threadbare/ProjectTabs.vue:209` |
+| Rename field | textbox "Project name" | `Threadbare/ProjectTabs.vue:126` |
 | Start screen | tabpanel | `Tool.vue:25` |
 | New project heading | h1 "New project"; card labelled by it | `StartScreen.vue:112,115` |
 | Name | textbox "Name" | `StartScreen.vue:122` |
@@ -482,7 +488,7 @@ Names, roles and keyboard behaviour worth keeping (tests rely on them, and they 
 | Create | button "Create project", disabled when the name is empty | `StartScreen.vue:170-177` |
 | Your projects | region "Your projects", h2 | `StartScreen.vue:183-186` |
 | Row button | "Open {name}" / "Switch to {name}" | `StartScreen.vue:203` |
-| Delete | button "Delete {name}", description "Hold for one second to …", live status "Holding"/"Confirmed" | `HoldToConfirm.vue:148-149,203-204` |
+| Delete | button "Delete {name}", description "Hold for one second to …", live status "Holding"/"Confirmed", or "Hold to delete" after a short press | `HoldToConfirm.vue:148-149,207-208` |
 | Examples | region labelled by h2 "Examples"; buttons "Open a copy of {name}" | `StartScreen.vue:249-261` |
 | Language (desktop) | combobox "Language" | `StartScreen.vue:275-285` |
 | Logo | img "Threadbare" | `VoidHeader.vue:32` |
@@ -490,7 +496,7 @@ Names, roles and keyboard behaviour worth keeping (tests rely on them, and they 
 Decorative images and icons are hidden from assistive tech: size icon, tab size chip, example thumbnails (`alt=""`) and pixel icons.
 
 **Focus ring** (one rule everywhere): 2 px **solid** outline in `--tb-focus` (the tool colour), **2 px outside** the control, following its radius, shown only for keyboard focus (`:focus-visible`) (`shared.ts:10-11`). Exceptions:
-- Tabs and the "+" button draw it **4 px inside**, because the strip clips anything outside (`ProjectTabs.vue:111-113,122,158,185`).
+- Tabs and the "+" button draw it **4 px inside**, because the strip clips anything outside (`Threadbare/ProjectTabs.vue:135-137,146,183,210`).
 - Palette cells draw it inset as 2 px white + 2 px tool colour (`Palette.vue:101-107`).
 - The radio card shows it on the card item (radius 6) (`StartScreen.vue:146-148`).
 - Project rows show it on the stretched click area (`StartScreen.vue:202`).
@@ -541,4 +547,4 @@ A test drives Tab to the Save button and checks the outline colour follows `--tb
 - Size cards: `GridContainer` (2|4 columns, h/v separation 12) of `Button`s in a shared `ButtonGroup` (toggle mode). Each holds a `VBoxContainer` with the 64 px thumbnail (`PanelContainer` + the grid icon drawn in `_draw()` from the SizePreview formula), the label and the hint, plus the "Default" badge anchored top-right 8 px.
 - Project list: `VBoxContainer` (separation 8) of row `PanelContainer`s → `HBoxContainer` (separation 10) [size box, name `Label` (clip + ellipsis, `SIZE_EXPAND_FILL`), meta `Label` (ellipsis, lower stretch ratio), "Open" badge, delete button].
 - Examples: `VBoxContainer` of flat `Button`s with the thumbnail as `icon` (`expand_icon`, nearest filter).
-- Hold-to-confirm: a `Button` whose `_process` advances progress while `button_down` and draws the outline arc in `_draw()`. 1000 ms hold, then a 160 ms pause before it fires.
+- Hold-to-confirm: a `Button` whose `_process` advances progress while `button_down` and draws the outline arc in `_draw()`. 1000 ms hold, then a 160 ms pause before it fires. A release under 300 ms plays the hint: a `Tween` on `position:x` for the nudge and on the drawn progress for the flash (both skipped when the editor's reduced-motion setting is on), and a `PopupPanel` or a `PanelContainer` in an overlay, above the button, for the bubble, closed by a 1.8 s `Timer`.

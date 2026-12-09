@@ -33,9 +33,16 @@ defineProps<{
           class="absolute top-[-14.36%] left-[-10.18%] h-[126.73%] w-[117.53%] max-w-none drop-shadow-[0_2px_0_rgb(0_0_0/0.12)]"
         >
       </div>
-      <p class="absolute top-[52px] left-[92px] font-jersey text-[13px] leading-none whitespace-nowrap text-white [text-shadow:0_0.5px_0_black]">
-        {{ toolName }}
-      </p>
+      <!-- The name starts 92 px in, and a name too long to fit before the
+           box's edge (where "Pixel Stitch" ends, 148.1 px) grows to the left
+           instead: the auto margin holds a short name at the left, and once
+           the name overflows it drops to zero and `justify-end` keeps its
+           right edge in place. -->
+      <div class="absolute top-[52px] left-[92px] -right-px flex justify-end">
+        <p class="mr-auto font-jersey text-[13px] leading-none whitespace-nowrap text-white [text-shadow:0_0.5px_0_black]">
+          {{ toolName }}
+        </p>
+      </div>
     </div>
   </header>
 </template>

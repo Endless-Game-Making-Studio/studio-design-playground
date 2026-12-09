@@ -13,7 +13,7 @@ Path abbreviations used in citations:
 | `EW` / `EP` / `SEW` / `SSM` / `ISW` / `NB` | `ExportWindow.vue` / `ExportPreview.vue` / `SheetExportWindow.vue` / `SpriteSheetModal.vue` / `ImportSizeWindow.vue` / `NoticeBar.vue` |
 | `SS` / `GIF` / `IS` / `ES` / `RN` / `ON` / `TY` | `app/composables/pixelStitch/{spriteSheet,gifExport,importSize,exportSettings,render,onionSettings,types}.ts` |
 | `PE` / `PR` / `HO` / `BH` / `DH` / `FT2` | `app/composables/pixelStitch/{persistence,project,host,browserHost,desktopHost,fileTypes}.ts` |
-| `PJ` | `app/composables/usePixelStitchProjects.ts` |
+| `PJ` / `TP` | `app/composables/usePixelStitchProjects.ts` / `app/composables/useToolProjects.ts` |
 | `HC` | `app/components/HoldToConfirm.vue` |
 | `CV` | `app/components/PixelStitch/Canvas.vue` |
 | `T:export` etc. | `tests/e2e/pixel-stitch-<name>.spec.ts`; `TD:<name>` = `tests/desktop/<name>.spec.ts` |
@@ -25,7 +25,7 @@ Path abbreviations used in citations:
 - A layer is `{ id, name, data, opacity }`. `data` is a `size × size` grid of strings: `''` = empty, `#RRGGBB` = opaque, `#RRGGBBAA` = partially transparent, upper case (`TY:4-13`, `pixel.ts:33-37`). `opacity` is 0–1; 0 means hidden (there is no separate visibility flag) (`TY:10-12`).
 - Compositing (used by every preview and every export): layers in array order, index 0 first (bottom), each skipped if `opacity === 0`, each drawn at `globalAlpha = opacity`, every non-empty pixel filled as a `pixelSize × pixelSize` square (`RN:7-32`).
 - Undo history holds at most 10 steps (`TY:104-106`, `ED:212-217`).
-- New project defaults: 1 frame, 1 layer named "Layer 1", `fps: 8`, `currentFrameIndex: 0` (`PJ:18-20`, `PR:17-19`).
+- New project defaults: 1 frame, 1 layer named "Layer 1", `fps: 8`, `currentFrameIndex: 0` (`PJ:7-9`, `PR:17-19`).
 
 ## 1. Editor layout (one open project = one Workspace)
 
@@ -136,7 +136,7 @@ Undo/redo of layer and frame changes shows "Undo: {action}" / "Redo: {action}" (
 Limits: minimum 1 frame; **no maximum**.
 
 ### 5.2 Playback and FPS
-- FPS: slider min **1**, max **30**, step 1, value shown beside it; label "FPS" (`preview.fps`), tooltip "Adjust the playback speed in frames per second" (`AP:175-191`). Default **8** (`ED:121`, `PJ:19`). FPS is saved in the project.
+- FPS: slider min **1**, max **30**, step 1, value shown beside it; label "FPS" (`preview.fps`), tooltip "Adjust the playback speed in frames per second" (`AP:175-191`). Default **8** (`ED:121`, `PJ:8`). FPS is saved in the project.
 - Play/pause toggles `isPlaying` (tooltip/aria "Play the animation" / "Pause the animation") (`AP:9-11`). Starts paused (`ED:156`).
 - While playing and the project has ≥ 2 frames, a timer every `1000 / fps` ms sets `currentFrameIndex = (current + 1) % frameCount` — **always loops**, from whatever frame is current (`ED:173-185`). With 1 frame the button still toggles but nothing advances.
 - Changing fps or the frame count while playing restarts the timer at the new rate (`ED:178-179`).
@@ -211,8 +211,8 @@ Used for PNG and GIF (preview beside the options) and the sprite sheet (preview 
 - Window preview: one cell per grid slot including empties, each `min(120, max(24, floor(458 / columns)))` px, sharing one border, scrolling past 242 px tall (`SEW:38-44`, `SEW:61-76`).
 - Suggested name `sprite-sheet.png`, filter "PNG image". Saved: "Sprite sheet exported". Failure: error "Couldn't export the sprite sheet" (`WS:239-249`).
 
-### 7.6 Project file save (`PE:169-183`, `WS:283-293`)
-- Suggested name = project name with any run of `\ / : * ? " < > |` replaced by `-`, trimmed, plus `.tps`; empty → `pixel-stitch-project.tps` (`PE:171-174`). Content: the project JSON, pretty-printed with 2-space indent. Filter "Pixel Stitch project" (`.tps`, `.json`) (`FT2:10-13`).
+### 7.6 Project file save (`PE:118-132`, `WS:283-293`)
+- Suggested name = project name with any run of `\ / : * ? " < > |` replaced by `-`, trimmed, plus `.tps`; empty → `pixel-stitch-project.tps` (`PE:120-123`). Content: the project JSON, pretty-printed with 2-space indent. Filter "Pixel Stitch project" (`.tps`, `.json`) (`FT2:10-13`).
 - Saved: "Project saved". Write failure: `failedToSaveFile` (error). Cancel: nothing.
 
 ### 7.7 File names produced (summary)
@@ -228,11 +228,11 @@ On the web these are download names; on desktop they are the Save dialog's sugge
 
 ## 8. Import
 
-### 8.1 Import → Project (`WS:295-307`, `PE:185-200`)
+### 8.1 Import → Project (`WS:295-307`, `PE:134-149`)
 - Open window filtered to `.tps`/`.json`. The file opens as a **new project in a new tab** (made active); the drawing on screen is never replaced.
-- Project name = file name minus a trailing `.tps`/`.json` (case-insensitive), trimmed, max 40 chars; empty → next "Untitled N" (`PE:196`, `PJ:26-28`, `PJ:97-99`).
-- Accepted only if `version === 1`, `canvasSize`, `fps`, `currentFrameIndex` are numbers and `frames` is a non-empty array (`PE:22-33`). Pixels are normalised to the grid format (`PE:195`).
-- An unreadable or invalid file is **silently ignored** (returns null, no notice) (`PE:192-199`). Only a failure of the Open window itself shows error "Couldn't open that file" (`toast.failedToOpenFile`) (`WS:299-304`).
+- Project name = file name minus a trailing `.tps`/`.json` (case-insensitive), trimmed, max 40 chars; empty → next "Untitled N" (`PE:145`, `TP:9-11`, `TP:102-104`).
+- Accepted only if `version === 1`, `canvasSize`, `fps`, `currentFrameIndex` are numbers and `frames` is a non-empty array (`PE:20-31`). Pixels are normalised to the grid format (`PE:144`).
+- An unreadable or invalid file is **silently ignored** (returns null, no notice) (`PE:141-148`). Only a failure of the Open window itself shows error "Couldn't open that file" (`toast.failedToOpenFile`) (`WS:299-304`).
 - Loading: legacy `visible:false` layers become opacity 0; export and onion settings are cleaned; `currentFrameIndex` clamped; current layer 0; history cleared (`ED:696-716`).
 
 ### 8.2 Import → Image (`WS:147-230`, `IS`, `ISW`)

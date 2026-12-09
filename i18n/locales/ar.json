@@ -9,7 +9,11 @@
     "holdToConfirm": {
       "instruction": "اضغط مع الاستمرار ثانية واحدة لتأكيد: {action}.",
       "holding": "جارٍ الضغط",
-      "completed": "تم التأكيد"
+      "completed": "تم التأكيد",
+      "hint": {
+        "delete": "اضغط مع الاستمرار للحذف",
+        "clear": "اضغط مع الاستمرار للمسح"
+      }
     },
     "tools": {
       "pencil": "قلم",

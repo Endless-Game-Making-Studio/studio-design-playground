@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { LibraryAsset, Point } from '~/composables/patchWorkShop/types'
-import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
-import { alphaAt, getCachedImage } from '~/composables/patchWorkShop/imageCache'
+import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/patchWorkShop/types'
+import { alphaAt, getCachedImage, opaqueBounds, stopWaiting } from '~/composables/patchWorkShop/imageCache'
 import { layerOrigin } from '~/composables/patchWorkShop/geometry'
 import { usePatchWorkShopContext } from '~/composables/usePatchWorkShopContext'
+import { usePiecePlacingContext } from '~/composables/patchWorkShop/piecePlacing'
 
 const editor = usePatchWorkShopContext()
 const { t } = useI18n()
@@ -11,6 +12,10 @@ const { t } = useI18n()
 const containerRef = ref<HTMLElement | null>(null)
 const boardRef = ref<HTMLElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
+
+// Bumped by every redraw, so the selection outline is worked out again once
+// an image it depends on has loaded (a load triggers a redraw).
+const drawCount = ref(0)
 
 function redraw() {
   const canvas = canvasEl.value
@@ -30,33 +35,79 @@ function redraw() {
     ctx.drawImage(image, origin.x, origin.y)
   }
   ctx.globalAlpha = 1
-
-  const selected = editor.selectedLayer.value
-  if (selected) {
-    const image = getCachedImage(selected.imageUrl)
-    if (image.complete && image.naturalWidth > 0) {
-      const { x, y } = layerOrigin(selected, image)
-      // Read off the theme's own custom properties, the same way Melody Loom's
-      // waveform does, so the outline follows a light/dark switch instead of
-      // pinning a second palette inside the canvas. `secondary` is the role
-      // Melody Loom already uses for "this range is selected".
-      const styles = getComputedStyle(canvas)
-      ctx.strokeStyle = styles.getPropertyValue('--ui-secondary').trim() || '#6556f0'
-      ctx.lineWidth = 2
-      ctx.setLineDash([6, 4])
-      ctx.strokeRect(x - 1, y - 1, image.width + 2, image.height + 2)
-      ctx.setLineDash([])
-    }
-  }
+  drawCount.value++
 }
 
+// ─── Selection outline ──────────────────────────────────────────────────────
+
+// Drawn over the canvas rather than into it, in screen pixels: its lines stay
+// 2 px at any zoom, and the PNG export and hit-testing never see it. It hugs
+// the layer's visible pixels, not the image file's transparent margin.
+const SELECTION_GAP = 3
+
+const selectionBox = computed(() => {
+  // Read only to subscribe: the bounds below come from a cache Vue can't see.
+  void drawCount.value
+  const selected = editor.selectedLayer.value
+  if (!selected) return null
+  const image = getCachedImage(selected.imageUrl)
+  const bounds = opaqueBounds(selected.imageUrl)
+  if (!image.complete || image.naturalWidth === 0 || !bounds) return null
+
+  const origin = layerOrigin(selected, image)
+  const scale = editor.zoom.value
+  return {
+    left: `${(origin.x + bounds.x) * scale - SELECTION_GAP}px`,
+    top: `${(origin.y + bounds.y) * scale - SELECTION_GAP}px`,
+    width: `${bounds.width * scale + SELECTION_GAP * 2}px`,
+    height: `${bounds.height * scale + SELECTION_GAP * 2}px`
+  }
+})
+
+const sizeLine = computed(() => {
+  const count = editor.layers.value.length
+  return t('patchworkshop.canvas.sizeLine', { width: CANVAS_SIZE, height: CANVAS_SIZE, count }, count)
+})
+
 watch(editor.layers, redraw, { deep: true })
-watch(() => editor.selectedLayerId.value, redraw)
 onMounted(redraw)
+onBeforeUnmount(() => stopWaiting(redraw))
 
 // ─── Zoom and panning ───────────────────────────────────────────────────────
 
 const scaledSize = computed(() => CANVAS_SIZE * editor.zoom.value)
+
+const sizeLineRef = ref<HTMLElement | null>(null)
+const SIZE_LINE_GAP = 18
+
+// The board opens at the editor's zoom when it fits its area there, and
+// otherwise at the largest preset that does, so a tablet or a phone never
+// opens on a cropped board. Worked out once, the first time the area has a
+// size: a tab restored behind another has none until it comes to the front.
+let fitted = false
+let fitObserver: ResizeObserver | null = null
+
+function fitOnce() {
+  const container = containerRef.value
+  if (fitted || !container || container.clientWidth === 0 || container.clientHeight === 0) return
+  fitted = true
+  fitObserver?.disconnect()
+
+  const style = getComputedStyle(container)
+  const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const height = container.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+    - (sizeLineRef.value?.offsetHeight ?? 0) - SIZE_LINE_GAP
+  const room = Math.min(width, height)
+  if (CANVAS_SIZE * editor.zoom.value <= room) return
+  editor.setZoom([...ZOOM_PRESETS].reverse().find(preset => CANVAS_SIZE * preset <= room) ?? MIN_ZOOM)
+}
+
+onMounted(() => {
+  if (!containerRef.value) return
+  fitObserver = new ResizeObserver(fitOnce)
+  fitObserver.observe(containerRef.value)
+})
+onBeforeUnmount(() => fitObserver?.disconnect())
 
 // Anchored to the pointer: zooming to the centre of the area makes people
 // chase the part they were looking at.
@@ -152,62 +203,86 @@ function onCanvasPointerUp() {
 
 // ─── Drop to place ──────────────────────────────────────────────────────────
 
-function onDragOver(event: DragEvent) {
-  event.preventDefault()
-  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
-}
+const placing = usePiecePlacingContext()
 
 // The drop point becomes the new layer's centre, so the coordinate math mirrors
 // the draw call above in reverse: screen space -> canvas logical pixels (the
 // canvas can render larger or smaller than its 256 logical size) -> an offset
-// from canvas-center.
-function onDrop(event: DragEvent) {
-  event.preventDefault()
-  const raw = event.dataTransfer?.getData('application/json')
-  const point = toCanvasPoint(event.clientX, event.clientY)
-  if (!point || !raw) return
+// from canvas-center. Only the part of the board inside the scroll area
+// counts: the rest is hidden under the panels around it.
+function placeAt(clientX: number, clientY: number, asset: LibraryAsset): boolean {
+  const container = containerRef.value
+  const canvas = canvasEl.value
+  if (!container || !canvas) return false
+  const within = (rect: DOMRect) => clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom
+  if (!within(container.getBoundingClientRect()) || !within(canvas.getBoundingClientRect())) return false
 
-  let asset: LibraryAsset
-  try {
-    asset = JSON.parse(raw)
-  } catch {
-    return
-  }
-
+  const point = toCanvasPoint(clientX, clientY)
+  if (!point) return false
   editor.addLayer(asset, {
     x: Math.round(point.x - CANVAS_SIZE / 2),
     y: Math.round(point.y - CANVAS_SIZE / 2)
   })
+  return true
 }
+
+onMounted(() => placing.setBoard(placeAt))
+onBeforeUnmount(() => placing.setBoard(null))
 </script>
 
 <template>
+  <!-- Auto margins rather than centring the flex row: when the board is wider
+       than the stage, centring would push its top and left out of reach of
+       the scrollbars. -->
   <div
     ref="containerRef"
-    class="relative flex h-full w-full flex-1 items-center justify-center overflow-auto bg-muted p-7"
+    class="relative flex min-h-0 w-full flex-1 overflow-auto p-7"
     @wheel="onWheel"
-    @dragover="onDragOver"
-    @drop="onDrop"
   >
-    <div :style="{ width: `${scaledSize}px`, height: `${scaledSize}px` }">
+    <div class="m-auto flex flex-col items-center gap-[18px]">
+      <!-- Two nested boxes, as in Pixel Stitch: the outer one has the board's
+           size on screen (for the scroll area, the patch stitch and the
+           checkerboard), the inner one the transform. The checkerboard is a
+           background under the canvas, so the PNG and hit-testing never see
+           it; one square is 16 art pixels. The clip keeps the outline of a
+           piece pushed past the edge inside the board, as the art is. -->
       <div
-        ref="boardRef"
-        class="relative"
-        :style="{ width: `${CANVAS_SIZE}px`, height: `${CANVAS_SIZE}px`, transform: `scale(${editor.zoom.value})`, transformOrigin: 'top left' }"
+        class="patch-stitch relative overflow-hidden bg-[repeating-conic-gradient(var(--tb-track)_0_25%,var(--tb-panel)_0_50%)]"
+        :style="{ width: `${scaledSize}px`, height: `${scaledSize}px`, backgroundSize: `${32 * editor.zoom.value}px ${32 * editor.zoom.value}px` }"
       >
-        <canvas
-          ref="canvasEl"
-          :width="CANVAS_SIZE"
-          :height="CANVAS_SIZE"
-          class="block cursor-pointer touch-none rounded ring-1 ring-default shadow-xs"
-          :style="{ imageRendering: 'pixelated' }"
-          :aria-label="t('patchworkshop.canvas.label')"
-          @pointerdown="onCanvasPointerDown"
-          @pointermove="onCanvasPointerMove"
-          @pointerup="onCanvasPointerUp"
-          @pointercancel="onCanvasPointerUp"
-        />
+        <div
+          ref="boardRef"
+          :style="{ width: `${CANVAS_SIZE}px`, height: `${CANVAS_SIZE}px`, transform: `scale(${editor.zoom.value})`, transformOrigin: 'top left' }"
+        >
+          <canvas
+            ref="canvasEl"
+            :width="CANVAS_SIZE"
+            :height="CANVAS_SIZE"
+            class="block cursor-pointer touch-none"
+            :style="{ imageRendering: 'pixelated' }"
+            :aria-label="t('patchworkshop.canvas.label')"
+            @pointerdown="onCanvasPointerDown"
+            @pointermove="onCanvasPointerMove"
+            @pointerup="onCanvasPointerUp"
+            @pointercancel="onCanvasPointerUp"
+          />
+        </div>
+
+        <!-- A white band under a dashed ink line: one colour alone vanishes
+             over art of the same colour. -->
+        <div
+          v-if="selectionBox"
+          class="pointer-events-none absolute border-2 border-white shadow-[0_0_0_1px_white]"
+          :style="selectionBox"
+          data-testid="selection-outline"
+        >
+          <div class="absolute -inset-0.5 border-2 border-dashed border-tb-ink" />
+        </div>
       </div>
+
+      <p ref="sizeLineRef" class="text-xs text-tb-muted tabular-nums">
+        {{ sizeLine }}
+      </p>
     </div>
   </div>
 </template>

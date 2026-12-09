@@ -1,21 +1,19 @@
 import { nextTick } from 'vue'
-import type { ProjectData, ProjectSummary, Workspace } from './types'
+import type { ProjectData, ProjectSummary } from './types'
 import { usePixelStitchHost } from './host'
 import { projectFileType } from './fileTypes'
 import { KEPT_COLOR_COUNT } from './color'
 import { isHexColor } from './project'
 import { normalizeFrames } from './pixel'
+import { createProjectStore } from '../toolProjects/store'
 
 // Before projects existed the tool kept one drawing under this key. It is only
 // read once more, by the migration, and removed after.
 const LEGACY_PROJECT_KEY = 'pixel-stitch-project'
-const INDEX_KEY = 'pixel-stitch-projects'
-const WORKSPACE_KEY = 'pixel-stitch-workspace'
 const KEPT_COLORS_KEY = 'pixel-stitch-kept-colors'
 // The editable palette of earlier builds. Never read: everyone starts again
 // from Loom Colourways and empty squares, and the entry is removed.
 const OLD_PALETTE_KEY = 'pixel-stitch-palette'
-const projectKey = (id: string) => `pixel-stitch-project:${id}`
 
 // A project file is user-supplied JSON, so nothing may be trusted: a saved file
 // from an older build, a hand-edited one, or an unrelated .json all land here.
@@ -46,33 +44,19 @@ const write = (key: string, value: unknown) => usePixelStitchHost().storage.writ
 const remove = (key: string) => usePixelStitchHost().storage.remove(key)
 
 /**
- * Reads what the first render needs: the projects list, the workspace, the
- * kept colours, the drawing from before projects existed, and every project open as
- * a tab. Awaited behind the "nothing renders until storage has been read" gate.
- * Also drops the old palette, so it goes on load even if no editor ever opens.
+ * Pixel Stitch's projects under the `pixel-stitch-` keys. Its first preload
+ * also reads the kept colours and the drawing from before projects existed,
+ * and drops the old palette, so it goes on load even if no editor ever opens.
  */
-export async function preloadStorage() {
-  const { storage } = usePixelStitchHost()
-  storage.remove(OLD_PALETTE_KEY)
-  await storage.load([INDEX_KEY, WORKSPACE_KEY, KEPT_COLORS_KEY, LEGACY_PROJECT_KEY])
-  await storage.load((loadWorkspace()?.open ?? []).map(projectKey))
-}
+export const projectStore = createProjectStore<ProjectData, ProjectSummary>({
+  prefix: 'pixel-stitch',
+  isData: isProjectData,
+  isSummary,
+  preloadKeys: [KEPT_COLORS_KEY, LEGACY_PROJECT_KEY],
+  beforePreload: () => remove(OLD_PALETTE_KEY)
+})
 
-/** Awaited before a closed project's tab mounts, so its editor can read it synchronously. */
-export function preloadProject(id: string) {
-  return usePixelStitchHost().storage.load([projectKey(id)])
-}
-
-/**
- * Calls back when a save of this project that returned true fails afterwards.
- * Returns the unsubscribe.
- */
-export function onProjectSaveFailed(id: string, listener: () => void) {
-  const key = projectKey(id)
-  return usePixelStitchHost().storage.onWriteFailed((failed) => {
-    if (failed === key) listener()
-  })
-}
+export const { loadProject, saveProject, onProjectSaveFailed } = projectStore
 
 // Each open editor's "write what's waiting on autosave now". Every tab stays
 // mounted while open, so this holds one per open tab, front or not.
@@ -100,41 +84,6 @@ export async function saveEverything() {
 /** The `pixelStitch.toast` key for a failed save, worded for where the host keeps projects. */
 export function saveFailedNotice() {
   return usePixelStitchHost().storage.kind === 'disk' ? 'diskSaveFailed' : 'storageFull'
-}
-
-export function loadProject(id: string): ProjectData | null {
-  const parsed = read(projectKey(id))
-  return isProjectData(parsed) ? parsed : null
-}
-
-export function saveProject(id: string, data: ProjectData): boolean {
-  return write(projectKey(id), data)
-}
-
-export function deleteProject(id: string) {
-  remove(projectKey(id))
-}
-
-export function loadIndex(): ProjectSummary[] | null {
-  const parsed = read(INDEX_KEY)
-  return Array.isArray(parsed) ? parsed.filter(isSummary) : null
-}
-
-export function saveIndex(index: ProjectSummary[]): boolean {
-  return write(INDEX_KEY, index)
-}
-
-export function loadWorkspace(): Workspace | null {
-  const parsed = read(WORKSPACE_KEY) as Workspace | null
-  if (!parsed || !Array.isArray(parsed.open)) return null
-  return {
-    open: parsed.open.filter(id => typeof id === 'string'),
-    active: typeof parsed.active === 'string' ? parsed.active : null
-  }
-}
-
-export function saveWorkspace(workspace: Workspace): boolean {
-  return write(WORKSPACE_KEY, workspace)
 }
 
 /** The single drawing saved before projects existed, if there still is one. */

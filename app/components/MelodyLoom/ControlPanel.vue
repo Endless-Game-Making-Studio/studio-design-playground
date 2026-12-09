@@ -120,7 +120,7 @@ const reverbPercent = computed({
     </UTooltip>
 
     <UTooltip :text="t('melodyLoom.controls.clear')">
-      <HoldToConfirm :label="t('melodyLoom.controls.clear')" @confirm="editor.clearGrid()" />
+      <HoldToConfirm :label="t('melodyLoom.controls.clear')" action="clear" @confirm="editor.clearGrid()" />
     </UTooltip>
 
     <div class="hidden grow xl:block" />

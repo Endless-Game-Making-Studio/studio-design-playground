@@ -326,7 +326,11 @@
     "holdToConfirm": {
       "instruction": "Hold for one second to {action}.",
       "holding": "Holding",
-      "completed": "Confirmed"
+      "completed": "Confirmed",
+      "hint": {
+        "delete": "Hold to delete",
+        "clear": "Hold to clear"
+      }
     },
     "tools": {
       "pencil": "Pencil",
@@ -686,20 +690,27 @@
     "library": {
       "title": "Assets",
       "searchPlaceholder": "Search assets…",
-      "allAssets": "All assets",
       "noResults": "No assets match your search.",
-      "addAriaLabel": "Add {name} to canvas"
+      "addAriaLabel": "Add {name} to canvas",
+      "pickPart": "Pick a part",
+      "pieces": "1 piece | {count} pieces",
+      "allParts": "All parts",
+      "backToParts": "Back to all parts",
+      "parts": "1 part | {count} parts",
+      "searchResults": "{pieces} in {parts}"
     },
     "canvas": {
-      "label": "PatchWorkShop composition canvas"
+      "label": "PatchWorkShop composition canvas",
+      "sizeLine": "{width} × {height} px · No layers | {width} × {height} px · 1 layer | {width} × {height} px · {count} layers"
     },
     "toolbar": {
       "undo": "Undo",
       "redo": "Redo",
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
-      "upscale": "Export upscale factor",
-      "exportPng": "Export PNG"
+      "save": "Save",
+      "pngImage": "PNG image",
+      "pngSize": "{width} × {height} px"
     },
     "layers": {
       "title": "Layers",
@@ -716,7 +727,46 @@
       "opacityLabel": "Opacity for {name}",
       "hide": "Hide layer",
       "show": "Show layer",
-      "delete": "Delete layer"
+      "delete": "Delete layer",
+      "deleteLabel": "Delete {name}"
+    },
+    "projects": {
+      "untitled": "Untitled {n}",
+      "tabsLabel": "Open projects",
+      "tabLabel": "{name}, {size}",
+      "rename": "Project name",
+      "close": "Close {name}",
+      "closeTooltip": "Close tab. The project stays saved.",
+      "closeNewTab": "Close the new project tab",
+      "new": "New project",
+      "newTab": "New project",
+      "newTitle": "New project",
+      "newSubtitle": "Give it a name. Every composition is 256 × 256 pixels.",
+      "nameLabel": "Name",
+      "saveHint": "Projects save on this computer while you work.",
+      "create": "Create project",
+      "listTitle": "Your projects",
+      "empty": "No projects yet. The ones you create show up here, even after you close their tab.",
+      "open": "Open {name}",
+      "switchTo": "Switch to {name}",
+      "openBadge": "Open",
+      "delete": "Delete {name}",
+      "edited": "Edited {when}",
+      "editedJustNow": "Edited just now"
+    },
+    "files": {
+      "open": "Open",
+      "openFile": "Open a file",
+      "project": "Project",
+      "projectType": "PatchWorkShop project",
+      "pngType": "PNG image"
+    },
+    "notice": {
+      "projectSaved": "Project saved",
+      "failedToSaveFile": "Couldn't save the file there. Pick another folder, or check that there's free space.",
+      "failedToOpenFile": "Couldn't open that file",
+      "skippedPieces": "Opened without {count} piece that isn't in the library | Opened without {count} pieces that aren't in the library",
+      "storageFull": "Couldn't save: this browser's storage is full. Save the project as a file, or delete projects you don't need."
     }
   },
   "melodyLoom": {

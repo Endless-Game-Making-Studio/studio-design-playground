@@ -336,7 +336,7 @@ Keyboard: one Tab stop (the selected cell, else the last one the arrows reached,
 ### 7.4 Kept colours
 
 - **10 slots** (`color.ts:96-97`), one set for the artist across all projects, never in a project file (`usePixelStitch.ts:150-153`; pinned `tests/e2e/pixel-stitch-colours.spec.ts:251-267`).
-- Persisted under storage key `pixel-stitch-kept-colors` as a 10-entry array of `"#RRGGBB"` or `null`; written immediately on every change (no debounce). On load, anything that isn't a 6-digit hex reads as empty (`app/composables/pixelStitch/persistence.ts:14`, `:152-167`, `usePixelStitch.ts:776-778`). The old key `pixel-stitch-palette` is deleted on startup and never read (`persistence.ts:15-17`, `:56`).
+- Persisted under storage key `pixel-stitch-kept-colors` as a 10-entry array of `"#RRGGBB"` or `null`; written immediately on every change (no debounce). On load, anything that isn't a 6-digit hex reads as empty (`app/composables/pixelStitch/persistence.ts:13`, `:101-116`, `usePixelStitch.ts:776-778`). The old key `pixel-stitch-palette` is deleted on startup and never read (`persistence.ts:14-16`, `:56`).
 - There is no "remove"; keeping onto a filled slot replaces it. Each keep shows notice "Colour kept" (`usePixelStitch.ts:590-596`).
 
 Interactions (`ColorPicker.vue:40-144`, `Swatch.vue`; pinned `tests/e2e/pixel-stitch-colours.spec.ts:134-249`):

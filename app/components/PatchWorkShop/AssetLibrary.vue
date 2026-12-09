@@ -1,151 +1,201 @@
 <script setup lang="ts">
-import type { TreeItem } from '@nuxt/ui'
-import { categoryGroups, sampleAssets } from '~/composables/patchWorkShop/assets'
-import type { LibraryAsset, SubcategoryItem } from '~/composables/patchWorkShop/types'
+import { findPart, libraryParts, searchLibrary } from '~/composables/patchWorkShop/library'
+import type { LibraryAsset } from '~/composables/patchWorkShop/types'
 import { usePatchWorkShopContext } from '~/composables/usePatchWorkShopContext'
+import { usePiecePlacingContext } from '~/composables/patchWorkShop/piecePlacing'
 
 const editor = usePatchWorkShopContext()
 const { t } = useI18n()
 
-// ─── Category / subcategory tree ───────────────────────────────────────────
-
-// Extends `TreeItem` with the bit of routing the source catalogue doesn't
-// carry on its own: a leaf either filters by category or by subcategory, while
-// a purely organisational node (e.g. "Wood" grouping the three Patchwork Wood
-// subcategories) only expands — it matches no asset on its own.
-interface FilterTreeItem extends TreeItem {
-  id: string
-  kind: 'category' | 'subcategory' | 'group'
-  filterValue?: string
-  children?: FilterTreeItem[]
-}
-
-function buildSubcategoryItem(item: string | SubcategoryItem, path: string): FilterTreeItem {
-  if (typeof item === 'string') {
-    return { id: `${path}/${item}`, label: item, kind: 'subcategory', filterValue: item }
-  }
-  return {
-    id: `${path}/${item.name}`,
-    label: item.name,
-    kind: 'group',
-    children: item.children?.map(child => buildSubcategoryItem(child, `${path}/${item.name}`))
-  }
-}
-
-const treeItems = computed<FilterTreeItem[]>(() => categoryGroups.map(group => ({
-  id: group.name,
-  label: group.name,
-  kind: 'category' as const,
-  filterValue: group.name,
-  children: group.subcategories.map(item => buildSubcategoryItem(item, group.name))
-})))
-
-function treeItemKey(item: FilterTreeItem) {
-  return item.id
-}
-
-const selectedNode = ref<FilterTreeItem>()
-const selectedCategory = ref<string | null>(null)
-const selectedSubcategory = ref<string | null>(null)
-
-// A "group" node (no `filterValue`) is pure navigation — selecting it expands
-// the branch without changing what the grid shows below.
-watch(selectedNode, (node) => {
-  if (!node || node.kind === 'group') return
-  if (node.kind === 'category') {
-    selectedCategory.value = node.filterValue ?? null
-    selectedSubcategory.value = null
-  } else {
-    selectedSubcategory.value = node.filterValue ?? null
-    selectedCategory.value = null
-  }
-})
-
-function clearFilter() {
-  selectedNode.value = undefined
-  selectedCategory.value = null
-  selectedSubcategory.value = null
-}
-
-// ─── Search + filtering ─────────────────────────────────────────────────────
-
 const query = ref('')
+// Kept while searching, so clearing the search goes back into the part the
+// builder had open.
+const openPartName = ref<string | null>(null)
 
-const filteredAssets = computed(() => {
-  let list = sampleAssets
-  if (selectedSubcategory.value) list = list.filter(asset => asset.subcategory === selectedSubcategory.value)
-  else if (selectedCategory.value) list = list.filter(asset => asset.category === selectedCategory.value)
+const searching = computed(() => query.value.trim() !== '')
+const searchGroups = computed(() => searchLibrary(query.value))
+const openPart = computed(() => findPart(openPartName.value))
 
-  const needle = query.value.trim().toLowerCase()
-  if (needle) list = list.filter(asset => asset.name.toLowerCase().includes(needle))
+const scroller = useTemplateRef<HTMLElement>('scroller')
+const view = computed(() => searching.value ? 'search' : (openPart.value?.name ?? 'parts'))
 
-  return list
+// ─── Sliding between levels ─────────────────────────────────────────────────
+
+// Opening a part pushes it in from the right and going back reverses that, so
+// the two levels read as side by side. Search results swap in place: they
+// follow every typed letter, and a slide per keystroke would only get in the
+// way. Set before the render that swaps the views, so the leaving one takes
+// the right exit.
+type Slide = 'forward' | 'back' | null
+const slide = ref<Slide>(null)
+
+watch(view, (next, previous) => {
+  if (scroller.value) scroller.value.scrollTop = 0
+  if (next === 'search' || previous === 'search') slide.value = null
+  else slide.value = next === 'parts' ? 'back' : 'forward'
 })
+
+// docs/animation.md: --duration-base and the ease-out-quint curve. Only under
+// motion-safe, so with reduced motion the views swap at once; the leaving one
+// is hidden straight away there instead of sharing the cell for a frame.
+const SLIDE_ACTIVE = 'motion-safe:transition-transform motion-safe:duration-(--duration-base) motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]'
+const slideClasses = computed(() => {
+  const forward = slide.value === 'forward'
+  return {
+    enterActiveClass: SLIDE_ACTIVE,
+    enterFromClass: forward ? 'motion-safe:translate-x-full' : 'motion-safe:-translate-x-full',
+    leaveActiveClass: `${SLIDE_ACTIVE} motion-reduce:hidden`,
+    leaveToClass: forward ? 'motion-safe:-translate-x-full' : 'motion-safe:translate-x-full'
+  }
+})
+
+// The view on its way out can't take clicks or focus, and isn't read out.
+function onBeforeLeave(element: Element) {
+  (element as HTMLElement).inert = true
+}
+
+// Read out politely as the search changes, since the results replace the
+// grid without moving focus out of the search box.
+const resultCount = computed(() => {
+  const groups = searchGroups.value
+  const pieces = groups.reduce((total, group) => total + group.pieces.length, 0)
+  return t('patchworkshop.library.searchResults', {
+    pieces: t('patchworkshop.library.pieces', pieces),
+    parts: t('patchworkshop.library.parts', groups.length)
+  })
+})
+
+// ─── Moving between levels ──────────────────────────────────────────────────
+
+// The control that was pressed goes away with its level, so focus moves to
+// the way back after opening a part, and to the part's card after going back.
+const breadcrumb = useTemplateRef<{ focus: () => void }>('breadcrumb')
+const partCards = new Map<string, HTMLElement>()
+
+function setPartCard(name: string, element: unknown) {
+  const el = (element as { $el?: HTMLElement } | null)?.$el ?? element
+  if (el instanceof HTMLElement) partCards.set(name, el)
+  else partCards.delete(name)
+}
+
+async function enterPart(name: string) {
+  openPartName.value = name
+  await nextTick()
+  breadcrumb.value?.focus()
+}
+
+async function leavePart() {
+  const name = openPartName.value
+  openPartName.value = null
+  await nextTick()
+  if (name) partCards.get(name)?.focus()
+}
 
 // ─── Placing an asset ───────────────────────────────────────────────────────
 
-function onDragStart(event: DragEvent, asset: LibraryAsset) {
-  event.dataTransfer?.setData('application/json', JSON.stringify(asset))
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy'
+// A click (or Enter) adds the piece at the board's centre; pressing and
+// dragging carries it to a spot on the board (see piecePlacing).
+const placing = usePiecePlacingContext()
+const { carried } = placing
+
+function onTilePress(event: PointerEvent, asset: LibraryAsset) {
+  placing.press(event, asset, (event.currentTarget as HTMLElement).querySelector('img'))
+}
+
+function onTileClick(asset: LibraryAsset) {
+  if (placing.consumeClick()) return
+  editor.addLayer(asset)
 }
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-3 overflow-hidden p-3.5">
-    <UInput
-      v-model="query"
-      icon="lucide:search"
-      :placeholder="t('patchworkshop.library.searchPlaceholder')"
-      :aria-label="t('patchworkshop.library.searchPlaceholder')"
-    />
-
-    <UButton
-      :label="t('patchworkshop.library.allAssets')"
-      icon="lucide:layout-grid"
-      color="neutral"
-      :variant="selectedNode ? 'ghost' : 'soft'"
-      block
-      class="justify-start"
-      @click="clearFilter"
-    />
-
-    <USeparator />
-
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-      <UTree
-        v-model="selectedNode"
-        :items="treeItems"
-        :get-key="treeItemKey"
+  <section class="flex h-full flex-col overflow-hidden" :aria-label="t('patchworkshop.library.title')">
+    <div class="flex shrink-0 flex-col gap-3 px-4 pt-4">
+      <UInput
+        v-model="query"
+        icon="lucide:search"
+        class="w-full"
+        :placeholder="t('patchworkshop.library.searchPlaceholder')"
+        :aria-label="t('patchworkshop.library.searchPlaceholder')"
       />
+      <PatchWorkShopLibraryBreadcrumb
+        v-if="!searching && openPart"
+        ref="breadcrumb"
+        :part="openPart.name"
+        :count="openPart.count"
+        @back="leavePart"
+      />
+    </div>
 
-      <USeparator />
+    <div ref="scroller" class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-3 pb-4">
+      <!-- Always there, so a screen reader hears each search's outcome: the
+           count only to the ear, "no match" on screen as well. -->
+      <div role="status">
+        <p v-if="searching && searchGroups.length === 0" class="text-[13px] text-tb-muted">
+          {{ t('patchworkshop.library.noResults') }}
+        </p>
+        <span v-else-if="searching" class="sr-only">{{ resultCount }}</span>
+      </div>
 
-      <p v-if="filteredAssets.length === 0" class="px-1 text-sm text-muted">
-        {{ t('patchworkshop.library.noResults') }}
-      </p>
-      <div v-else class="grid grid-cols-3 gap-2">
-        <!-- Raw button, not UButton: native `draggable`/`dragstart` need a
-             plain element carrying them directly, not a component's own
-             wrapper markup sitting between this and the drag image. -->
-        <button
-          v-for="asset in filteredAssets"
-          :key="asset.id"
-          type="button"
-          draggable="true"
-          class="flex aspect-square cursor-pointer items-center justify-center rounded-md border border-default bg-default p-1.5 transition-colors hover:border-primary hover:bg-elevated"
-          :aria-label="t('patchworkshop.library.addAriaLabel', { name: asset.name })"
-          @click="editor.addLayer(asset)"
-          @dragstart="onDragStart($event, asset)"
+      <!-- One grid cell holds both views while they slide, so neither jumps
+           and the panel keeps its height. -->
+      <div class="grid">
+        <Transition
+          v-bind="slideClasses"
+          :css="slide !== null"
+          @before-leave="onBeforeLeave"
         >
-          <img
-            :src="asset.imageUrl"
-            :alt="asset.name"
-            draggable="false"
-            class="max-h-full max-w-full object-contain"
-            style="image-rendering: pixelated"
-          >
-        </button>
+          <div v-if="searching" key="search" data-testid="library-view" class="col-start-1 row-start-1 flex flex-col gap-5">
+            <PatchWorkShopStyleSection
+              v-for="group in searchGroups"
+              :key="group.part"
+              :label="group.part"
+              :count="group.pieces.length"
+            >
+              <PatchWorkShopAssetTile
+                v-for="asset in group.pieces"
+                :key="asset.id"
+                :asset="asset"
+                :pressed="carried?.id === asset.id"
+                @click="onTileClick(asset)"
+                @pointerdown="onTilePress($event, asset)"
+              />
+            </PatchWorkShopStyleSection>
+          </div>
+
+          <div v-else-if="openPart" :key="openPart.name" data-testid="library-view" class="col-start-1 row-start-1 flex flex-col gap-5">
+            <PatchWorkShopStyleSection
+              v-for="style in openPart.styles"
+              :key="style.id"
+              :label="style.label"
+            >
+              <PatchWorkShopAssetTile
+                v-for="asset in style.pieces"
+                :key="asset.id"
+                :asset="asset"
+                :pressed="carried?.id === asset.id"
+                @click="onTileClick(asset)"
+                @pointerdown="onTilePress($event, asset)"
+              />
+            </PatchWorkShopStyleSection>
+          </div>
+
+          <div v-else key="parts" data-testid="library-view" class="col-start-1 row-start-1 flex flex-col gap-2">
+            <p class="text-xs font-medium text-tb-muted">
+              {{ t('patchworkshop.library.pickPart') }}
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <PatchWorkShopPartCard
+                v-for="part in libraryParts"
+                :key="part.name"
+                :ref="element => setPartCard(part.name, element)"
+                :part="part"
+                @click="enterPart(part.name)"
+              />
+            </div>
+          </div>
+        </Transition>
       </div>
     </div>
-  </div>
+  </section>
 </template>

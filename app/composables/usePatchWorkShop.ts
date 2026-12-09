@@ -1,5 +1,6 @@
-import type { Layer, LibraryAsset, Point } from '~/composables/patchWorkShop/types'
-import { MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
+import type { Layer, LibraryAsset, PatchWorkShopProjectData, Point } from '~/composables/patchWorkShop/types'
+import { DEFAULT_ZOOM, MAX_HISTORY_STEPS, MAX_ZOOM, MIN_ZOOM } from '~/composables/patchWorkShop/types'
+import { loadProject, onProjectSaveFailed, readLayers, saveProject, takeNewProject, toProjectData } from '~/composables/patchWorkShop/persistence'
 
 function cloneLayers(layers: Layer[]): Layer[] {
   return layers.map(layer => ({ ...layer, position: { ...layer.position } }))
@@ -9,12 +10,71 @@ function newLayerId() {
   return `layer-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
 
+export type NoticeColor = 'success' | 'error' | 'info'
+
+export interface Notice {
+  id: number
+  text: string
+  color: NoticeColor
+}
+
+/**
+ * A notice line's state: one message at a time, replacing the last, that
+ * clears itself. Long enough to read; errors stay longer, as in Pixel Stitch.
+ */
+export function useNoticeLine() {
+  const { t } = useI18n()
+  const notice = ref<Notice | null>(null)
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let serial = 0
+
+  const NOTICE_MS = 2600
+  const NOTICE_ERROR_MS = 5000
+
+  function showNotice(text: string, color: NoticeColor = 'success') {
+    if (timer) clearTimeout(timer)
+    notice.value = { id: ++serial, text, color }
+    timer = setTimeout(() => {
+      notice.value = null
+      timer = null
+    }, color === 'error' ? NOTICE_ERROR_MS : NOTICE_MS)
+  }
+
+  /** Shows `patchworkshop.notice.<key>`; `count` picks the plural form. */
+  function notify(key: string, color: NoticeColor = 'success', count?: number) {
+    const text = count === undefined
+      ? t(`patchworkshop.notice.${key}`)
+      : t(`patchworkshop.notice.${key}`, { count }, count)
+    showNotice(text, color)
+  }
+
+  onBeforeUnmount(() => {
+    if (timer) clearTimeout(timer)
+  })
+
+  return { notice, showNotice, notify }
+}
+
+export interface PatchWorkShopOptions {
+  /** The project this editor restores on mount and autosaves to. */
+  projectId?: string
+  /** Called after each autosave lands, with what was written. */
+  onSave?: (data: PatchWorkShopProjectData) => void
+  // Off for Storybook, where a story's sample pieces must not be written over
+  // a real project. Defaults to whether there is a project to save to.
+  persist?: boolean
+}
+
 /**
  * PatchWorkShop's scene state: the layer stack, selection, zoom/pan, the
- * undo/redo history and the single-layer clipboard. One instance per page,
- * shared with every panel underneath through `usePatchWorkShopContext`.
+ * undo/redo history and the single-layer clipboard. One instance per open
+ * project, shared with every panel underneath through
+ * `usePatchWorkShopContext`.
  */
-export function usePatchWorkShop() {
+export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
+  const { projectId, onSave } = options
+  const persist = !!projectId && (options.persist ?? true)
+  const { notice, showNotice, notify } = useNoticeLine()
   const layers = ref<Layer[]>([])
   const selectedLayerId = ref<string | null>(null)
 
@@ -26,7 +86,7 @@ export function usePatchWorkShop() {
 
   const selectedLayer = computed(() => findLayer(selectedLayerId.value))
 
-  const zoom = ref(1)
+  const zoom = ref(DEFAULT_ZOOM)
 
   function setZoom(next: number) {
     zoom.value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next))
@@ -80,6 +140,7 @@ export function usePatchWorkShop() {
   function addLayer(asset: LibraryAsset, position: Point = { x: 0, y: 0 }) {
     const layer: Layer = {
       id: newLayerId(),
+      assetId: asset.id,
       name: asset.name,
       imageUrl: asset.imageUrl,
       visible: true,
@@ -215,7 +276,87 @@ export function usePatchWorkShop() {
     pushHistory()
   }
 
+  // ─── Project ────────────────────────────────────────────────────────────
+
+  // Restored on mount rather than in the refs' initialisers: storage doesn't
+  // exist during SSR, and the server and the client would render different
+  // compositions. Undo starts from what was loaded, not from an empty board.
+  onMounted(async () => {
+    // A project just created or opened from a file brings its composition
+    // along, in case storage refused it.
+    const fresh = persist ? takeNewProject(projectId!) : undefined
+    const saved = fresh?.data ?? (persist ? loadProject(projectId!) : null)
+    // A fresh project's layers were read already; only what came from storage
+    // can still hold layers the library doesn't have.
+    let skipped = fresh?.skipped ?? 0
+    if (saved) {
+      const read = readLayers(saved)
+      layers.value = read.layers
+      if (!fresh) skipped = read.skipped
+      history.value = [cloneLayers(layers.value)]
+      historyIndex.value = 0
+    }
+    if (fresh && !fresh.saved) saveFailed()
+    else if (skipped) notify('skippedPieces', 'info', skipped)
+
+    // Loading writes into the layers the autosave watches, but it is not an
+    // edit. Saving it back would mark the project "edited just now" every
+    // time its tab opens.
+    await nextTick()
+    if (autoSaveTimer) clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+  })
+
+  // Debounced: a drag moves a layer on every pointer move.
+  const AUTOSAVE_MS = 1000
+  let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+
+  // A failed save is said once per run of failures, not on every change: the
+  // notice line would otherwise repeat the same error as long as someone
+  // keeps building. The next save that lands resets it.
+  let saveFailing = false
+
+  function saveFailed() {
+    if (saveFailing) return
+    saveFailing = true
+    notify('storageFull', 'error')
+  }
+
+  // A host that writes in the background only learns a save failed after
+  // `saveProject` returned, and reports it here instead.
+  if (persist) onScopeDispose(onProjectSaveFailed(projectId!, saveFailed))
+
+  function saveNow() {
+    if (autoSaveTimer) clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+    if (!persist) return
+    const data = toProjectData(layers.value)
+    if (saveProject(projectId!, data)) {
+      saveFailing = false
+      onSave?.(data)
+    } else {
+      saveFailed()
+    }
+  }
+
+  watch(layers, () => {
+    if (!persist) return
+    if (autoSaveTimer) clearTimeout(autoSaveTimer)
+    autoSaveTimer = setTimeout(saveNow, AUTOSAVE_MS)
+  }, { deep: true })
+
+  // Closing a tab unmounts its editor. A change still waiting on the debounce
+  // is written now, or a piece placed in the last second would be lost.
+  onBeforeUnmount(() => {
+    if (autoSaveTimer) saveNow()
+  })
+
   return {
+    notice,
+    showNotice,
+    notify,
+    saveFailed,
+
     layers,
     findLayer,
     selectedLayerId,

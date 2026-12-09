@@ -221,6 +221,19 @@ test('a project can be renamed from its tab', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pixel-stitch-projects'))).toContain('Final sprite')
 })
 
+test('F2 puts the cursor in the tab\'s name, and Escape keeps the old name', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Draft')
+  const field = page.getByRole('textbox', { name: 'Project name' })
+  await tab(page, 'Draft').focus()
+  await page.keyboard.press('F2')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Scrap')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveCount(0)
+  await expect(tab(page, 'Draft')).toBeFocused()
+})
+
 test('deleting an open project closes its tab and removes it from storage', async ({ page }) => {
   await openTool(page)
   await createProject(page, 'Doomed')
@@ -238,6 +251,34 @@ test('deleting an open project closes its tab and removes it from storage', asyn
   await expect.poll(() => storedPixels(page, 'Doomed')).toBe(-1)
   const leftovers = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('pixel-stitch-project:')).length)
   expect(leftovers).toBe(1)
+})
+
+test('a quick click or key tap on a project\'s delete shows the hold hint and deletes nothing', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Kept')
+  await page.getByRole('button', { name: 'New project' }).click()
+  const remove = page.getByRole('button', { name: 'Delete Kept' })
+  const hint = page.locator('[data-slot="content"]').filter({ hasText: 'Hold to delete' })
+
+  await remove.click()
+  await expect(hint).toBeVisible()
+  await expect(remove.locator('[role="status"]')).toHaveText('Hold to delete')
+  await expect(hint).toBeHidden({ timeout: 4000 })
+
+  await remove.focus()
+  await page.keyboard.press(' ')
+  await expect(hint).toBeVisible()
+  await expect(remove).toBeFocused()
+
+  await page.waitForTimeout(1200)
+  await expect(tab(page, 'Kept')).toHaveCount(1)
+  await expect.poll(() => storedPixels(page, 'Kept')).not.toBe(-1)
+
+  await remove.hover()
+  await page.mouse.down()
+  await page.waitForTimeout(1500)
+  await page.mouse.up()
+  await expect(tab(page, 'Kept')).toHaveCount(0)
 })
 
 test('a drawing from before projects existed opens as "Untitled 1"', async ({ page }) => {
