@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { addAsset, createProject, openEditor, openTool, panel, storedProject, tab } from './patchworkshop.helpers'
+import { addAsset, createProject, openEditor, openTool, panel, seedStorage, showStartScreen, storedProject, tab } from './patchworkshop.helpers'
 
 // Project files and notices (ticket #90): Save → Project writes a `.tpw`,
 // Open and "Open a file" open one in a new tab, the PNG is named after the
@@ -102,6 +102,7 @@ test('a saved file opens in a new tab with the same layers, from the editor and 
 
 test('a file that isn\'t a project says so and opens nothing', async ({ page }) => {
   await openTool(page)
+  await showStartScreen(page)
   await chooseFile(page, 'Open a file', { name: 'notes.tpw', text: 'shopping list' })
   await expect(notice(page)).toHaveText('Couldn\'t open that file')
   await expect(page.getByRole('tab', { name: 'New project', exact: true })).toHaveAttribute('aria-selected', 'true')
@@ -183,6 +184,7 @@ async function allowWrites(page: Page) {
 
 test('a project the list couldn\'t take says so, and is listed after a reload once the list saves again', async ({ page }) => {
   await openTool(page)
+  await showStartScreen(page)
   await refuseWrites(page, 'patchworkshop-projects')
   const file = { version: 1, canvasSize: 256, layers: [piece('a', 'p1-3')] }
   await chooseFile(page, 'Open a file', { name: 'Lost Cottage.tpw', text: JSON.stringify(file) })
@@ -212,24 +214,39 @@ test('a rename the list couldn\'t save shows the storage notice', async ({ page 
 
 test('a project storage refuses on Create opens with the storage notice', async ({ page }) => {
   await openTool(page)
+  await showStartScreen(page)
   await refuseWrites(page)
   await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await expect(tab(page, 'Untitled 2')).toHaveAttribute('aria-selected', 'true')
+  await expect(sizeLine(page)).toHaveText('256 × 256 px · No layers')
+  await expect(notice(page)).toHaveText(STORAGE_FULL)
+})
+
+test('a first visit whose project storage refuses still opens it, with the storage notice', async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key.startsWith('patchworkshop-')) throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    }
+  })
+  await openTool(page)
+  await expect(tab(page, 'Untitled 1')).toHaveAttribute('aria-selected', 'true')
   await expect(sizeLine(page)).toHaveText('256 × 256 px · No layers')
   await expect(notice(page)).toHaveText(STORAGE_FULL)
 })
 
 test('a stored project with a piece the library doesn\'t have says so when it opens', async ({ page }) => {
-  await page.goto('/make/patchworkshop')
-  await page.evaluate((layers) => {
-    const project = { version: 1, canvasSize: 256, layers }
-    localStorage.setItem('patchworkshop-projects', JSON.stringify([
+  const project = { version: 1, canvasSize: 256, layers: [piece('a', 'p1-3'), piece('b', 'no-such-asset')] }
+  await seedStorage(page, {
+    'patchworkshop-projects': [
       { id: 'kept', name: 'Kept Cottage', createdAt: 1, updatedAt: 2 },
       { id: 'closed', name: 'Closed Cottage', createdAt: 1, updatedAt: 1 }
-    ]))
-    localStorage.setItem('patchworkshop-project:kept', JSON.stringify(project))
-    localStorage.setItem('patchworkshop-project:closed', JSON.stringify(project))
-    localStorage.setItem('patchworkshop-workspace', JSON.stringify({ open: ['kept'], active: 'kept' }))
-  }, [piece('a', 'p1-3'), piece('b', 'no-such-asset')])
+    ],
+    'patchworkshop-project:kept': project,
+    'patchworkshop-project:closed': project,
+    'patchworkshop-workspace': { open: ['kept'], active: 'kept' }
+  })
   const skipped = 'Opened without 1 piece that isn\'t in the library'
 
   // A tab restored on load.

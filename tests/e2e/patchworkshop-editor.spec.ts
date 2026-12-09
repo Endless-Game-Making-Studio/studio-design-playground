@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { addAsset, openEditor } from './patchworkshop.helpers'
+import { addAsset, createProject, openEditor } from './patchworkshop.helpers'
 
 // The Threadbare editor shell (ticket #87): the Void header, the zoom stepper
 // that opens at 200%, the size line under the board, holding to delete, and
@@ -118,6 +118,7 @@ test('2× downloads a 512 × 512 PNG', async ({ page }) => {
 
 test('Create project puts focus in the editor, on the asset search', async ({ page }) => {
   await openEditor(page)
+  await createProject(page)
   await expect(page.getByRole('textbox', { name: 'Search assets…' })).toBeFocused()
 })
 
