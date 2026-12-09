@@ -763,6 +763,7 @@
     },
     "notice": {
       "projectSaved": "Project saved",
+      "projectOpened": "Project opened",
       "failedToSaveFile": "Couldn't save the file there. Pick another folder, or check that there's free space.",
       "failedToOpenFile": "Couldn't open that file",
       "skippedPieces": "Opened without {count} piece that isn't in the library | Opened without {count} pieces that aren't in the library",

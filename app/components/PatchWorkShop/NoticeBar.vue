@@ -25,9 +25,11 @@ const ICON = {
 </script>
 
 <template>
-  <!-- The strip keeps its height whether or not there is anything to say, so
-       the board above it does not shift each time a notice comes and goes. -->
-  <div class="flex h-7 shrink-0 items-center justify-end px-4" aria-live="polite" aria-atomic="true">
+  <!-- The strip keeps one line's height whether or not there is anything to
+       say, so the board above it does not shift each time a short notice
+       comes and goes. A notice too long for one line wraps, and the strip
+       grows with it rather than spilling over the board or off the screen. -->
+  <div class="flex min-h-7 shrink-0 items-center justify-end px-4 py-1" aria-live="polite" aria-atomic="true">
     <AnimatePresence>
       <Motion
         v-if="notice"
@@ -36,11 +38,12 @@ const ICON = {
         :animate="{ opacity: 1, y: 0 }"
         :exit="{ opacity: 0, y: -4 }"
         :transition="{ duration: 0.18 }"
-        class="flex items-center gap-1.5 text-[13px]"
+        class="flex items-start gap-1.5 text-[13px] leading-5"
         :class="INK[notice.color]"
         data-testid="notice"
       >
-        <Icon :name="ICON[notice.color]" class="size-3.5" />
+        <!-- Centred on the first line, and kept whole when the text wraps. -->
+        <Icon :name="ICON[notice.color]" class="mt-[3px] size-3.5 shrink-0" />
         <span>{{ notice.text }}</span>
       </Motion>
     </AnimatePresence>

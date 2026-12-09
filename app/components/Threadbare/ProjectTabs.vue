@@ -64,6 +64,12 @@ function onTabKeyDown(event: KeyboardEvent, id: string) {
   nextTick(() => tabRefs.get(next)?.focus())
 }
 
+function focusTab(id: string) {
+  tabRefs.get(id)?.focus()
+}
+
+defineExpose({ focusTab })
+
 // ─── Rename ─────────────────────────────────────────────────────────────────
 
 const renaming = ref<string | null>(null)

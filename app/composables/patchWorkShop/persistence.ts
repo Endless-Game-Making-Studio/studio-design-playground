@@ -141,6 +141,8 @@ interface NewProject {
   data: PatchWorkShopProjectData
   skipped: number
   saved: boolean
+  /** Came from a file, so its editor says it opened. */
+  opened?: boolean
 }
 
 // What a new tab's editor needs from the create or open that made it: how
@@ -180,6 +182,6 @@ export async function openProjectFileInNewTab(
   const { layers, skipped } = readLayers(file.data)
   const data = toProjectData(layers)
   const { id, saved } = projects.importProject(file.name, data)
-  handOffNewProject(id, { data, skipped, saved })
+  handOffNewProject(id, { data, skipped, saved, opened: true })
   return 'opened'
 }

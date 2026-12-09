@@ -2,7 +2,7 @@
 import type { PatchWorkShopProjectData } from '~/composables/patchWorkShop/types'
 import { emptyProjectData, handOffNewProject, loadProject, openProjectFileInNewTab, preloadProject } from '~/composables/patchWorkShop/persistence'
 import { PROJECT_NAME_MAX } from '~/composables/toolProjects/store'
-import { usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
+import { useFocusOpenedProject, usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
 import { useNoticeLine } from '~/composables/usePatchWorkShop'
 
 /**
@@ -44,11 +44,16 @@ function create() {
 // that couldn't be read, or a project list storage refused. A file that
 // opens leaves this screen for its tab.
 const { notice, notify } = useNoticeLine()
+const focusOpened = useFocusOpenedProject()
 
 watch(projects.listSaveFailures, () => notify('storageFull', 'error'))
 
+// By the time a file has opened this screen is gone, its tab in front: an emit
+// from an unmounted component is dropped, so the tool's focus is called instead.
 async function openFile() {
-  if (await openProjectFileInNewTab(projects, t) === 'failed') notify('failedToOpenFile', 'error')
+  const result = await openProjectFileInNewTab(projects, t)
+  if (result === 'failed') notify('failedToOpenFile', 'error')
+  else if (result === 'opened') focusOpened()
 }
 
 // ─── List ───────────────────────────────────────────────────────────────────

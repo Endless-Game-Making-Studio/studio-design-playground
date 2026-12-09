@@ -46,3 +46,19 @@ export function usePatchWorkShopProjectsContext(): PatchWorkShopProjects {
   if (!projects) throw new Error('PatchWorkShop project tabs must be rendered inside the PatchWorkShop page')
   return projects
 }
+
+const FOCUS_OPENED_KEY: InjectionKey<() => void> = Symbol('patchworkshop-focus-opened')
+
+/**
+ * What to focus once a project file has opened in a new tab. The tool owns
+ * the tab strip, so it hands this down to the two places a file is opened.
+ */
+export function provideFocusOpenedProject(focus: () => void) {
+  provide(FOCUS_OPENED_KEY, focus)
+}
+
+// A story renders the start screen or an editor without the tab strip, so
+// there is nothing to focus there.
+export function useFocusOpenedProject(): () => void {
+  return inject(FOCUS_OPENED_KEY, () => {})
+}

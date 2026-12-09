@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { addAsset, createProject, openEditor, openTool, panel, seedStorage, showStartScreen, storedProject, tab } from './patchworkshop.helpers'
+import { expectNoticeFits } from './notice-fit.helpers'
 
 // Project files and notices (ticket #90): Save → Project writes a `.tpw`,
 // Open and "Open a file" open one in a new tab, the PNG is named after the
@@ -100,6 +101,24 @@ test('a saved file opens in a new tab with the same layers, from the editor and 
   await expect(sizeLine(page)).toHaveText('256 × 256 px · 2 layers')
 })
 
+test('a file that opens takes focus to its new tab and says it opened', async ({ page }) => {
+  await openTool(page)
+  await createProject(page, 'Blue Cottage')
+  await addAsset(page, 'Blue House')
+  const text = (await saveProjectFile(page, 'Blue Cottage.tpw')).toString('utf8')
+
+  await chooseFile(page, 'Open', { name: 'Garden Shed.tpw', text })
+  await expect(tab(page, 'Garden Shed')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab(page, 'Garden Shed')).toBeFocused()
+  await expect(notice(page)).toHaveText('Project opened')
+
+  await page.getByRole('button', { name: 'New project', exact: true }).click()
+  await chooseFile(page, 'Open a file', { name: 'Tool Shed.tpw', text })
+  await expect(tab(page, 'Tool Shed')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab(page, 'Tool Shed')).toBeFocused()
+  await expect(notice(page)).toHaveText('Project opened')
+})
+
 test('a file that isn\'t a project says so and opens nothing', async ({ page }) => {
   await openTool(page)
   await showStartScreen(page)
@@ -180,6 +199,27 @@ async function refuseWrites(page: Page, prefix = '') {
 
 async function allowWrites(page: Page) {
   await page.evaluate(() => { (window as unknown as { refusedPrefix: string | null }).refusedPrefix = null })
+}
+
+// The longest notice, in the language that makes it longest, at the widths
+// the tool supports: it wraps inside its strip instead of spilling over the
+// board or off the bottom of the window.
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+  test(`the storage notice in Spanish stays whole at ${viewport.width} wide`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize(viewport)
+    await context.addCookies([{ name: 'i18n_redirected', value: 'es', url: baseURL! }])
+    await page.addInitScript(() => {
+      const setItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key.startsWith('patchworkshop-')) throw new DOMException('Quota exceeded', 'QuotaExceededError')
+        setItem.call(this, key, value)
+      }
+    })
+    await openTool(page)
+    await expect(notice(page)).toHaveText('No se pudo guardar: el almacenamiento de este navegador está lleno. Guarda el proyecto como archivo o elimina los proyectos que no necesites.')
+    const fit = await expectNoticeFits(notice(page))
+    if (viewport.width === 390) expect(fit.height).toBeGreaterThan(40)
+  })
 }
 
 test('a project the list couldn\'t take says so, and is listed after a reload once the list saves again', async ({ page }) => {

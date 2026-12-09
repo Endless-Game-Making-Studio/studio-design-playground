@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectNoticeFits } from './notice-fit.helpers'
 
 // Pixel Stitch with several projects, each in its own tab (issue #32). Every
 // test starts in a fresh browser context, so storage is empty unless the test
@@ -356,4 +357,24 @@ test('a save that does not fit in storage says so', async ({ page }) => {
   })
   await draw(page)
   await expect(panel(page).getByText("Couldn't save: this browser's storage is full.", { exact: false })).toBeVisible()
+})
+
+test('a notice longer than the board is wide wraps inside its strip', async ({ page }) => {
+  // At 1024 the panels leave the board area too narrow for this notice on
+  // one line, on the web and on the desktop alike.
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await openTool(page)
+  await createProject(page, 'Too big')
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key.startsWith('pixel-stitch-project:')) throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      return original.call(this, key, value)
+    }
+  })
+  await draw(page)
+  const text = panel(page).getByText("Couldn't save: this browser's storage is full.", { exact: false })
+  await expect(text).toBeVisible()
+  const fit = await expectNoticeFits(text.locator('..'))
+  expect(fit.height).toBeGreaterThan(30)
 })

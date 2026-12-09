@@ -1,8 +1,19 @@
 <script setup lang="ts">
-import { providePatchWorkShopProjects, usePatchWorkShopProjects } from '~/composables/usePatchWorkShopProjects'
+import { provideFocusOpenedProject, providePatchWorkShopProjects, usePatchWorkShopProjects } from '~/composables/usePatchWorkShopProjects'
 
 const projects = usePatchWorkShopProjects()
 providePatchWorkShopProjects(projects)
+
+// A file opens in a new tab and leaves the control that asked for it behind,
+// hidden with the tab it was on or gone with the start screen. Focus moves to
+// the new tab, so a screen reader names the project that just opened.
+const tabs = useTemplateRef<{ focusTab: (id: string) => void }>('tabs')
+
+provideFocusOpenedProject(async () => {
+  await nextTick()
+  const id = projects.activeId.value
+  if (id) tabs.value?.focusTab(id)
+})
 
 // Create project takes its button away with the start screen, so focus goes
 // into the new project's editor once that has rendered.
@@ -25,7 +36,7 @@ async function focusEditor(id: string) {
       <template v-if="projects.ready.value">
         <!-- No size chip on the tabs: every composition is 256 × 256. -->
         <ThreadbareVoidHeader tool-name="PatchWorkShop">
-          <ThreadbareProjectTabs :projects="projects" i18n-prefix="patchworkshop.projects" />
+          <ThreadbareProjectTabs ref="tabs" :projects="projects" i18n-prefix="patchworkshop.projects" />
         </ThreadbareVoidHeader>
 
         <PatchWorkShopStartScreen
