@@ -23,6 +23,9 @@ const problem = ref<string | null>(null)
 
 const map = useTemplateRef<{ stepZoom: (direction: 1 | -1) => void, reset: () => void }>('map')
 
+let stopWatching: (() => void) | undefined
+let unmounted = false
+
 onMounted(async () => {
   try {
     sprites.value = await town.listSprites()
@@ -31,6 +34,16 @@ onMounted(async () => {
   } finally {
     loaded.value = true
   }
+  // Other people's houses appear and move while the map is open.
+  if (unmounted) return
+  stopWatching = town.watchSprites?.((list) => {
+    sprites.value = list
+  })
+})
+
+onBeforeUnmount(() => {
+  unmounted = true
+  stopWatching?.()
 })
 
 const hasMine = computed(() => sprites.value.some(sprite => sprite.mine))
@@ -59,6 +72,20 @@ async function move(id: string, position: Point) {
 
 const saving = ref(false)
 
+/**
+ * A house's image, asked for with CORS: the shared town keeps them on another
+ * site, and without it the canvas they're drawn on can't be saved.
+ */
+function loadHouse(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('Image failed to load'))
+    image.src = src
+  })
+}
+
 /** The whole map at its own size, houses drawn as they are placed. */
 async function renderTown(): Promise<Blob> {
   const canvas = document.createElement('canvas')
@@ -69,7 +96,7 @@ async function renderTown(): Promise<Blob> {
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(await loadImage(FRAYS_END_BACKGROUND), 0, 0)
   const ordered = [...sprites.value.filter(sprite => !sprite.mine), ...sprites.value.filter(sprite => sprite.mine)]
-  const images = await Promise.all(ordered.map(sprite => loadImage(sprite.imageUrl)))
+  const images = await Promise.all(ordered.map(sprite => loadHouse(sprite.imageUrl)))
   ordered.forEach((sprite, index) => {
     const image = images[index]!
     ctx.drawImage(image, Math.round(FRAYS_END_WIDTH / 2 + sprite.position.x - image.width / 2), Math.round(FRAYS_END_HEIGHT / 2 + sprite.position.y - image.height / 2))

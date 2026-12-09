@@ -198,7 +198,9 @@ const draggingHouse = computed(() => dragged.value !== null)
         class="absolute inset-0 size-full [image-rendering:pixelated]"
       >
       <template v-for="sprite in drawOrder" :key="sprite.id">
-        <!-- Your houses take focus and move with the arrow keys too. -->
+        <!-- Your houses take focus and move with the arrow keys too. The
+             houses load with CORS, as "Save Fray's End image" loads them
+             again for a canvas and must not get a cached non-CORS copy. -->
         <button
           v-if="sprite.mine"
           type="button"
@@ -209,12 +211,13 @@ const draggingHouse = computed(() => dragged.value !== null)
           :style="{ left: `${FRAYS_END_WIDTH / 2 + positionOf(sprite).x}px`, top: `${FRAYS_END_HEIGHT / 2 + positionOf(sprite).y}px` }"
           @keydown="nudge(sprite, $event)"
         >
-          <img :src="sprite.imageUrl" alt="" draggable="false" class="block max-w-none [image-rendering:pixelated]">
+          <img :src="sprite.imageUrl" alt="" crossorigin="anonymous" draggable="false" class="block max-w-none [image-rendering:pixelated]">
         </button>
         <img
           v-else
           :src="sprite.imageUrl"
           :alt="t('patchworkshop.fraysEnd.house')"
+          crossorigin="anonymous"
           draggable="false"
           class="absolute max-w-none -translate-x-1/2 -translate-y-1/2 [image-rendering:pixelated]"
           :style="{ left: `${FRAYS_END_WIDTH / 2 + sprite.position.x}px`, top: `${FRAYS_END_HEIGHT / 2 + sprite.position.y}px` }"

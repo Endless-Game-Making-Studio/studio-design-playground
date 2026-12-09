@@ -43,6 +43,11 @@ export interface FraysEndAdapter {
   moveSprite(id: string, position: Point): Promise<void>
   /** Takes every house off the map. False when the admin code is wrong. */
   clearSprites(adminCode: string): Promise<boolean>
+  /**
+   * Calls `onChange` with the whole list whenever someone changes the town.
+   * Returns the way to stop. A town only this browser sees leaves it out.
+   */
+  watchSprites?(onChange: (sprites: FraysEndSprite[]) => void): () => void
 }
 
 export class FraysEndCodeError extends Error {}
