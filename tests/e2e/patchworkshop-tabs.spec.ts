@@ -36,6 +36,8 @@ test('switching tabs keeps each tab\'s zoom and undo history', async ({ page }) 
 
 test('the new-project tab can be closed only when another tab is open', async ({ page }) => {
   await openTool(page)
+  // Closing the project the first visit made leaves only the new-project tab.
+  await page.getByRole('button', { name: 'Close Untitled 1' }).click()
   await expect(newTab(page)).toHaveAttribute('aria-selected', 'true')
   await expect(closeNewTab(page)).toHaveCount(0)
   await expect(plus(page)).toHaveCount(0)
@@ -63,8 +65,11 @@ test('closing every tab returns to the start screen and keeps the projects', asy
   await addAsset(page, 'Blue House')
 
   await page.getByRole('button', { name: 'Close House A' }).click()
+  // "Untitled 1", the project the first visit made, is the last tab.
+  await page.getByRole('button', { name: 'Close Untitled 1' }).click()
   await expect(newTab(page)).toHaveAttribute('aria-selected', 'true')
   await expect(closeNewTab(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Open House A', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open Untitled 1', exact: true })).toBeVisible()
   expect((await storedProject(page, 'House A'))?.layers.length).toBe(1)
 })

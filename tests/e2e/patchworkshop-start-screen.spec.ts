@@ -34,6 +34,16 @@ async function seed(page: Page, projects: Seed[], workspace: { open: string[], a
   }, { index, data, workspace })
 }
 
+// A first visit opens a new "Untitled 1", and only a delete in that visit
+// leaves the list empty: an empty list on load gets a new project again.
+async function deleteFirstVisitProject(page: Page) {
+  await page.getByRole('button', { name: 'Close Untitled 1' }).click()
+  await page.getByRole('button', { name: 'Delete Untitled 1' }).hover()
+  await page.mouse.down()
+  await expect(listRow(page, 'Untitled 1')).toHaveCount(0)
+  await page.mouse.up()
+}
+
 test('the name field suggests the next free name, selected, with a 40-character counter', async ({ page }) => {
   await seed(page, [{ id: 'a', name: 'Untitled 3', daysAgo: 1 }, { id: 'b', name: 'Barn', daysAgo: 2 }])
   await openTool(page)
@@ -60,7 +70,8 @@ test('creating a project opens it as a tab and lists it', async ({ page }) => {
   await expect.poll(() => storedProject(page, 'Red Mill')).toMatchObject({ version: 1, canvasSize: 256, layers: [] })
   await plus(page).click()
   await expect(listRow(page, 'Red Mill').getByTestId('project-meta')).toHaveText('Open · Edited just now')
-  await expect(page.getByTestId('project-name')).toHaveValue('Untitled 1')
+  // "Untitled 1" is the project the first visit made.
+  await expect(page.getByTestId('project-name')).toHaveValue('Untitled 2')
 })
 
 test('the list shows the most recently edited first, with how long ago', async ({ page }) => {
@@ -129,7 +140,9 @@ test('deleting an open project closes its tab before its storage goes', async ({
       return removeItem.call(this, key)
     }
   })
+  // Without the first-visit project, Doomed Hut is the only one there is.
   await openTool(page)
+  await deleteFirstVisitProject(page)
   await createProject(page, 'Doomed Hut')
   const id = await page.evaluate(() => (JSON.parse(localStorage.getItem('patchworkshop-projects') ?? '[]') as { id: string }[])[0]!.id)
 
@@ -152,6 +165,7 @@ test('deleting an open project closes its tab before its storage goes', async ({
 
 test('with no projects, the list says so', async ({ page }) => {
   await openTool(page)
+  await deleteFirstVisitProject(page)
 
   await expect(page.getByTestId('project-list')).toHaveCount(0)
   await expect(page.getByText('No projects yet. The ones you create show up here, even after you close their tab.')).toBeVisible()

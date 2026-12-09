@@ -76,6 +76,8 @@ test('inside Windows: the count, ten styles from Wood Round Closed, and back to 
 
   const back = library(page).getByRole('button', { name: 'Back to all parts' })
   await expect(back).toBeVisible()
+  // The part cards stay on the page while Windows slides in over them.
+  await expect(library(page).getByTestId('library-view')).toHaveCount(1)
   await expect(library(page).getByText('Windows', { exact: true })).toBeVisible()
   await expect(library(page).getByText('70', { exact: true })).toBeVisible()
   await expect(sections(page)).toHaveCount(10)
