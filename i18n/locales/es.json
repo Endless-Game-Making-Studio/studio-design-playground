@@ -763,6 +763,7 @@
     },
     "notice": {
       "projectSaved": "Proyecto guardado",
+      "projectOpened": "Proyecto abierto",
       "failedToSaveFile": "No se pudo guardar el archivo ahí. Elige otra carpeta o comprueba que haya espacio libre.",
       "failedToOpenFile": "No se pudo abrir ese archivo",
       "skippedPieces": "Abierto sin {count} pieza que no está en la biblioteca | Abierto sin {count} piezas que no están en la biblioteca",

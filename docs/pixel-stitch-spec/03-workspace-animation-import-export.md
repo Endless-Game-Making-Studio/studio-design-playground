@@ -276,7 +276,7 @@ There are no other image import paths in the editor: no drag-and-drop of files a
 
 ## 9. Notices (`NB`, `ED:80-113`)
 
-- One line at the foot of the canvas area, 28 px tall even when empty, right-aligned, 13 px text with an icon: success = check (muted ink), info = info icon (muted ink), error = triangle-alert in the error red (`NB:13-45`). Fades in 4 px up, out 4 px further up, 0.18 s (`NB:33-37`). Announced politely to screen readers.
+- A strip at the foot of the canvas area, at least 28 px tall even when empty (4 px padding above and below one 20 px line), right-aligned, 13 px text with a 14 px icon centred on the first line. A notice too long for the width wraps, and the strip grows with it (the canvas above gives up the height), so no line is clipped or drawn over the board; the icon never shrinks. Icons: success = check (muted ink), info = info icon (muted ink), error = triangle-alert in the error red (`NB:13-48`). Fades in 4 px up, out 4 px further up, 0.18 s (`NB:36-39`). Announced politely to screen readers.
 - A new notice replaces the current one immediately. It clears after **2600 ms** (success/info) or **5000 ms** (error) (`ED:93-105`).
 
 Notices raised by this part's features:

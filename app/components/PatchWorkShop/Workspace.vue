@@ -2,7 +2,7 @@
 import type { DropdownMenuItem, TabsItem } from '@nuxt/ui'
 import { usePatchWorkShop } from '~/composables/usePatchWorkShop'
 import { providePatchWorkShop } from '~/composables/usePatchWorkShopContext'
-import { usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
+import { useFocusOpenedProject, usePatchWorkShopProjectsContext } from '~/composables/usePatchWorkShopProjects'
 import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/patchWorkShop/types'
 import { exportCompositionToPng } from '~/composables/patchWorkShop/pngExport'
 import { openProjectFileInNewTab, pngFileName, projectFileName, saveProjectFile, toProjectData } from '~/composables/patchWorkShop/persistence'
@@ -58,6 +58,7 @@ function stepZoom(direction: 1 | -1) {
 // ─── Files ──────────────────────────────────────────────────────────────────
 
 const projectName = computed(() => projects.byId(props.projectId)?.name ?? '')
+const focusOpened = useFocusOpenedProject()
 
 const PNG_SCALES = [1, 2, 4, 8]
 
@@ -87,7 +88,9 @@ async function saveAsProjectFile() {
 }
 
 async function openFile() {
-  if (await openProjectFileInNewTab(projects, t) === 'failed') editor.notify('failedToOpenFile', 'error')
+  const result = await openProjectFileInNewTab(projects, t)
+  if (result === 'failed') editor.notify('failedToOpenFile', 'error')
+  else if (result === 'opened') focusOpened()
 }
 
 type SaveItem = DropdownMenuItem & { hint?: string }

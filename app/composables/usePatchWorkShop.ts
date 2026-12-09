@@ -298,6 +298,7 @@ export function usePatchWorkShop(options: PatchWorkShopOptions = {}) {
     }
     if (fresh && !fresh.saved) saveFailed()
     else if (skipped) notify('skippedPieces', 'info', skipped)
+    else if (fresh?.opened) notify('projectOpened')
 
     // Loading writes into the layers the autosave watches, but it is not an
     // edit. Saving it back would mark the project "edited just now" every
