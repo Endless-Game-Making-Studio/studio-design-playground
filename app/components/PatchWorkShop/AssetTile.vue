@@ -23,14 +23,14 @@ const { t } = useI18n()
 
 <template>
   <UTooltip :text="asset.name" :content="{ side: 'bottom' }">
-    <!-- Raw button, not UButton: native `draggable`/`dragstart` need a plain
-         element carrying them directly, and the tile is art, not a labelled
-         control. -->
+    <!-- Raw button, not UButton: the tile is art, not a labelled control.
+         `data-vaul-no-drag` keeps the bottom sheet still while a piece is
+         carried out of it. -->
     <button
       v-bind="$attrs"
       type="button"
-      draggable="true"
-      class="stitch relative grid aspect-square w-full cursor-pointer place-items-center rounded-[6px] border-2 border-tb-ink p-0.5 text-tb-ink transition-[background-color,box-shadow] [--tb-stitch-color:var(--tb-stitch-dark)] [--tw-border-style:var(--tb-outline-style)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus focus-visible:before:block"
+      data-vaul-no-drag
+      class="stitch relative grid aspect-square w-full cursor-pointer place-items-center rounded-[6px] border-2 border-tb-ink p-0.5 text-tb-ink transition-[background-color,box-shadow] select-none [-webkit-touch-callout:none] [--tb-stitch-color:var(--tb-stitch-dark)] [--tw-border-style:var(--tb-outline-style)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tb-focus focus-visible:before:block"
       :class="pressed
         ? 'bg-tb-hover shadow-[inset_0_3px_0_var(--tb-shadow)] before:block'
         : 'bg-tb-control shadow-[0_3px_0_var(--tb-shadow)] before:hidden hover:bg-tb-hover hover:before:block active:bg-tb-hover active:shadow-[inset_0_3px_0_var(--tb-shadow)] active:before:block'"

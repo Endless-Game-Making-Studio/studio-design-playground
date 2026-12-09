@@ -2,6 +2,7 @@
 import { findPart, libraryParts, searchLibrary } from '~/composables/patchWorkShop/library'
 import type { LibraryAsset } from '~/composables/patchWorkShop/types'
 import { usePatchWorkShopContext } from '~/composables/usePatchWorkShopContext'
+import { usePiecePlacingContext } from '~/composables/patchWorkShop/piecePlacing'
 
 const editor = usePatchWorkShopContext()
 const { t } = useI18n()
@@ -92,43 +93,18 @@ async function leavePart() {
 
 // ─── Placing an asset ───────────────────────────────────────────────────────
 
-const draggingId = ref<string | null>(null)
+// A click (or Enter) adds the piece at the board's centre; pressing and
+// dragging carries it to a spot on the board (see piecePlacing).
+const placing = usePiecePlacingContext()
+const { carried } = placing
 
-// The drag image is the art at the size it will land at on the board, centred
-// on the pointer, since the drop point becomes the layer's centre. Drawn on a
-// canvas so the pixels stay crisp at any zoom.
-function setDragPreview(event: DragEvent, art: HTMLImageElement) {
-  if (!event.dataTransfer || !art.complete || art.naturalWidth === 0) return
-  const width = art.naturalWidth * editor.zoom.value
-  const height = art.naturalHeight * editor.zoom.value
-  const ratio = window.devicePixelRatio || 1
-
-  const preview = document.createElement('canvas')
-  preview.width = Math.round(width * ratio)
-  preview.height = Math.round(height * ratio)
-  const ctx = preview.getContext('2d')
-  if (!ctx) return
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(art, 0, 0, preview.width, preview.height)
-
-  // The browser snapshots the element when setDragImage is called, and only
-  // what is rendered: off screen, then removed once the drag has started.
-  Object.assign(preview.style, { position: 'fixed', top: '-10000px', left: '-10000px', width: `${width}px`, height: `${height}px` })
-  document.body.appendChild(preview)
-  event.dataTransfer.setDragImage(preview, width / 2, height / 2)
-  setTimeout(() => preview.remove())
+function onTilePress(event: PointerEvent, asset: LibraryAsset) {
+  placing.press(event, asset, (event.currentTarget as HTMLElement).querySelector('img'))
 }
 
-function onDragStart(event: DragEvent, asset: LibraryAsset) {
-  event.dataTransfer?.setData('application/json', JSON.stringify(asset))
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy'
-  const art = (event.currentTarget as HTMLElement).querySelector('img')
-  if (art) setDragPreview(event, art)
-  draggingId.value = asset.id
-}
-
-function onDragEnd() {
-  draggingId.value = null
+function onTileClick(asset: LibraryAsset) {
+  if (placing.consumeClick()) return
+  editor.addLayer(asset)
 }
 </script>
 
@@ -180,10 +156,9 @@ function onDragEnd() {
                 v-for="asset in group.pieces"
                 :key="asset.id"
                 :asset="asset"
-                :pressed="draggingId === asset.id"
-                @click="editor.addLayer(asset)"
-                @dragstart="onDragStart($event, asset)"
-                @dragend="onDragEnd"
+                :pressed="carried?.id === asset.id"
+                @click="onTileClick(asset)"
+                @pointerdown="onTilePress($event, asset)"
               />
             </PatchWorkShopStyleSection>
           </div>
@@ -198,10 +173,9 @@ function onDragEnd() {
                 v-for="asset in style.pieces"
                 :key="asset.id"
                 :asset="asset"
-                :pressed="draggingId === asset.id"
-                @click="editor.addLayer(asset)"
-                @dragstart="onDragStart($event, asset)"
-                @dragend="onDragEnd"
+                :pressed="carried?.id === asset.id"
+                @click="onTileClick(asset)"
+                @pointerdown="onTilePress($event, asset)"
               />
             </PatchWorkShopStyleSection>
           </div>
