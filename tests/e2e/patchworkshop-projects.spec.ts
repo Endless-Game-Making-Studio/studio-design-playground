@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { addAsset, createProject, panel, storedProject, tab, TOOL } from './patchworkshop.helpers'
+import { addAsset, createProject, openTool, panel, seedStorage, storedProject, tab } from './patchworkshop.helpers'
 
 // Several files (ticket #89): project tabs in the header, the start screen
 // with every saved project, and autosave into `patchworkshop-project:<id>`.
@@ -7,11 +7,7 @@ import { addAsset, createProject, panel, storedProject, tab, TOOL } from './patc
 const layerName = (page: Page, name: string) => panel(page).getByRole('button', { name: `Select ${name}`, exact: true })
 const plus = (page: Page) => page.getByRole('button', { name: 'New project', exact: true })
 const listRow = (page: Page, name: string) => page.getByTestId('project-list').getByRole('listitem').filter({ hasText: name })
-
-async function openTool(page: Page) {
-  await page.goto(TOOL)
-  await expect(page.getByRole('tablist')).toBeVisible({ timeout: 30_000 })
-}
+const EMPTY_LIST = 'No projects yet. The ones you create show up here, even after you close their tab.'
 
 async function hold(page: Page, button: Locator, done: () => Promise<void>) {
   await button.hover()
@@ -31,12 +27,49 @@ async function updatedAt(page: Page, name: string) {
   }, name)
 }
 
-test('a first visit shows the start screen with a suggested name', async ({ page }) => {
+test('a first visit opens straight into a new project, without showing the start screen', async ({ page }) => {
+  // Notes whether the start screen was ever added to the page. The added
+  // nodes are read rather than the page, which catches one that was gone
+  // again by the time the observer ran.
+  await page.addInitScript(() => {
+    const w = window as unknown as { sawStartScreen: boolean }
+    w.sawStartScreen = false
+    const isStart = (node: Node) => node instanceof Element
+      && (node.id === 'patchworkshop-new-project' || !!node.querySelector('#patchworkshop-new-project'))
+    new MutationObserver((records) => {
+      if (records.some(record => [...record.addedNodes].some(isStart))) w.sawStartScreen = true
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await openTool(page)
+
+  await expect(page.getByRole('tab')).toHaveCount(1)
+  await expect(tab(page, 'Untitled 1')).toHaveAttribute('aria-selected', 'true')
+  await expect(panel(page).getByLabel('PatchWorkShop composition canvas')).toBeVisible()
+  await expect(panel(page).getByText('256 × 256 px · No layers')).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { sawStartScreen: boolean }).sawStartScreen)).toBe(false)
+
+  // Focus stays at the start of the page, as on any page load.
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+
+  // The project is stored like one made with Create, and a reload brings its tab back.
+  await expect.poll(() => storedProject(page, 'Untitled 1')).toEqual({ version: 1, canvasSize: 256, layers: [] })
+  await page.reload()
+  await expect(tab(page, 'Untitled 1')).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 })
+  await expect(page.getByRole('tab')).toHaveCount(1)
+})
+
+test('saved projects with no tab open show the start screen with a suggested name', async ({ page }) => {
+  await seedStorage(page, {
+    'patchworkshop-projects': [{ id: 'kept', name: 'Blue Cottage', createdAt: 1, updatedAt: 1 }],
+    'patchworkshop-project:kept': { version: 1, canvasSize: 256, layers: [] },
+    'patchworkshop-workspace': { open: [], active: null }
+  })
   await openTool(page)
 
   await expect(page.getByRole('tab', { name: 'New project', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(plus(page)).toHaveCount(0)
-  await expect(page.getByText('No projects yet. The ones you create show up here, even after you close their tab.')).toBeVisible()
+  await expect(listRow(page, 'Blue Cottage')).toBeVisible()
+  await expect(tab(page, 'Untitled 1')).toHaveCount(0)
 
   const name = page.getByTestId('project-name')
   await expect(name).toHaveValue('Untitled 1')
@@ -70,7 +103,8 @@ test('"+" shows the start screen with the project open and just edited', async (
   await expect(page.getByRole('tab', { name: 'New project', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(plus(page)).toHaveCount(0)
   await expect(listRow(page, 'Blue Cottage').getByTestId('project-meta')).toHaveText('Open · Edited just now')
-  await expect(page.getByTestId('project-name')).toHaveValue('Untitled 1')
+  // "Untitled 1" is the project the first visit made.
+  await expect(page.getByTestId('project-name')).toHaveValue('Untitled 2')
 
   // The new-project tab closes back to the tab "+" was pressed from.
   await page.getByRole('button', { name: 'Close the new project tab' }).click()
@@ -107,6 +141,7 @@ test('closing a tab keeps the project, and the list opens it again', async ({ pa
   // Closed straight away: the change still waiting on autosave is written as the tab goes.
   await page.getByRole('button', { name: 'Close Blue Cottage' }).click()
   await expect(tab(page, 'Blue Cottage')).toHaveCount(0)
+  await plus(page).click()
   await expect(listRow(page, 'Blue Cottage').getByTestId('project-meta')).toHaveText('Edited just now')
   expect(await storedLayerCount(page, 'Blue Cottage')).toBe(1)
 
@@ -117,7 +152,6 @@ test('closing a tab keeps the project, and the list opens it again', async ({ pa
 
 test('a double-click renames the project, and holding the trash deletes it', async ({ page }) => {
   await openTool(page)
-  await createProject(page, 'Untitled 1')
 
   await tab(page, 'Untitled 1').dblclick()
   const field = page.getByRole('textbox', { name: 'Project name' })
@@ -132,8 +166,23 @@ test('a double-click renames the project, and holding the trash deletes it', asy
 
   await hold(page, page.getByRole('button', { name: 'Delete Green Hut' }), () => expect(listRow(page, 'Green Hut')).toHaveCount(0))
   await expect(tab(page, 'Green Hut')).toHaveCount(0)
-  await expect(page.getByText('No projects yet. The ones you create show up here, even after you close their tab.')).toBeVisible()
+  await expect(page.getByText(EMPTY_LIST)).toBeVisible()
   expect(await page.evaluate(key => localStorage.getItem(key), `patchworkshop-project:${id}`)).toBeNull()
+})
+
+test('deleting the last project from the start screen leaves the start screen empty', async ({ page }) => {
+  await openTool(page)
+  await page.getByRole('button', { name: 'Close Untitled 1' }).click()
+  await expect(listRow(page, 'Untitled 1')).toBeVisible()
+
+  await hold(page, page.getByRole('button', { name: 'Delete Untitled 1' }), () => expect(listRow(page, 'Untitled 1')).toHaveCount(0))
+  await expect(page.getByText(EMPTY_LIST)).toBeVisible()
+  // Past the autosave's one-second wait: nothing comes back on its own.
+  await page.waitForTimeout(1500)
+  await expect(page.getByText(EMPTY_LIST)).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(1)
+  await expect(page.getByRole('tab', { name: 'New project', exact: true })).toHaveAttribute('aria-selected', 'true')
+  expect(await page.evaluate(() => localStorage.getItem('patchworkshop-projects'))).toBe('[]')
 })
 
 test('opening a project doesn\'t change when it was edited', async ({ page }) => {
@@ -144,6 +193,7 @@ test('opening a project doesn\'t change when it was edited', async ({ page }) =>
   const edited = await updatedAt(page, 'Blue Cottage')
 
   await page.getByRole('button', { name: 'Close Blue Cottage' }).click()
+  await plus(page).click()
   await page.getByRole('button', { name: 'Open Blue Cottage', exact: true }).click()
   await expect(layerName(page, 'Blue House')).toBeVisible()
   await page.waitForTimeout(1500)
@@ -182,16 +232,15 @@ test('restored tabs that share a piece all draw it once its image loads', async 
     await new Promise(resolve => setTimeout(resolve, 2000))
     await route.continue()
   })
-  await page.goto(TOOL)
-  await page.evaluate(() => {
-    const project = { version: 1, canvasSize: 256, layers: [{ id: 'a', assetId: 'p1-3', name: 'Blue House', visible: true, opacity: 1, locked: false, position: { x: 0, y: 0 } }] }
-    localStorage.setItem('patchworkshop-projects', JSON.stringify([
+  const project = { version: 1, canvasSize: 256, layers: [{ id: 'a', assetId: 'p1-3', name: 'Blue House', visible: true, opacity: 1, locked: false, position: { x: 0, y: 0 } }] }
+  await seedStorage(page, {
+    'patchworkshop-projects': [
       { id: 'one', name: 'One', createdAt: 1, updatedAt: 1 },
       { id: 'two', name: 'Two', createdAt: 1, updatedAt: 1 }
-    ]))
-    localStorage.setItem('patchworkshop-project:one', JSON.stringify(project))
-    localStorage.setItem('patchworkshop-project:two', JSON.stringify(project))
-    localStorage.setItem('patchworkshop-workspace', JSON.stringify({ open: ['one', 'two'], active: 'two' }))
+    ],
+    'patchworkshop-project:one': project,
+    'patchworkshop-project:two': project,
+    'patchworkshop-workspace': { open: ['one', 'two'], active: 'two' }
   })
   await openTool(page)
   await expect(tab(page, 'Two')).toHaveAttribute('aria-selected', 'true')

@@ -16,16 +16,41 @@ export function tab(page: Page, name: string): Locator {
 }
 
 /**
- * Creates a project from the start screen, which must be showing, and waits
- * for its editor. Without a name it keeps the suggested one.
+ * Brings the start screen to the front: from an editor, through the "+" tab.
+ * A first visit opens straight into a new project, so tests that want the
+ * start screen ask for it.
+ */
+export async function showStartScreen(page: Page) {
+  const field = page.getByTestId('project-name')
+  if (!await field.isVisible()) await page.getByRole('button', { name: 'New project', exact: true }).click()
+  await expect(field).toBeVisible()
+}
+
+/**
+ * Creates a project from the start screen, showing it first when an editor is
+ * in front, and waits for its editor. Without a name it keeps the suggested one.
  */
 export async function createProject(page: Page, name?: string) {
+  await showStartScreen(page)
   const field = page.getByTestId('project-name')
   if (name !== undefined) await field.fill(name)
   const created = name ?? await field.inputValue()
   await page.getByRole('button', { name: 'Create project', exact: true }).click()
   await expect(tab(page, created)).toHaveAttribute('aria-selected', 'true')
   await expect(panel(page).getByLabel('PatchWorkShop composition canvas')).toBeVisible()
+}
+
+/**
+ * Puts these entries in localStorage before the page's own scripts run on the
+ * next load, and only on that load, so a reload sees what the tool wrote.
+ * Seeding after a visit instead would race the project a first visit creates.
+ */
+export async function seedStorage(page: Page, entries: Record<string, unknown>) {
+  await page.addInitScript((items) => {
+    if (sessionStorage.getItem('e2e-seeded')) return
+    sessionStorage.setItem('e2e-seeded', '1')
+    for (const [key, value] of Object.entries(items)) localStorage.setItem(key, JSON.stringify(value))
+  }, entries)
 }
 
 /**
@@ -44,12 +69,11 @@ export async function openTool(page: Page) {
 }
 
 /**
- * Opens PatchWorkShop with an editor in front, creating a project when the
- * start screen shows.
+ * Opens PatchWorkShop with an editor in front. On a first visit that is the
+ * project the tool creates by itself, "Untitled 1".
  */
 export async function openEditor(page: Page) {
   await openTool(page)
-  if (await page.getByRole('button', { name: 'Create project', exact: true }).isVisible()) await createProject(page)
   await expect(panel(page).getByLabel('PatchWorkShop composition canvas')).toBeVisible()
 }
 

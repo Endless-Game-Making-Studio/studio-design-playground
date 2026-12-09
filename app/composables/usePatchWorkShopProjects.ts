@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue'
-import { emptyProjectData, projectStore } from '~/composables/patchWorkShop/persistence'
+import { emptyProjectData, handOffNewProject, projectStore } from '~/composables/patchWorkShop/persistence'
 import { useToolProjects } from '~/composables/useToolProjects'
 
 /**
@@ -16,6 +16,19 @@ export function usePatchWorkShopProjects(options: { persist?: boolean } = {}) {
     summarize: () => ({}),
     persist
   })
+
+  // With nothing saved, the tool opens straight into a new project. This runs
+  // once, before the first render after storage is read, so the start screen
+  // never flashes; deleting every project from the start screen later leaves
+  // it showing. The editor reports a refused save, as it does after Create.
+  if (persist) {
+    watch(projects.ready, () => {
+      if (projects.projects.value.length > 0) return
+      const created = projects.create(projects.suggestName())
+      if (created) handOffNewProject(created.id, { data: emptyProjectData(), skipped: 0, saved: created.saved })
+    }, { once: true })
+  }
+
   // Each tab's editor follows it, so a story's editors don't write either.
   return { ...projects, persist }
 }
