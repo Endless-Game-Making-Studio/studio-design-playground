@@ -9,6 +9,13 @@ const TOWN = '/make/patchworkshop/frays-end'
 const ACCESS_CODE = 'FRAYSEND'
 const ADMIN_CODE = 'CLEARTOWN'
 
+// These tests use the town kept in the browser. Should the server ever have
+// the shared backend configured, its calls are refused, so no test can write
+// to the real town (the backend's own tests are in -backend.spec.ts).
+test.beforeEach(async ({ page }) => {
+  await page.route(/\/(functions|rest|storage)\/v1\//, route => route.abort())
+})
+
 const addButton = (page: Page) => panel(page).getByRole('button', { name: 'Add to Fray\'s End', exact: true })
 const yourHouse = (page: Page) => page.getByRole('button', { name: 'Your house', exact: true })
 const zoomReadout = (page: Page) => page.getByTestId('town-zoom')
