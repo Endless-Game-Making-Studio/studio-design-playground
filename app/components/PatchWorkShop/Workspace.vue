@@ -121,9 +121,23 @@ function pngItems(): SaveItem[] {
   ]
 }
 
+// The action bar has no room for Add to Fray's End on a phone, so there it
+// sits at the end of this menu instead (hidden from `md` up, where the bar
+// shows the button).
+const addToTown = useTemplateRef<{ start: () => void }>('addToTown')
+
+function townItems(): SaveItem[] {
+  if (editor.layers.value.length === 0) return []
+  return [
+    { type: 'separator', class: 'md:hidden' },
+    { label: t('patchworkshop.fraysEnd.add'), icon: 'lucide:map-pin', class: 'md:hidden', onSelect: () => addToTown.value?.start() }
+  ]
+}
+
 const saveItems = computed<SaveItem[]>(() => [
   projectItem(),
-  ...pngItems()
+  ...pngItems(),
+  ...townItems()
 ])
 
 // ─── Keyboard ───────────────────────────────────────────────────────────────
@@ -213,7 +227,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
          right. Equal side columns keep the zoom centred on the screen
          whatever the buttons beside it measure. On a phone the buttons keep
          only their icons (the labels stay as their names), so Open and Save
-         fit in 390 px. -->
+         fit in 390 px; Add to Fray's End moves into the Save menu there. -->
     <ThreadbarePanel edge="bottom" class="relative z-10 grid h-[63px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2.5 px-4">
       <div class="flex">
         <UFieldGroup>
@@ -279,6 +293,7 @@ const mobileTabItems = computed<TabsItem[]>(() => [
       </UFieldGroup>
 
       <div class="flex items-center justify-end gap-2.5">
+        <PatchWorkShopAddToFraysEnd ref="addToTown" />
         <!-- A project file always opens in a new tab, so Open needs no menu. -->
         <UButton
           :label="t('patchworkshop.files.open')"

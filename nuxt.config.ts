@@ -14,7 +14,13 @@ export default defineNuxtConfig({
       isDesktop: false,
       // The version the desktop start screen shows; empty on the web, which
       // doesn't show one.
-      appVersion: ''
+      appVersion: '',
+      // PatchWorkShop's Fray's End: the old app's Supabase project, which
+      // holds the shared town. Empty means a town kept in the browser. The
+      // old app's own `.env` names work too, so it can be copied in as is; an
+      // explicitly empty NUXT_ value still wins (the e2e server sets one).
+      fraysEndUrl: process.env.NUXT_PUBLIC_FRAYS_END_URL ?? process.env.VITE_SUPABASE_URL ?? '',
+      fraysEndKey: process.env.NUXT_PUBLIC_FRAYS_END_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''
     }
   },
   ui: {
@@ -83,7 +89,8 @@ export default defineNuxtConfig({
         output: { dir: '.output-desktop' }
       },
       runtimeConfig: {
-        public: { isDesktop: true, appVersion: version }
+        // Fray's End isn't in the desktop build, so its backend stays out.
+        public: { isDesktop: true, appVersion: version, fraysEndUrl: '', fraysEndKey: '' }
       },
       // The desktop start screen has its own language control, remembered
       // through the Pixel Stitch host, and the plugin below picks the language
