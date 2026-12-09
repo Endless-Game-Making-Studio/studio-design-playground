@@ -3,13 +3,16 @@ import type { Meta, StoryObj } from '@nuxtjs/storybook'
 import AssetLibrary from './AssetLibrary.vue'
 import { usePatchWorkShop } from '../../composables/usePatchWorkShop'
 import { providePatchWorkShop } from '../../composables/usePatchWorkShopContext'
+import { providePiecePlacing, usePiecePlacing } from '../../composables/patchWorkShop/piecePlacing'
 
 // The library reads the editor from the page's `provide` (it adds layers and
-// reads the zoom for the drag image), so each story gets a real one, in a
-// column the size of the tool's left panel.
+// reads the zoom for the piece it carries), so each story gets a real one, in
+// a column the size of the tool's left panel.
 const withEditor = () => ({
   setup() {
-    providePatchWorkShop(usePatchWorkShop())
+    const editor = usePatchWorkShop()
+    providePatchWorkShop(editor)
+    providePiecePlacing(usePiecePlacing(editor.zoom))
   },
   render(this: { $slots: { default?: () => unknown } }) {
     return h('div', { class: 'h-[705px] w-[264px] border-r-2 border-tb-divider bg-tb-panel' }, this.$slots.default?.() as never)

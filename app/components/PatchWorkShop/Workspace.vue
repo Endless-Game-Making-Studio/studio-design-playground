@@ -8,6 +8,7 @@ import { exportCompositionToPng } from '~/composables/patchWorkShop/pngExport'
 import { openProjectFileInNewTab, pngFileName, projectFileName, saveProjectFile, toProjectData } from '~/composables/patchWorkShop/persistence'
 import { pngFileType } from '~/composables/patchWorkShop/fileTypes'
 import { usePixelStitchHost } from '~/composables/pixelStitch/host'
+import { providePiecePlacing, usePiecePlacing } from '~/composables/patchWorkShop/piecePlacing'
 
 /**
  * One open project: the action bar, the asset library, the board and the
@@ -29,6 +30,12 @@ const editor = usePatchWorkShop({
   onSave: data => projects.touch(props.projectId, data)
 })
 providePatchWorkShop(editor)
+
+// A piece dragged out of the bottom sheet lands on the board, so the sheet
+// gets out of the way once the piece is down.
+const placing = usePiecePlacing(editor.zoom, { onPlaced: () => { mobilePanelOpen.value = false } })
+providePiecePlacing(placing)
+onBeforeUnmount(placing.cancel)
 
 // The project list and the open tabs are saved apart from this project; when
 // storage refuses them, the tab in front says so on its notice line.
@@ -350,7 +357,16 @@ const mobileTabItems = computed<TabsItem[]>(() => [
       />
     </ThreadbarePanel>
 
-    <UDrawer v-model:open="mobilePanelOpen" :ui="{ content: 'h-[70dvh] max-h-[70dvh]', container: 'h-full p-0 gap-0 overflow-hidden' }">
+    <!-- See-through while a piece is carried out of it, so the board it
+         covers can take the piece. -->
+    <UDrawer
+      v-model:open="mobilePanelOpen"
+      :ui="{
+        overlay: placing.carried.value ? 'opacity-0' : '',
+        content: `h-[70dvh] max-h-[70dvh] ${placing.carried.value ? 'opacity-0' : ''}`,
+        container: 'h-full p-0 gap-0 overflow-hidden'
+      }"
+    >
       <template #content>
         <div class="flex h-full flex-col overflow-hidden">
           <div class="shrink-0 border-b border-default p-3">
