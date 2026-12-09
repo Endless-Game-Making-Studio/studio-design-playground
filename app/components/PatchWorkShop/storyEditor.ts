@@ -3,6 +3,7 @@ import { usePatchWorkShop } from '../../composables/usePatchWorkShop'
 import { providePatchWorkShop } from '../../composables/usePatchWorkShopContext'
 import type { PatchWorkShopEditor } from '../../composables/usePatchWorkShopContext'
 import { sampleAssets } from '../../composables/patchWorkShop/assets'
+import { providePiecePlacing, usePiecePlacing } from '../../composables/patchWorkShop/piecePlacing'
 
 /**
  * PatchWorkShop's panels read the editor from the workspace's `provide`, so
@@ -15,6 +16,7 @@ export function withEditor(options: { width?: string, height?: string, seed?: (e
       const editor = usePatchWorkShop()
       options.seed?.(editor)
       providePatchWorkShop(editor)
+      providePiecePlacing(usePiecePlacing(editor.zoom))
     },
     render(this: { $slots: { default?: () => unknown } }) {
       return h('div', { class: ['flex flex-col', options.width ?? 'w-[900px]', options.height ?? ''] }, this.$slots.default?.() as never)

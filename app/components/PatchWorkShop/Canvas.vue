@@ -4,6 +4,7 @@ import { CANVAS_SIZE, MAX_ZOOM, MIN_ZOOM, ZOOM_PRESETS } from '~/composables/pat
 import { alphaAt, getCachedImage, opaqueBounds, stopWaiting } from '~/composables/patchWorkShop/imageCache'
 import { layerOrigin } from '~/composables/patchWorkShop/geometry'
 import { usePatchWorkShopContext } from '~/composables/usePatchWorkShopContext'
+import { usePiecePlacingContext } from '~/composables/patchWorkShop/piecePlacing'
 
 const editor = usePatchWorkShopContext()
 const { t } = useI18n()
@@ -202,33 +203,31 @@ function onCanvasPointerUp() {
 
 // ─── Drop to place ──────────────────────────────────────────────────────────
 
-function onDragOver(event: DragEvent) {
-  event.preventDefault()
-  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
-}
+const placing = usePiecePlacingContext()
 
 // The drop point becomes the new layer's centre, so the coordinate math mirrors
 // the draw call above in reverse: screen space -> canvas logical pixels (the
 // canvas can render larger or smaller than its 256 logical size) -> an offset
-// from canvas-center.
-function onDrop(event: DragEvent) {
-  event.preventDefault()
-  const raw = event.dataTransfer?.getData('application/json')
-  const point = toCanvasPoint(event.clientX, event.clientY)
-  if (!point || !raw) return
+// from canvas-center. Only the part of the board inside the scroll area
+// counts: the rest is hidden under the panels around it.
+function placeAt(clientX: number, clientY: number, asset: LibraryAsset): boolean {
+  const container = containerRef.value
+  const canvas = canvasEl.value
+  if (!container || !canvas) return false
+  const within = (rect: DOMRect) => clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom
+  if (!within(container.getBoundingClientRect()) || !within(canvas.getBoundingClientRect())) return false
 
-  let asset: LibraryAsset
-  try {
-    asset = JSON.parse(raw)
-  } catch {
-    return
-  }
-
+  const point = toCanvasPoint(clientX, clientY)
+  if (!point) return false
   editor.addLayer(asset, {
     x: Math.round(point.x - CANVAS_SIZE / 2),
     y: Math.round(point.y - CANVAS_SIZE / 2)
   })
+  return true
 }
+
+onMounted(() => placing.setBoard(placeAt))
+onBeforeUnmount(() => placing.setBoard(null))
 </script>
 
 <template>
@@ -239,8 +238,6 @@ function onDrop(event: DragEvent) {
     ref="containerRef"
     class="relative flex min-h-0 w-full flex-1 overflow-auto p-7"
     @wheel="onWheel"
-    @dragover="onDragOver"
-    @drop="onDrop"
   >
     <div class="m-auto flex flex-col items-center gap-[18px]">
       <!-- Two nested boxes, as in Pixel Stitch: the outer one has the board's
