@@ -19,8 +19,25 @@ type Story = StoryObj<typeof meta>
 // shadow inside; Tab for the focus ring.
 export const Default: Story = {}
 
+// Under the pointer: the wash, the stitch and the piece's name underneath.
+export const Hover: Story = {
+  render: args => ({
+    components: { AssetTile },
+    setup: () => ({ args }),
+    template: '<AssetTile v-bind="args" data-preview="hover" />'
+  }),
+  play: ({ canvasElement }) => {
+    canvasElement.querySelector('button')?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+  }
+}
+
 // The piece being dragged to the board.
 export const Pressed: Story = { args: { pressed: true } }
+
+// After Tab: the focus ring, the stitch, and the name underneath.
+export const Focus: Story = {
+  play: ({ canvasElement }) => canvasElement.querySelector<HTMLButtonElement>('button')?.focus()
+}
 
 // A house: 256 px art drawn down into the same 64 px.
 export const LargeArt: Story = { args: { asset: asset('p1-5') } }

@@ -13,8 +13,25 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const pinned = (preview: 'hover' | 'pressed') => (args: Record<string, unknown>) => ({
+  components: { PartCard },
+  setup: () => ({ args, preview }),
+  template: '<PartCard v-bind="args" :data-preview="preview" />'
+})
+
 // Hover for the wash, press for the shadow inside, Tab for the focus ring.
 export const Default: Story = {}
+
+// The tool-colour wash under the pointer.
+export const Hover: Story = { render: pinned('hover') }
+
+// The shadow moves inside while the card is held down.
+export const Pressed: Story = { render: pinned('pressed') }
+
+// The focus ring a keyboard user sees after Tab.
+export const Focus: Story = {
+  play: ({ canvasElement }) => canvasElement.querySelector<HTMLButtonElement>('button')?.focus()
+}
 
 // The five parts as "Pick a part" shows them, two columns.
 export const AllParts: Story = {

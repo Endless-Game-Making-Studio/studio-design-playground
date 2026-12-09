@@ -74,11 +74,20 @@ test('lists the five parts with their piece counts', async ({ page }) => {
 test('inside Windows: the count, ten styles from Wood Round Closed, and back to all parts', async ({ page }) => {
   await openPart(page, 'Windows')
 
-  await expect(library(page).getByRole('button', { name: 'Back to all parts' })).toBeVisible()
+  const back = library(page).getByRole('button', { name: 'Back to all parts' })
+  await expect(back).toBeVisible()
+  // The part cards stay on the page while Windows slides in over them.
+  await expect(library(page).getByTestId('library-view')).toHaveCount(1)
+  await expect(library(page).getByText('Windows', { exact: true })).toBeVisible()
   await expect(library(page).getByText('70', { exact: true })).toBeVisible()
   await expect(sections(page)).toHaveCount(10)
   await expect(sections(page).first()).toHaveText('Wood Round Closed')
   await expect(library(page).getByRole('button', { name: /Add .* to canvas/ })).toHaveCount(70)
+
+  // The styles scroll under the breadcrumb, which stays in view.
+  await sections(page).last().scrollIntoViewIfNeeded()
+  await expect(sections(page).first()).not.toBeInViewport()
+  await expect(back).toBeInViewport()
 
   await library(page).getByRole('button', { name: 'Back to all parts' }).click()
   await expect(library(page).getByRole('button', { name: 'Windows 70 pieces', exact: true })).toBeVisible()
@@ -131,6 +140,16 @@ test('search groups results by part, and clearing it goes back into the open par
   await search(page).fill('')
   await expect(library(page).getByRole('button', { name: 'Back to all parts' })).toBeVisible()
   await expect(sections(page).first()).toHaveText('Wood Round Closed')
+})
+
+test('clearing a search started from all parts goes back to the part cards', async ({ page }) => {
+  await search(page).fill('red')
+  await expect(sections(page)).toHaveCount(5)
+
+  await search(page).fill('')
+  await expect(library(page).getByText('Pick a part')).toBeVisible()
+  await expect(library(page).getByRole('button', { name: 'Windows 70 pieces', exact: true })).toBeVisible()
+  await expect(sections(page)).toHaveCount(0)
 })
 
 test('a search with no match says so', async ({ page }) => {
