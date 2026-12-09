@@ -134,6 +134,12 @@ A section labelled "Your projects", a vertical stack with 16 px gaps.
 - Pressing (left mouse button, or Space/Enter held) starts a **1000 ms** hold (`:16,90-96,103-119`). While holding: background error red at 8% (`#de1b41` @ 0.08), icon in error red. A rounded-square outline (stroke 2, radius 5, 1 px inside the button) draws itself in error red as progress goes from 0 to 100% (`:177-196`). The SVG is rotated −90°, which moves where the stroke starts. The exact start corner is **unverified**; use the top-left corner going clockwise.
 - Releasing, the pointer leaving, blur, Esc, the window losing focus or the page being hidden all cancel and reset (`:98-101,121-129,131-134,167-173`).
 - On reaching 100%, the closed outline stays for **160 ms**, then the delete runs (`:33-35,69-88`).
+- **Short-press hint** (`:50-55,93-117,166-171,292-305`). A press released before **300 ms** (pointer up, or Space/Enter let go) with nothing confirmed means the person didn't know to hold, so the button teaches it. Letting go later, or the pointer leaving, blur and Esc, cancel quietly as before.
+  - The button nudges sideways twice: translateX 0 → −3 px → 3 px → 0, 180 ms per pass, 2 passes.
+  - The progress mark flashes to 20% and drains to 0 over 450 ms, ease-out-quint `cubic-bezier(0.22, 1, 0.36, 1)`: the outline (stroke-dashoffset 80 → 100) when icon-only, the background fill (scaleX 0.2 → 0 from the left) on a labelled button.
+  - A bubble above the button (side top, 6 px gap, with an arrow) says `holdToConfirm.hint.delete` = "Hold to delete", or `holdToConfirm.hint.clear` = "Hold to clear" for controls that empty something (prop `action`, default `delete`). Background ink `--tb-ink`, white Inter 12 px semibold text, radius 4, no shadow. It fades in over 150 ms, stays **1800 ms**, then fades out. It never takes focus or pointer events; pressing anywhere (including the button again, to hold) or Esc closes it early. It is a Nuxt UI `UTooltip` anchored to the button through `reference`, opened only by this logic.
+  - Screen readers: the live region says the hint text while the bubble shows, so it is announced once; another tap in that time doesn't change the text and isn't read again.
+  - Reduced motion: no nudge and no flash; the bubble still appears (the app's global reduced-motion rule makes its fade instant).
 - Screen readers: the accessible name is the label ("Delete Untitled 1"). The description is `holdToConfirm.instruction` = "Hold for one second to {action}." with the label as `{action}` (`:37-38,149,207`). A polite live region says "Holding", then "Confirmed", and never a percentage (`:39-46,208`).
 - Deleting closes the project's tab if it's open and removes its storage (`useToolProjects.ts:158-165`; test `pixel-stitch-projects.spec.ts:218-235`).
 
@@ -482,7 +488,7 @@ Names, roles and keyboard behaviour worth keeping (tests rely on them, and they 
 | Create | button "Create project", disabled when the name is empty | `StartScreen.vue:170-177` |
 | Your projects | region "Your projects", h2 | `StartScreen.vue:183-186` |
 | Row button | "Open {name}" / "Switch to {name}" | `StartScreen.vue:203` |
-| Delete | button "Delete {name}", description "Hold for one second to …", live status "Holding"/"Confirmed" | `HoldToConfirm.vue:148-149,207-208` |
+| Delete | button "Delete {name}", description "Hold for one second to …", live status "Holding"/"Confirmed", or "Hold to delete" after a short press | `HoldToConfirm.vue:148-149,207-208` |
 | Examples | region labelled by h2 "Examples"; buttons "Open a copy of {name}" | `StartScreen.vue:249-261` |
 | Language (desktop) | combobox "Language" | `StartScreen.vue:275-285` |
 | Logo | img "Threadbare" | `VoidHeader.vue:32` |
@@ -541,4 +547,4 @@ A test drives Tab to the Save button and checks the outline colour follows `--tb
 - Size cards: `GridContainer` (2|4 columns, h/v separation 12) of `Button`s in a shared `ButtonGroup` (toggle mode). Each holds a `VBoxContainer` with the 64 px thumbnail (`PanelContainer` + the grid icon drawn in `_draw()` from the SizePreview formula), the label and the hint, plus the "Default" badge anchored top-right 8 px.
 - Project list: `VBoxContainer` (separation 8) of row `PanelContainer`s → `HBoxContainer` (separation 10) [size box, name `Label` (clip + ellipsis, `SIZE_EXPAND_FILL`), meta `Label` (ellipsis, lower stretch ratio), "Open" badge, delete button].
 - Examples: `VBoxContainer` of flat `Button`s with the thumbnail as `icon` (`expand_icon`, nearest filter).
-- Hold-to-confirm: a `Button` whose `_process` advances progress while `button_down` and draws the outline arc in `_draw()`. 1000 ms hold, then a 160 ms pause before it fires.
+- Hold-to-confirm: a `Button` whose `_process` advances progress while `button_down` and draws the outline arc in `_draw()`. 1000 ms hold, then a 160 ms pause before it fires. A release under 300 ms plays the hint: a `Tween` on `position:x` for the nudge and on the drawn progress for the flash (both skipped when the editor's reduced-motion setting is on), and a `PopupPanel` or a `PanelContainer` in an overlay, above the button, for the bubble, closed by a 1.8 s `Timer`.
