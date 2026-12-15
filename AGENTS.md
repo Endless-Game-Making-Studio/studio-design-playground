@@ -6,7 +6,7 @@ Guidance for any coding agent (or human) working in this repository.
 
 A Nuxt 4 app implementing the Endless Studios "Studio Home" page, built from a Claude Design handoff (`Home page platform design-handoff.zip`, extracted under `project/` for reference). The design system readme in `project/` documents the real production stack this mirrors: Nuxt 3 + Vue, Tailwind CSS v4, `@nuxt/ui` v4.
 
-See `DESIGN.md` for the full design-token reference (colors, typography, spacing, shadows, component conventions) and `docs/animation.md` for the motion/easing playbook.
+See `DESIGN.md` for the full design-token reference (colors, typography, spacing, shadows, component conventions) and `docs/animation.md` for the motion/easing playbook. Inside the Threadbare tools (Pixel Stitch, PatchWorkShop), `docs/threadbare/DESIGN.md` applies instead.
 
 ## Pixel Stitch rebuild spec
 
